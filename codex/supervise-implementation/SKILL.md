@@ -257,17 +257,21 @@ session. Never stop a tranche for context alone; compaction carries it.
 The tranche closes when nothing in it can be leased, or once it reaches the
 size limit the gate declares it can review and the work in flight has
 integrated. It closes by those stops, never by the target: write the
-measured running time into the record's `Running time:` line beside it.
-Delete the heartbeat. Write
+measured running time into the record's `Running time:` line beside it,
+net of owner waits, of each stretch the host slept through and of each awake
+gap over the threshold, with the evidence
+[references/run-state.md](references/run-state.md) names for each. Delete the
+heartbeat. Write
 `scripts/account_attempt.py --match-rate` over the project's recent finished
 sessions into the record's `Match rate:` line: each called model's median
 ratio of priced over billed cost. A median outside 0.90 to 1.02 flags the
 price table as stale; a billed model no transcript called is listed apart
-and flags nothing, and so are the called rows of a model billed in more
-sessions with no call than with one, and a session's row priced under a
-tenth of its billed cost: the harness's own side calls. A model called more
-often than not stays in the medians, so a price wrong by 2x on it still
-flags. Fill the allocation log's
+and flags nothing, and so are the called rows of a model any session of the
+window bills with no call, and a session's row priced under a tenth of its
+billed cost: a subagent's use priced against a bill that also holds calls no
+transcript has, which measures that share, not the table. A model called in
+every session billing it stays in the medians, so a price wrong by 2x on it
+still flags. Fill the allocation log's
 session table from
 `scripts/account_attempt.py --sessions <run-dir>/leases.md --project
 <project-dir>`, which prints one row per session, beside the

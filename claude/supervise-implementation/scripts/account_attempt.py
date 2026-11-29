@@ -44,12 +44,13 @@ Counting rules:
   no fast price makes the total `null`; `priced_cost_usd` still sums the rest.
 
 `--reconcile` prices the whole session the transcript belongs to (the main
-transcript and every subagent's) and compares it, per model, with the last
+transcript, every subagent's, and those of a `Workflow` run's agents, nested
+under `subagents/workflows/<run>/`) and compares it, per model, with the last
 `cost-state` entry Claude Code wrote to the main transcript, its own record of
 the session's cost. It reports both figures and their ratio, priced over
 recorded, per model and for the session, and judges nothing: an exact match is
 not the normal reading. The harness bills calls no transcript holds (Haiku
-side calls no transcript shows at all, and a few percent more Opus), so a
+calls no transcript shows at all, and a few percent more Opus), so a
 correct table prices a session a few percent under its record, and an
 attempt's priced cost reads about 4% under what it was billed. Costs are
 reported beside the record, never scaled to it.
@@ -58,8 +59,10 @@ The record can also miss a span of a long or resumed session. Spend after the
 last `cost-state` entry a harness process wrote, in a process that then wrote
 no other, never reaches it: a resumed session's record carries on from that
 entry, and a session whose process wrote its one entry late lacks what came
-before. Such a session reads far above 1, near 2 in the worst measured, with
-the table and the counting both right, and the medians absorb it. This was
+before. Such a session reads far above 1, about 5 in the worst measured
+(2026-11-27, on one session whose two workflow runs fell before its record
+began), with the table and the counting both right, and the medians absorb
+it. This was
 measured on the lab's own sessions, not documented; why the harness writes no
 closing entry is not known.
 
@@ -76,11 +79,11 @@ between 0.916 and 0.985); a change in what the harness bills outside
 transcripts would move it. A billed model no transcript called is listed
 under `uncalled`, by name and recorded cost, and never flags the table. A
 called model is listed under `side_called`, with its priced and recorded cost,
-and never flags the table either, when the compared sessions billing it with
-no call outnumber those calling it, or when one session prices it under a
-tenth of its bill: its transcripts hold a few of the harness's side calls, not
-the model's use. A model called more often than not, at half or twice its
-bill, still enters the medians. A
+and never flags the table either, when any compared session bills it with no
+call, or when one session prices it under a tenth of its bill: its called rows
+are a subagent's use priced against a bill that also holds calls no transcript
+has, so they measure that share, not the table. A model called in every
+session billing it, at half or twice its bill, still enters the medians. A
 session with an unpriced call reports `incomplete` and one with no
 `cost-state` `absent`; both are left out of the medians. The entry is
 undocumented and may disappear.
@@ -118,22 +121,28 @@ PRICES = Path(__file__).with_name("prices.json")
 BAND = (0.90, 1.02)
 
 # A called model priced under this share of what the harness billed for it is
-# set apart from the medians: the transcript holds a few of the harness's own
-# side calls, not the model's real use. Fitted, not derived: on 2026-11-24 the
-# two side-call rows read 0.020 and 0.054, and no other called row of the lab's
-# 69 compared sessions read under 0.264. A price would have to be wrong by a
-# factor of ten to hide behind it, and a set-apart row is still listed.
+# set apart from the medians: the transcript holds a sliver of what the bill
+# carries, so its ratio measures that share, not the price table. Fitted, not
+# derived: on 2026-11-24 two Haiku rows read 0.020 and 0.054, and no other
+# called row of the lab's 69 compared sessions read under 0.264. A price would
+# have to be wrong by a factor of ten to hide behind it, and a set-apart row is
+# still listed.
 #
 # The cut alone let Haiku flag the table at 0.161 and 0.653, so a second rule
-# sets apart every called row, at any ratio, of a model billed in more of the
-# compared sessions with no transcript call than with one: the harness's own
-# model, not the lab's. Fitted, not derived: on 2026-11-26 the lab's 73
-# compared sessions billed Haiku in 34 with no call and called it in four, at
-# 0.020, 0.054, 0.161 and 0.653, while Opus was called in every session that
-# billed it and Sonnet in both of its two. No cut on the ratio clears 0.653
-# without hiding a price at half its bill, so the rule counts sessions: a model
-# called more often than not still enters the medians, and a 2x error on it
-# still flags.
+# sets apart every called row, at any ratio, of a model any compared session of
+# the window bills with no transcript call. Such a model's called rows are a
+# subagent's use priced against a bill that also holds calls no transcript has,
+# so they test nothing at any count. Every called Haiku row on disk on
+# 2026-11-27 was a built-in subagent that runs on Haiku (`web-fetch`, or
+# `claude-code-guide` for the 0.653 row), and no main transcript called it. A
+# count of called against uncalled sessions, the rule before, tied in a short
+# window, or one where subagents called Haiku often, and returned those rows to
+# the medians. Fitted, not derived: on 2026-11-27 the lab's 74 compared sessions
+# billed Haiku in 34 with no call and called it in five, at 0.020, 0.054,
+# 0.161, 0.331 and 0.653, while Opus and Sonnet were called in every session
+# billing them, so the rule sets apart Haiku alone. Its cost: a model the lab
+# calls that the harness also bills off-transcript, even once in the window,
+# no longer shows a 2x price error.
 SIDE_CALLED_BELOW = 0.10
 
 TOKEN_CLASSES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
@@ -431,7 +440,12 @@ def tally(calls: dict, table: dict) -> tuple[dict, list[dict], bool]:
 
 
 def session_files(transcript: Path) -> list[Path]:
-    """The main transcript and every subagent transcript of one session."""
+    """The main transcript and every agent transcript of one session.
+
+    Agents are read at any depth under the session's `subagents/`, so a
+    `Workflow` run's agents, written under `subagents/workflows/<run>/`, are
+    priced with the rest. `collect` deduplicates by message id.
+    """
     if transcript.parent.name == "subagents":
         session_dir = transcript.parent.parent
         main = session_dir.parent / f"{session_dir.name}.jsonl"
@@ -439,7 +453,7 @@ def session_files(transcript: Path) -> list[Path]:
         main = transcript
         session_dir = transcript.with_suffix("")
     files = [main] if main.is_file() else []
-    files += sorted((session_dir / "subagents").glob("*.jsonl"))
+    files += sorted((session_dir / "subagents").rglob("*.jsonl"))
     return files
 
 
@@ -496,22 +510,22 @@ def match_rate(project: Path, last: int, table: dict) -> dict:
     one with an unpriced call understates its priced cost; both are counted
     apart and left out of the medians. A billed model no transcript called is
     reported apart under `uncalled`. A called one goes under `side_called`
-    when the sessions billing it with no call outnumber those calling it, or
-    when it is priced under `SIDE_CALLED_BELOW` of its bill; neither flags the
-    table.
+    when any compared session bills it with no call, or when it is priced
+    under `SIDE_CALLED_BELOW` of its bill; neither flags the table.
     """
     mains = sorted(
         project.glob("*.jsonl"), key=lambda p: (-p.stat().st_mtime, p.name)
     )[:last]
     results = [reconcile(main, table) for main in mains]
     compared = [r for r in results if r["status"] == "compared"]
-    # Sessions per model that called it, against those billed for it with no call.
+    # Sessions per model that called it, against those billed for it with no
+    # call; one of the second is enough to set the model's called rows apart.
     calls: dict[str, list[int]] = {}
     for result in compared:
         for model, row in result["models"].items():
             if row["called"] or row["recorded_usd"]:
                 calls.setdefault(model, [0, 0])[0 if row["called"] else 1] += 1
-    harness_billed = {model for model, (on, off) in calls.items() if off > on}
+    harness_billed = {model for model, (_, off) in calls.items() if off}
     ratios: dict[str, list[float]] = {}
     uncalled: dict[str, dict] = {}
     side_called: dict[str, dict] = {}

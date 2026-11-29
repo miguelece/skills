@@ -67,7 +67,8 @@ these, in this order:
 - Target: 6 to 8 hours of running time, net of owner waits; pool estimate
   <hours> from <n> tickets at opening.
 - Running time: <hours, opening to last integration, net of owner waits,
-  written at the close>.
+  slept intervals and awake gaps, written at the close; then each excluded
+  stretch with its evidence, as the rule below says>.
 - Window: <threshold read, or "not readable">; worktree.baseRef: <value>.
 - Match rate: <`account_attempt.py --match-rate`'s figure, written at the
   close, for the gate's report>.
@@ -115,6 +116,43 @@ stays absent, with no estimate.>
 
 `Event` is `grant`, `re-grant`, `top-up`, `stall: <diagnosis>`, `escalated
 E<n>` or `released`. The execution log stays last, as in every task.
+`Date` is the time to the minute with its UTC offset, such as
+`2026-11-27 08:19 +01:00`, so a gap can be read from the rows that bound it.
+
+The `Running time:` line is the wall time from the opening to the last
+integration, less three kinds of stretch, each cited so the gate can re-read
+it. Its one reader is the next opening's pool estimate, a rate of work per
+ticket, which a stretch with no work in it would shrink:
+
+- **Owner waits**, each the time a question to the owner stood open.
+- **Slept intervals.** The line nets out each stretch the host slept
+  through, read at the close from the operating system's sleep record over
+  the span from the opening to the last integration, not inferred from a gap
+  between cycles, which cannot tell a sleeping host from a heartbeat that
+  failed while awake. No turn runs while the host sleeps, so the whole slept
+  time is excluded, whatever was in flight. The record, by host:
+  - Windows: the System log, read with `Get-WinEvent`; Kernel-Power 506
+    to 507 on a Modern Standby host, Kernel-Power 42 to
+    Power-Troubleshooter 1 on one that sleeps in S3 or hibernates.
+  - macOS: the Sleep and Wake lines of `pmset -g log`.
+  - Linux: the journal's entries `journalctl -t systemd-sleep` reads,
+    matched by their identifier, not by a string, since their wording
+    varies with the systemd version.
+
+  Each excluded interval is cited by its start, its end and the command that
+  read it. Where the log cannot be read, nothing is excluded and the line
+  says so, for the gate: no permission, a log rotated past the opening, or
+  no systemd.
+- **Awake gaps.** An awake gap is a stretch in which work waited on the
+  supervisor and no cycle took it up, from an agent's return, its
+  transcript's last timestamp, to the cycle that collected it, or from a
+  grant to its launch, with slept intervals and owner waits taken out. The
+  cycle's time is its allocation-log row's `Date`. One longer than two
+  heartbeat intervals, about an hour, is excluded, cited by its two times,
+  and logged as a `stall: awake gap` row in the allocation log, for the
+  gate's report. The threshold is derived, not measured: a return should
+  wait at most one heartbeat interval, so a gap over two means at least one
+  heartbeat failed, and no run has yet measured one.
 
 The session table is filled once, at the close, from one `--sessions` run
 over the lease table, so the lease table's columns are a contract the script

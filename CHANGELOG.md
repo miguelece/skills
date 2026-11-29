@@ -16,6 +16,19 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-11-28 — task-board-management (running time, match rate)
+
+- **Behaviour change.** `supervise-implementation` nets a tranche's
+  running time of each stretch the host slept through, read from the
+  operating system's sleep record, and of each awake gap over two
+  heartbeat intervals, and dates the allocation log to the minute.
+- **Behaviour change.** The match rate in `supervise-implementation` and
+  `tranche-gate` sets apart every called row of a model any compared
+  session bills with no call, so a short window's tie no longer returns
+  those rows to the medians.
+- A session's reconciliation prices a workflow run's nested agent
+  transcripts.
+
 ### 2026-11-28 — software-evaluation (authorization, messaging, Go and TypeScript checks)
 
 - **Behaviour change.** The authorization module checks for a record
