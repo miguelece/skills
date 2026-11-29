@@ -104,6 +104,14 @@ sources:
     title: "libxmljs2 v0.37.0 source, src/xml_document.cc (options mapped to libxml2 flags)"
     url: https://github.com/marudor/libxmljs2/blob/v0.37.0/src/xml_document.cc
     date: 2025-06-01
+  - id: libxml2-parser-header
+    title: "libxml2 v2.15.4 source, include/libxml/parser.h (xmlParserOption)"
+    url: https://github.com/GNOME/libxml2/blob/v2.15.4/include/libxml/parser.h
+    date: 2026-09-04
+  - id: libxmljs2-vendored-libxml2
+    title: "libxmljs2 v0.37.0 source, vendor/libxml (libxml2 2.9.9: parser.c, SAX2.c)"
+    url: https://github.com/marudor/libxmljs2/tree/v0.37.0/vendor/libxml
+    date: 2025-06-01
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -169,6 +177,13 @@ findings:
       `exp` claim names, nor before the time its `nbf` claim names.
     confidence: strong
     sources: [rfc-7519]
+  - id: jwt-time-claims-use-the-current-time
+    claim: >-
+      RFC 7519 sections 4.1.4 and 4.1.5 require the current date and time
+      to be before `exp` and on or after `nbf`, and allow implementers some
+      small leeway for clock skew, usually no more than a few minutes.
+    confidence: strong
+    sources: [rfc-7519]
   - id: jsonwebtoken-ignore-options-skip-the-check
     claim: >-
       `jsonwebtoken`'s `verify` checks `nbf` and `exp` whenever the token
@@ -177,6 +192,17 @@ findings:
       validating the token's expiration.
     confidence: evidenced
     sources: [jsonwebtoken-readme, jsonwebtoken-verify-source]
+  - id: verify-time-and-tolerance-options-move-the-check
+    claim: >-
+      `jose`'s `currentDate` is the date its verify compares the time
+      claims with, defaulting to `new Date()`, and `jsonwebtoken`'s
+      `clockTimestamp` is the time in seconds used as the current time for
+      every comparison, falling back to `Date.now()` when unset or zero; each
+      library's `clockTolerance`, in seconds or for `jose` also a duration
+      string, widens the `nbf` and `exp` comparisons and the maximum-age
+      one, `jose`'s `maxTokenAge` or `jsonwebtoken`'s `maxAge`.
+    confidence: evidenced
+    sources: [jose-verify-options, jsonwebtoken-readme, jsonwebtoken-verify-source]
   - id: audience-is-checked-only-when-named
     claim: >-
       `jsonwebtoken`'s `verify` checks the audience only when an `audience`
@@ -245,23 +271,39 @@ findings:
   - id: libxmljs-substitutes-only-when-asked
     claim: >-
       `libxmljs` 1.x parses with no flags by default; `replaceEntities`, its
-      deprecated alias `noent`, and `validateEntities` default to false and
-      load DTDs to resolve externally defined entities when set, and the
+      deprecated alias `noent`, `validateEntities` and `validateAttributes`
+      default to false and are documented to load DTDs when set, and the
       `XML_PARSE_NOENT` and `XML_PARSE_DTDLOAD` flags substitute entities
       and load the external subset. `parseXml` maps `replaceEntities` and
-      `noent` to `XML_PARSE_NOENT`, and `validateEntities` and `dtdvalid`
-      to `XML_PARSE_DTDVALID`.
+      `noent` to `XML_PARSE_NOENT`, `validateEntities` and `dtdvalid` to
+      `XML_PARSE_DTDVALID`, and the deprecated `dtdattr` to
+      `XML_PARSE_DTDATTR`. The mapping that names `validateAttributes`
+      reads `preserveWhitespace`'s value instead, so `validateAttributes`
+      sets no flag and `preserveWhitespace` given true sets
+      `XML_PARSE_DTDATTR`.
     confidence: evidenced
     sources: [libxmljs-types, libxmljs-parse]
   - id: libxmljs2-sets-the-flags-only-when-asked
     claim: >-
-      The `libxmljs2` fork declares `noent` and `dtdload` among its parse
-      options, and maps them to the same libxml2 flags,
-      `XML_PARSE_NOENT` to substitute entities and `XML_PARSE_DTDLOAD` to
-      load the external subset, setting each only when the option is given
-      true, so its default parse sets neither.
+      The `libxmljs2` fork declares `noent`, `dtdload`, `dtdattr` and
+      `dtdvalid` among its parse options, and maps them to the same libxml2
+      flags, `XML_PARSE_NOENT` to substitute entities, `XML_PARSE_DTDLOAD`
+      to load the external subset, `XML_PARSE_DTDATTR` and
+      `XML_PARSE_DTDVALID`, setting each only when the option is given
+      true, so its default parse sets none of them.
     confidence: evidenced
     sources: [libxmljs2-types, libxmljs2-document]
+  - id: dtd-validation-loads-external-content
+    claim: >-
+      Under `XML_PARSE_DTDVALID` libxml2 loads the external DTD a document
+      names and external entities, general and parameter, and should never
+      validate untrusted input; `XML_PARSE_DTDATTR` implies
+      `XML_PARSE_DTDLOAD` and loads the external subset and external
+      parameter entities. Only `XML_PARSE_NO_XXE`, added in 2.13.0, turns
+      that loading off, and the libxml2 2.9.9 that `libxmljs2` compiles has
+      no such switch; its `XML_PARSE_NONET` forbids network access only.
+    confidence: strong
+    sources: [libxml2-parser-header, libxmljs2-vendored-libxml2]
 ---
 
 # Research: TypeScript security defaults
@@ -274,20 +316,30 @@ Cloudflare's and Google's guides beside them. Each `date` is the reading
 date, except for the two advisories, dated as published; the sources cited
 at a release tag, dated as that release: the `libxmljs` source at
 `v1.0.11`, `jsonwebtoken`'s `verify.js` at `v9.0.3` and the `libxmljs2`
-source at `v0.37.0`, each the latest release on npm when read; and
+source at `v0.37.0`, each the latest release on npm when read, and
+libxml2's header at `v2.15.4`, its latest release when read; and
 Cloudflare's example, dated as its page was last modified. The RFCs carry
 only a month, given in their titles, so they are dated as read. No source is
 a dated blog post. The checks added after the module was published were
-drafted on 2026-11-26 from sources re-read that day.
+drafted on 2026-11-26 from sources re-read that day. The expiry form's
+fixed verification time and large clock tolerance were drafted on
+2026-11-28, from RFC 7519, `jose`'s `JWTVerifyOptions` page and the
+`jsonwebtoken` README re-read that day, and `jsonwebtoken`'s `verify.js`
+at `v9.0.3`. The XML check's validation and attribute-defaulting options
+were drafted on 2026-11-28, from libxml2's header at `v2.15.4`, the
+libxml2 2.9.9 copy under `libxmljs2`'s `vendor/libxml` at `v0.37.0`, and
+both libraries' option mappings re-read that day.
 
 The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. The five
 candidates the module was scoped with were each kept, because each has a
 quotable call and a reading rule that decides it. Three checks were added
-after the module was published, and one widened, each approved before it
+after the module was published, and two widened, each approved before it
 was drafted: a JWT decoded and never verified, a JWT's expiry or audience
-left unchecked, plain equality on a secret, and the `libxmljs2` fork added
-to the XML check. How each was narrowed is below.
+left unchecked, plain equality on a secret, the `libxmljs2` fork and then
+both libraries' validation and attribute-defaulting options added to the
+XML check, and a fixed verification time and a large clock tolerance
+added to the expiry form. How each was narrowed is below.
 
 ## How each check was decided
 
@@ -323,12 +375,25 @@ to the XML check. How each was narrowed is below.
   module's claims check is, and at its severity, **`high`**, one below the
   forged-token checks: the attacker needs a token once validly issued, so
   the defect extends a captured credential's life or reach rather than
-  minting one. It holds two forms. The first is literal: `jsonwebtoken`'s
-  `ignoreExpiration` and `ignoreNotBefore` turn off a check RFC 7519 says
-  must hold, and the token is traced to the request, since a test or a
-  refresh flow that reissues only after a separate check reads an expired
-  token on purpose. `jose` has no such option, so only `jsonwebtoken` is
-  read. The second, the audience, is narrowed: RFC 8725 requires the check
+  minting one. It holds two kinds. The first, the expiry, has three
+  forms, each on a token traced to the request, since a test or a refresh
+  flow that reissues only after a separate check reads an expired token on
+  purpose. The literal one is `jsonwebtoken`'s `ignoreExpiration` and
+  `ignoreNotBefore`, which turn off a check RFC 7519 says must hold; `jose`
+  has no such option. The fixed verification time is decided by the RFC's
+  own rule, by the same inference: the RFC compares `exp` and `nbf` with
+  the current time, and `jose`'s `currentDate` and `jsonwebtoken`'s
+  `clockTimestamp` replace it, so a literal time or one the request
+  supplies is not the current one. An injected clock, the common
+  legitimate use, is unresolved until its source is read. The large clock
+  tolerance is reported above 5 minutes, and that threshold is the owner's
+  cut, reading the RFC's "usually no more than a few minutes", not a number
+  any source gives: the RFC's leeway sits under a MAY, and no library,
+  guide or scanner read states a limit. Both libraries' options are read
+  by one rule, since their semantics are the same. Both stay `high`,
+  because the module grades the expiry by the harm, a captured
+  credential's life extended, not by how long. The second kind, the
+  audience, is narrowed: RFC 8725 requires the check
   only where one issuer serves more than one relying party, which one
   repository rarely shows, so an absent `audience` is reported only on a
   verify against a third-party identity provider's key set. That issuer
@@ -364,17 +429,24 @@ to the XML check. How each was narrowed is below.
   consumption may sit there.
 - **XML external entities.** Of Node's XML parsers, the sources read name
   `libxmljs`, whose defaults are safe and whose options and flags turn
-  substitution on, and its `libxmljs2` fork, whose source maps its `noent`
-  and `dtdload` options to the same libxml2 flags and sets neither by
-  default. The fork's release 0.37.0 is from 2025-06-01, and its
-  repository was still pushed to in 2026 and not archived when read. The
-  check names those two libraries and the options their sources define,
-  and reports nothing for another parser or fork whose options were not
-  read. Of the fork's options only `noent` and `dtdload` are read: its
-  `dtdvalid` reaches libxml2's validation flag too, but no source read for
-  the fork states what it loads. The check also requires the
-  input to come from outside the program, since a document the repository
-  ships cannot carry an attacker's entity.
+  substitution on, and its `libxmljs2` fork, whose source maps its options
+  to the same libxml2 flags and sets none by default. The fork's release
+  0.37.0 is from 2025-06-01, and its repository was still pushed to in
+  2026 and not archived when read. The check reads every option either
+  library defines that loads external content: entity substitution, the
+  external subset, and DTD validation and attribute defaulting, which
+  libxml2's own header says load the external DTD, and for validation
+  external entities too. The fork compiles its own libxml2 2.9.9, so what
+  its options load is that copy's behaviour, not the host's, and that copy
+  has no `XML_PARSE_NO_XXE` to turn the loading off. In `libxmljs`, the
+  mapping meant for `validateAttributes` reads `preserveWhitespace`
+  instead, so neither name is read: reporting the first would report a
+  call that loads nothing, and the second loads the DTD only through that
+  slip, which no approval of the check covered. The check reports nothing
+  for another parser or fork whose options were not read, nor for either
+  library's XInclude option, which this module did not research. It also
+  requires the input to come from outside the program, since a document
+  the repository ships cannot carry an attacker's entity.
 
 ## Reading, not running
 
@@ -395,9 +467,6 @@ lockfile it rests on are read where they are.
   the check conditional on an issuer serving more than one relying party,
   which a single repository rarely shows, so only a third-party identity
   provider's key set is read.
-- **A `jose` verify whose expiry check is weakened** by a large
-  `clockTolerance` or a `currentDate` in the past. Neither turns the check
-  off by name, and no source read says what value would be a defect.
 - **`xml2js` and `@xmldom/xmldom`.** Neither resolves an external entity:
   `xml2js` parses with `sax`, which handles only the five predefined
   entities and does nothing with those a DTD defines

@@ -78,6 +78,46 @@ export function isAllowed(role: string, action: string): boolean {
 }
 ```
 
+## authorization/record-loaded-without-caller-scope
+
+**Bad.** Every invoice belongs to a customer, and the handler loads the
+invoice by the identifier in the path alone, with no check on the record
+before it is returned, so any signed-in customer who changes the identifier
+reads another customer's invoice:
+
+```typescript
+// src/models/invoice.ts
+export interface Invoice {
+  id: string;
+  customerId: string;
+  total: number;
+}
+
+// src/routes/invoices.ts
+customer.get("/invoices/:id", async (req, res) => {
+  const invoice = await db.invoices.findOne({ id: req.params.id });
+  if (!invoice) return res.sendStatus(404);
+  res.json(invoice);
+});
+```
+
+**Good.** The same handler, and the load is scoped to the caller, so an
+identifier belonging to another customer finds nothing. Scoping the query
+is one acceptable form; comparing `invoice.customerId` with the caller's id
+before returning it would be another:
+
+```typescript
+// src/routes/invoices.ts
+customer.get("/invoices/:id", async (req, res) => {
+  const invoice = await db.invoices.findOne({
+    id: req.params.id,
+    customerId: req.user.id,
+  });
+  if (!invoice) return res.sendStatus(404);
+  res.json(invoice);
+});
+```
+
 ## authorization/design-without-central-authorization-point
 
 **Bad.** The design has callers with different access, and says only that

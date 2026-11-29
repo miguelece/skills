@@ -16,6 +16,28 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-11-28 — software-evaluation (authorization, messaging, Go and TypeScript checks)
+
+- **Behaviour change.** The authorization module checks for a record
+  loaded by the request's identifier with no caller scope, and says why
+  it declines a check for a framework left open by default.
+- **Behaviour change.** The messaging-delivery module checks for a
+  consumer that acknowledges a message before it applies its effect.
+- **Behaviour change.** The Go security-defaults module checks for a JWT
+  parsed without verification and for JWT claims left unchecked, and
+  its random-seed check reads `randseednop`, a default key below Go
+  1.24, and a no-op `rand.Seed` program.
+- **Behaviour change.** The Go discarded-error check exempts a `Close`
+  on a value only read from, and keeps a `Close` on anything written
+  inside it.
+- **Behaviour change.** The TypeScript security-defaults module reports
+  a JWT verify whose current time is fixed to a literal or the request,
+  or whose clock tolerance exceeds 5 minutes, and a libxmljs or
+  libxmljs2 parse with DTD validation or attribute defaulting on.
+- **Behaviour change.** `advise-from-evaluation` ranks an advisory, among
+  those tied on severity, at the highest confidence of the findings that
+  set its severity.
+
 ### 2026-11-27 — task-board-management (gate tooling, size limit, untrusted content)
 
 - **Behaviour change.** `tranche-gate` clears the linters' advisory check

@@ -131,6 +131,148 @@ func parseSession(raw string) (*jwt.Token, error) {
 }
 ```
 
+## go-security-defaults/jwt-signature-not-verified
+
+**Bad.** The bearer token is parsed without verification, and its `role` and
+`sub` decide whether the caller may delete an account and who did it:
+
+```go
+import (
+    "net/http"
+    "strings"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+func deleteUser(w http.ResponseWriter, r *http.Request) {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    claims := jwt.MapClaims{}
+    if _, _, err := jwt.NewParser().ParseUnverified(raw, claims); err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    if claims["role"] != "admin" {
+        http.Error(w, "forbidden", http.StatusForbidden)
+        return
+    }
+    users.Remove(r.PathValue("id"), claims["sub"])
+    w.WriteHeader(http.StatusNoContent)
+}
+```
+
+**Good.** The token is parsed with a key function and the method pinned, so
+a token the issuer did not sign is refused before its claims are read:
+
+```go
+func deleteUser(w http.ResponseWriter, r *http.Request) {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    claims := jwt.MapClaims{}
+    _, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+        return publicKey, nil // *rsa.PublicKey
+    }, jwt.WithValidMethods([]string{"RS256"}))
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    if claims["role"] != "admin" {
+        http.Error(w, "forbidden", http.StatusForbidden)
+        return
+    }
+    users.Remove(r.PathValue("id"), claims["sub"])
+    w.WriteHeader(http.StatusNoContent)
+}
+```
+
+## go-security-defaults/jwt-claims-not-validated
+
+**Bad, unvalidated claims.** `go-jose`'s `Claims` verifies the signature and
+fills the struct, but nothing calls `Validate`, so an expired token still
+logs in:
+
+```go
+import (
+    "github.com/go-jose/go-jose/v4"
+    "github.com/go-jose/go-jose/v4/jwt"
+)
+
+func sessionUser(raw string) (string, error) {
+    tok, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})
+    if err != nil {
+        return "", err
+    }
+    var claims jwt.Claims
+    if err := tok.Claims(publicKey, &claims); err != nil {
+        return "", err
+    }
+    return claims.Subject, nil
+}
+```
+
+**Good, unvalidated claims.** The claims are validated, with no leeway,
+before the subject is used:
+
+```go
+func sessionUser(raw string) (string, error) {
+    tok, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.ES256})
+    if err != nil {
+        return "", err
+    }
+    var claims jwt.Claims
+    if err := tok.Claims(publicKey, &claims); err != nil {
+        return "", err
+    }
+    expected := jwt.Expected{Issuer: "https://auth.example.com", Time: time.Now()}
+    if err := claims.ValidateWithLeeway(expected, 0); err != nil {
+        return "", err
+    }
+    return claims.Subject, nil
+}
+```
+
+**Bad, audience.** A Google ID token is verified against Google's key set
+with no expected audience, so a token Google issued to any other app is
+accepted as the user it names:
+
+```go
+import (
+    "github.com/lestrrat-go/jwx/v3/jwk"
+    "github.com/lestrrat-go/jwx/v3/jwt"
+)
+
+func googleUser(ctx context.Context, raw string) (string, error) {
+    keys, err := jwk.Fetch(ctx, "https://www.googleapis.com/oauth2/v3/certs")
+    if err != nil {
+        return "", err
+    }
+    tok, err := jwt.Parse([]byte(raw), jwt.WithKeySet(keys),
+        jwt.WithIssuer("https://accounts.google.com"))
+    if err != nil {
+        return "", err
+    }
+    sub, _ := tok.Subject()
+    return sub, nil
+}
+```
+
+**Good, audience.** The token must name this application's own client id:
+
+```go
+func googleUser(ctx context.Context, raw string) (string, error) {
+    keys, err := jwk.Fetch(ctx, "https://www.googleapis.com/oauth2/v3/certs")
+    if err != nil {
+        return "", err
+    }
+    tok, err := jwt.Parse([]byte(raw), jwt.WithKeySet(keys),
+        jwt.WithIssuer("https://accounts.google.com"),
+        jwt.WithAudience(googleClientID))
+    if err != nil {
+        return "", err
+    }
+    sub, _ := tok.Subject()
+    return sub, nil
+}
+```
+
 ## go-security-defaults/bcrypt-input-past-72-bytes
 
 **Bad.** The email is joined before the password, and `go.mod` requires a

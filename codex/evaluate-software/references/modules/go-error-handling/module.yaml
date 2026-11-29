@@ -29,8 +29,13 @@ checks:
       this defect: a call in a `fmt` print function, a `Write` or
       `WriteString` on a `bytes.Buffer` or `strings.Builder`, or another
       standard library call documented never to return a non-nil error;
-      and a discard carrying a comment that states why the error cannot
-      matter.
+      a `Close` on a value the function only reads from, such as the
+      `Body` of a response a client returned, a handler's request `Body`,
+      a file opened by `os.Open` or a decompressing reader, whose failures
+      surface as errors from the reads that are checked, while a `Close`
+      on anything written to, such as a file from `os.Create`, a
+      `gzip.Writer` or a connection, stays this defect; and a discard
+      carrying a comment that states why the error cannot matter.
     severity: medium
     rationale: >-
       The code carries on as if the call succeeded, so a failed write,

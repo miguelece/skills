@@ -39,8 +39,11 @@ checks:
       top-level `math/rand` function, such as `rand.Intn`, `rand.Int63` or
       `rand.Read`, while the `go` line of `go.mod` is below 1.22; a
       top-level `math/rand` function in a program that calls `rand.Seed`,
-      while that `go` line is below 1.24 or a `randseednop=0` setting is
-      read in a `godebug` block or a `//go:debug` directive; or a top-level
+      while that `go` line is below 1.24 or a `randseednop=0` setting, or a
+      `default` key naming Go 1.23 or earlier, is read in a `godebug`
+      directive of `go.mod` or `go.work`, on one line or in a block, or in a
+      `//go:debug` directive before the `package` clause of a main
+      package's file; or a top-level
       `math/rand` function, at any `go` line and with or without a
       `rand.Seed` call, in a program where a `randautoseed=0` setting is
       read in a `godebug` directive of `go.mod` or `go.work`, on one line
@@ -70,8 +73,9 @@ checks:
       - https://go.dev/blog/chacha8rand
       - https://go.dev/doc/toolchain
       - https://go.dev/doc/godebug
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
       - https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
-    findings: [math-rand-is-not-for-secrets, seeded-generators-are-predictable, top-level-math-rand-is-chacha8-from-1-22, randautoseed-zero-seeds-math-rand-with-one, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
+    findings: [math-rand-is-not-for-secrets, seeded-generators-are-predictable, top-level-math-rand-is-chacha8-from-1-22, rand-seed-is-a-no-op-unless-randseednop-is-zero, randautoseed-zero-seeds-math-rand-with-one, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
   - id: go-security-defaults/chacha8-random-secret
     statement: >-
       A token, session id, reset code, one-time code or other secret is
@@ -89,10 +93,13 @@ checks:
       is a top-level `math/rand/v2` function, such as `rand.IntN`,
       `rand.Uint64` or `rand.N`, or a top-level `math/rand` function, such
       as `rand.Intn`, `rand.Int63` or `rand.Read`, while the `go` line of
-      `go.mod` is 1.22 or later, the program calls no `rand.Seed`, and no
-      `randautoseed=0` setting is read in a `godebug` directive of `go.mod`
-      or `go.work`, on one line or in a block, or in a `//go:debug`
-      directive before the `package` clause of a main package's file. The
+      `go.mod` is 1.22 or later, no `randautoseed=0` setting is read in a
+      `godebug` directive of `go.mod` or `go.work`, on one line or in a
+      block, or in a `//go:debug` directive before the `package` clause of
+      a main package's file, and the program either calls no `rand.Seed` or
+      calls it while that `go` line is 1.24 or later and no `randseednop=0`
+      setting and no `default` key naming Go 1.23 or earlier is read in
+      those places, so that the call to `rand.Seed` does nothing. The
       `go` line is quoted from `go.mod`; when it cannot be read, a top-level
       `math/rand` call is named as unresolved, since it may be the
       predictable generator that check reports. A call that check reports,
@@ -114,9 +121,13 @@ checks:
       - https://pkg.go.dev/math/rand
       - https://go.dev/blog/chacha8rand
       - https://go.dev/doc/toolchain
+      - https://go.dev/doc/godebug
+      - https://go.dev/ref/mod
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/internal/godebugs/table.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
       - https://github.com/securego/gosec/blob/master/rules/rand.go
       - https://codeql.github.com/codeql-query-help/go/go-insecure-randomness/
-    findings: [math-rand-is-not-for-secrets, top-level-math-rand-is-chacha8-from-1-22, chacha8-is-weaker-than-crypto-rand, scanners-report-math-rand-at-any-version, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
+    findings: [math-rand-is-not-for-secrets, top-level-math-rand-is-chacha8-from-1-22, rand-seed-is-a-no-op-unless-randseednop-is-zero, chacha8-is-weaker-than-crypto-rand, scanners-report-math-rand-at-any-version, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
   - id: go-security-defaults/jwt-algorithm-not-pinned
     statement: >-
       JWT verification lets the token's own unverified header choose the
@@ -143,7 +154,10 @@ checks:
       algorithms, and a `lestrrat-go/jwx` call, whose `WithKey(alg, key)`
       names the algorithm with each key, are not this defect. A call through
       any other JWT library, `gopkg.in/square/go-jose.v2` included, is named
-      as unresolved, as is a key function whose source cannot be read.
+      as unresolved, as is a key function whose source cannot be read. A
+      call that turns signature verification off, such as `ParseUnverified`,
+      is not read by this check;
+      `go-security-defaults/jwt-signature-not-verified` reads it.
     severity: critical
     rationale: >-
       An attacker who picks the algorithm can sign a token with HMAC under
@@ -159,6 +173,107 @@ checks:
       - https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt
       - https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jws
     findings: [jwt-header-names-its-own-algorithm, golang-jwt-header-chooses-unless-restricted, golang-jwt-binds-each-method-to-a-key-type, go-jose-v3-chooses-the-verifier-by-key-type, go-jose-v4-requires-an-algorithm-list, jwx-names-the-algorithm-with-the-key]
+  - id: go-security-defaults/jwt-signature-not-verified
+    statement: >-
+      A JWT's claims are read from a parse that skips signature verification
+      and then decide who the caller is or what they may do, so a token
+      anyone wrote is accepted.
+    evidence: >-
+      The parse call quoted with its file and line, showing one of three
+      forms: a `github.com/golang-jwt/jwt` v4 or v5 `Parser.ParseUnverified`;
+      a `github.com/go-jose/go-jose` v3 or v4
+      `JSONWebToken.UnsafeClaimsWithoutVerification`, or a
+      `JSONWebSignature.UnsafePayloadWithoutVerification` whose payload is
+      then decoded as claims; or a `github.com/lestrrat-go/jwx/v3`
+      `jwt.ParseInsecure`, or `jwt.Parse` given `jwt.WithVerify(false)`. And
+      the claims followed, in the code read, to an identity or authorization
+      decision on that path: a user looked up or logged in by `sub`, a role,
+      scope or tenant checked, or a session or permission granted. And no
+      verifying parse of the same token on the path before that decision: a
+      `golang-jwt/jwt` `Parse` or `ParseWithClaims` with a key function, a
+      `go-jose` `Claims` call given a key, or a `jwx` `jwt.Parse` with a
+      `jwt.WithKey` or key set option. A path through code whose source
+      cannot be read, where the verify may sit, is named as unresolved. A
+      header's `kid`, or the `iss` claim, read to choose the key before a
+      verifying parse of the same token is not this defect, and neither are
+      claims only logged or displayed. A service that relies on a gateway or
+      proxy in front of it to verify the token is named as unresolved, since
+      whether every route to it passes that gateway is not in the code read.
+      A call through any other JWT library, `gopkg.in/square/go-jose.v2`,
+      `github.com/dgrijalva/jwt-go` and `jwx` v4 included, is named as
+      unresolved.
+    severity: critical
+    rationale: >-
+      Nothing ties the claims to the issuer, so an attacker writes a token
+      with any subject, role or expiry they choose and is treated as that
+      user, and `jwx`'s `ParseInsecure` skips the expiry check as well.
+    references:
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
+      - https://pkg.go.dev/github.com/golang-jwt/jwt/v5
+      - https://pkg.go.dev/github.com/golang-jwt/jwt/v4
+      - https://pkg.go.dev/github.com/go-jose/go-jose/v3/jwt
+      - https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt
+      - https://pkg.go.dev/github.com/go-jose/go-jose/v3
+      - https://pkg.go.dev/github.com/go-jose/go-jose/v4
+      - https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jwt
+      - https://codeql.github.com/codeql-query-help/go/go-missing-jwt-signature-check/
+    findings: [unverified-jwt-must-be-rejected, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, codeql-reports-go-unverified-jwt]
+  - id: go-security-defaults/jwt-claims-not-validated
+    statement: >-
+      A JWT's signature is verified but its expiry, not-before time or
+      audience is not checked, so a token that has expired, is not yet
+      valid, or was issued for another application, is still accepted.
+    evidence: >-
+      The parse or verify call quoted with its file and line, showing one of
+      three forms. First, a `go-jose` v3 or v4 `JSONWebToken.Claims` call
+      given a key, whose claims are used, in the code read, with no
+      `Claims.Validate` or `Claims.ValidateWithLeeway` call on them before
+      the use. Second, claims validation turned off on a token traced in the
+      code read to the request, such as an `Authorization` header, a cookie
+      or the body: a `golang-jwt/jwt` parser given
+      `jwt.WithoutClaimsValidation()`, a `golang-jwt/jwt` v4 `Parser` whose
+      `SkipClaimsValidation` field is set true, or a `jwx` v3 `jwt.Parse`
+      given `jwt.WithValidate(false)`, with no check of the claims after it.
+      Third, a verify whose key comes from a third-party identity provider's
+      key set (JWKS), with no expected audience: no `jwt.WithAudience`
+      option for `golang-jwt/jwt` v5 or `jwx` v3, no
+      `VerifyAudience(aud, true)` call for `golang-jwt/jwt` v4, which has no
+      audience option, or, for `go-jose`, a `Validate` given an `Expected`
+      whose `Audience` (v3) or `AnyAudience` (v4) is empty. The key set is
+      shown by its URL in the code read, as passed to a `jwx` `jwk.Fetch` or
+      key cache or to a JWKS client, naming an identity provider the
+      repository does not run, such as Google, Microsoft, Auth0, Okta or
+      Amazon Cognito. A URL read from configuration whose value is not in
+      the code read leaves the case unresolved, and so does validation done
+      in a helper whose source cannot be read. Not this defect: a
+      `golang-jwt/jwt` call that only omits `jwt.WithExpirationRequired`,
+      since `exp` is checked whenever the token carries one, and whether the
+      issuer always sets it is not in the code; a refresh flow that reads an
+      expired token only to reissue one after a separate check, such as a
+      stored refresh token or session looked up and found valid; a verify in
+      a test; a token the repository's own service issues and verifies, with
+      a key it holds or a key set it publishes; an `aud` compared, in the
+      code read, with the application's own client id before the claims are
+      used; and a call with signature verification off, which
+      `go-security-defaults/jwt-signature-not-verified` reads. A call
+      through any other JWT library is named as unresolved.
+    severity: high
+    rationale: >-
+      A token that leaked, expired or was issued for another application
+      keeps working here, so whoever holds one replays it as the user it
+      names long after it was meant to lapse, or, holding an identity
+      provider's token issued to any other application, presents it to this
+      one's backend as that user.
+    references:
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9
+      - https://pkg.go.dev/github.com/golang-jwt/jwt/v5
+      - https://github.com/golang-jwt/jwt/blob/main/validator.go
+      - https://pkg.go.dev/github.com/golang-jwt/jwt/v4
+      - https://pkg.go.dev/github.com/go-jose/go-jose/v3/jwt
+      - https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt
+      - https://github.com/go-jose/go-jose/blob/main/jwt/jwt.go
+      - https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jwt
+    findings: [jwt-audience-must-be-validated, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`

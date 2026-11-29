@@ -36,6 +36,14 @@ sources:
     title: "Go Modules Reference: the godebug directive of go.mod and go.work"
     url: https://go.dev/ref/mod
     date: 2026-11-26
+  - id: go-godebugs-table
+    title: "Go source at tag go1.27.4: src/internal/godebugs/table.go (the GODEBUG table)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/internal/godebugs/table.go
+    date: 2026-11-28
+  - id: go-cmd-go-godebug
+    title: "Go source at tag go1.27.4: src/cmd/go/internal/load/godebug.go (the default GODEBUG)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
+    date: 2026-11-28
   - id: owasp-forgot-password
     title: "OWASP Cheat Sheet Series: Forgot Password Cheat Sheet"
     url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
@@ -91,11 +99,19 @@ sources:
   - id: rfc-8725
     title: "RFC 8725: JSON Web Token Best Current Practices (BCP 225), February 2020"
     url: https://www.rfc-editor.org/rfc/rfc8725.html
-    date: 2026-11-26
+    date: 2026-11-28
   - id: golang-jwt-docs
-    title: "github.com/golang-jwt/jwt v5.3.1 documentation (WithValidMethods, UnsafeAllowNoneSignatureType)"
+    title: "github.com/golang-jwt/jwt v5.3.1 documentation (WithValidMethods, UnsafeAllowNoneSignatureType, ParseUnverified, WithAudience, WithoutClaimsValidation)"
     url: https://pkg.go.dev/github.com/golang-jwt/jwt/v5
     date: 2026-01-28
+  - id: golang-jwt-v4-docs
+    title: "github.com/golang-jwt/jwt v4.5.2 documentation (ParseUnverified, SkipClaimsValidation, VerifyAudience)"
+    url: https://pkg.go.dev/github.com/golang-jwt/jwt/v4
+    date: 2025-03-21
+  - id: golang-jwt-validator
+    title: "golang-jwt/jwt source, validator.go (Validator.Validate)"
+    url: https://github.com/golang-jwt/jwt/blob/main/validator.go
+    date: 2026-11-28
   - id: golang-jwt-parser
     title: "golang-jwt/jwt source, parser.go (signing method from the header's alg)"
     url: https://github.com/golang-jwt/jwt/blob/main/parser.go
@@ -109,7 +125,7 @@ sources:
     url: https://github.com/golang-jwt/jwt/blob/main/rsa.go
     date: 2026-11-26
   - id: go-jose-v3-jwt
-    title: "github.com/go-jose/go-jose/v3 v3.0.5: jwt (ParseSigned)"
+    title: "github.com/go-jose/go-jose/v3 v3.0.5: jwt (ParseSigned, UnsafeClaimsWithoutVerification, Claims.Validate, Expected)"
     url: https://pkg.go.dev/github.com/go-jose/go-jose/v3/jwt
     date: 2026-03-31
   - id: go-jose-v3-signing
@@ -121,13 +137,41 @@ sources:
     url: https://github.com/go-jose/go-jose/blob/v3/asymmetric.go
     date: 2026-11-26
   - id: go-jose-v4-jwt
-    title: "github.com/go-jose/go-jose/v4 v4.1.9: jwt (ParseSigned)"
+    title: "github.com/go-jose/go-jose/v4 v4.1.9: jwt (ParseSigned, UnsafeClaimsWithoutVerification, Claims.Validate, Expected)"
     url: https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt
     date: 2026-11-05
+  - id: go-jose-v3-jws
+    title: "github.com/go-jose/go-jose/v3 v3.0.5 (JSONWebSignature.UnsafePayloadWithoutVerification)"
+    url: https://pkg.go.dev/github.com/go-jose/go-jose/v3
+    date: 2026-03-31
+  - id: go-jose-v4-jws
+    title: "github.com/go-jose/go-jose/v4 v4.1.9 (JSONWebSignature.UnsafePayloadWithoutVerification)"
+    url: https://pkg.go.dev/github.com/go-jose/go-jose/v4
+    date: 2026-11-05
+  - id: go-jose-jwt-source
+    title: "go-jose source, main branch, jwt/jwt.go (JSONWebToken.Claims)"
+    url: https://github.com/go-jose/go-jose/blob/main/jwt/jwt.go
+    date: 2026-11-28
   - id: jwx-v3-jws
     title: "github.com/lestrrat-go/jwx/v3 v3.4.0: jws (Verify, WithKey)"
     url: https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jws
     date: 2026-10-23
+  - id: jwx-v3-jwt
+    title: "github.com/lestrrat-go/jwx/v3 v3.5.0: jwt (Parse, ParseInsecure, WithVerify, WithValidate, WithAudience)"
+    url: https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jwt
+    date: 2026-11-27
+  - id: codeql-go-missing-jwt-signature-check
+    title: "CodeQL query help: go/missing-jwt-signature-check"
+    url: https://codeql.github.com/codeql-query-help/go/go-missing-jwt-signature-check/
+    date: 2026-11-28
+  - id: codeql-go-golang-jwt-model
+    title: "CodeQL Go models-as-data: github.com.golang-jwt.jwt.model.json (ParseUnverified sink)"
+    url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.golang-jwt.jwt.model.json
+    date: 2026-11-28
+  - id: codeql-go-go-jose-model
+    title: "CodeQL Go models-as-data: github.com.go-jose.go-jose.jwt.model.json (UnsafeClaimsWithoutVerification sink)"
+    url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.go-jose.go-jose.jwt.model.json
+    date: 2026-11-28
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -156,6 +200,24 @@ findings:
       `GODEBUG=randseednop=0` restores it.
     confidence: evidenced
     sources: [go-blog-chacha8rand, go-math-rand]
+  - id: rand-seed-is-a-no-op-unless-randseednop-is-zero
+    claim: >-
+      `rand.Seed` returns before it touches the top-level `math/rand`
+      generator unless the `randseednop` setting is `0`, so a no-op call
+      leaves the generator `globalRand` built: the runtime's ChaCha8 source,
+      or the `Seed(1)` source under `randautoseed=0`. The GODEBUG table lists
+      `randseednop` as changed in Go 1.24 with the old value `0`, and
+      `randautoseed` with no change version. The `go` command starts from
+      the main module's Go version, lets a `default` key set in a `godebug`
+      directive of `go.mod` or `go.work`, on one line or in a block, or in a
+      `//go:debug` directive before a main package's `package` clause,
+      replace that version, and gives every setting changed after it its old
+      value; an explicit setting in the same places overrides both. So
+      `Seed` works on a `go` line below 1.24, under a `randseednop=0`
+      setting, or under a `default` key naming Go 1.23 or earlier, and a
+      `default` key cannot set `randautoseed` to `0`.
+    confidence: evidenced
+    sources: [go-math-rand-source, go-godebugs-table, go-cmd-go-godebug, go-godebug, go-modules-reference]
   - id: randautoseed-zero-seeds-math-rand-with-one
     claim: >-
       When the `randautoseed` setting is `0`, the top-level `math/rand`
@@ -285,6 +347,95 @@ findings:
       with the key rather than the header's.
     confidence: evidenced
     sources: [jwx-v3-jws]
+  - id: unverified-jwt-must-be-rejected
+    claim: >-
+      All cryptographic operations used in a JWT must be validated, and the
+      entire JWT rejected if any of them fails to validate.
+    confidence: strong
+    sources: [rfc-8725]
+  - id: golang-jwt-parse-unverified-skips-the-signature
+    claim: >-
+      `golang-jwt/jwt`'s `Parser.ParseUnverified`, in v4 and in v5, parses
+      the token without validating its signature, and the documentation of
+      both versions warns against it unless the caller knows what they are
+      doing, v5's adding that it is useful only where the signature is
+      checked elsewhere.
+    confidence: evidenced
+    sources: [golang-jwt-docs, golang-jwt-v4-docs]
+  - id: go-jose-unsafe-reads-are-unverified
+    claim: >-
+      In `go-jose` v3 and v4, `JSONWebToken.UnsafeClaimsWithoutVerification`
+      deserializes a signed token's claims without verifying them, and
+      `JSONWebSignature.UnsafePayloadWithoutVerification`, in both, returns
+      the payload without verifying it, its documentation saying the
+      content cannot be trusted.
+    confidence: evidenced
+    sources: [go-jose-v3-jwt, go-jose-v4-jwt, go-jose-v3-jws, go-jose-v4-jws]
+  - id: jwx-parse-insecure-skips-verification
+    claim: >-
+      `lestrrat-go/jwx` v3's `jwt.Parse` verifies the signature and
+      validates the token by default; `jwt.WithVerify(false)` skips the
+      verification, and `jwt.ParseInsecure` is `Parse` with both signature
+      verification and token validation disabled.
+    confidence: evidenced
+    sources: [jwx-v3-jwt]
+  - id: codeql-reports-go-unverified-jwt
+    claim: >-
+      CodeQL's `go/missing-jwt-signature-check`, severity error, security
+      severity 7.8, precision high and in the default `go-code-scanning.qls`
+      suite, reports a JWT decoded without its signature verified, as
+      CWE-347; its models mark `golang-jwt/jwt`'s `Parser.ParseUnverified`
+      and `go-jose`'s `JSONWebToken.UnsafeClaimsWithoutVerification` as
+      `jwt` sinks, under package paths written without a major-version
+      suffix.
+    confidence: evidenced
+    sources: [codeql-go-missing-jwt-signature-check, codeql-go-golang-jwt-model, codeql-go-go-jose-model]
+  - id: jwt-audience-must-be-validated
+    claim: >-
+      Where the same issuer can issue JWTs for more than one relying party,
+      the JWT must carry an audience and the relying party must validate
+      it.
+    confidence: strong
+    sources: [rfc-8725]
+  - id: golang-jwt-v5-checks-audience-only-when-named
+    claim: >-
+      `golang-jwt/jwt` v5's validator checks `exp` and `nbf` whenever the
+      token carries them, requiring them only under `WithExpirationRequired`
+      and `WithNotBeforeRequired`, checks `iat` only under `WithIssuedAt`,
+      and checks `aud`, `iss` and `sub` only when `WithAudience`,
+      `WithIssuer` or `WithSubject` names an expected value, which then
+      makes the claim required; `WithoutClaimsValidation` turns the checks
+      off.
+    confidence: evidenced
+    sources: [golang-jwt-validator, golang-jwt-docs]
+  - id: golang-jwt-v4-never-checks-audience
+    claim: >-
+      `golang-jwt/jwt` v4's claims `Valid` checks `exp`, `iat` and `nbf`
+      only when present and never `aud`; no parser option sets an expected
+      audience, so the caller calls `VerifyAudience(cmp, req)`, which passes
+      an unset `aud` unless `req` is true; `WithoutClaimsValidation` and the
+      deprecated `SkipClaimsValidation` field turn the checks off.
+    confidence: evidenced
+    sources: [golang-jwt-v4-docs]
+  - id: go-jose-claims-checks-no-claim
+    claim: >-
+      In `go-jose` v3 and v4, `JSONWebToken.Claims(key, dest)` verifies the
+      signature and unmarshals the payload, checking no claim; the claims
+      are checked only by a separate `Claims.Validate` or
+      `ValidateWithLeeway` call against an `Expected`, which skips any
+      field left at its zero value, the audience included, `Audience` in
+      v3 and `AnyAudience` in v4.
+    confidence: evidenced
+    sources: [go-jose-jwt-source, go-jose-v3-jwt, go-jose-v4-jwt]
+  - id: jwx-validates-time-claims-unless-turned-off
+    claim: >-
+      `lestrrat-go/jwx` v3's `jwt.Parse` checks `exp`, `nbf` and `iat` by
+      default, `jwt.WithValidate(false)` turning the validation off, and
+      checks `aud` and `iss` only when `WithAudience` or `WithIssuer` is
+      given; the page read does not state whether a token with no `exp` is
+      refused.
+    confidence: evidenced
+    sources: [jwx-v3-jwt]
   - id: otp-must-be-refused-after-use
     claim: >-
       The TOTP verifier must not accept the second attempt of an OTP after
@@ -332,12 +483,21 @@ The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. Of the
 five candidates the module was scoped with, four were kept, because each has
 a quotable call and a reading rule that decides it, and the fifth was
-dropped, because the Go standard library cannot show the defect. Three
+dropped, because the Go standard library cannot show the defect. Five
 checks were added after the module was published, each approved on its own
-before it was drafted: the ChaCha8 random secret, the JWT algorithm and the
-comparison by plain equality. The predictable random secret was corrected
+before it was drafted: the ChaCha8 random secret, the JWT algorithm, the
+comparison by plain equality, and a JWT parsed without verification and one
+whose claims go unchecked. Those last two were read afresh on 2026-11-28:
+RFC 8725, the `golang-jwt/jwt` v4 and v5, `go-jose` v3 and v4 and `jwx` v3
+pages, each the latest release the Go module proxy listed that day, with
+`jwx` at v3.5.0, published 2026-11-27, and the libraries' source and
+CodeQL's query and models. The predictable random secret was corrected
 after publishing, also on its own approval, to read a `randautoseed=0`
-setting.
+setting. Both random-secret checks were corrected again, each on its own
+approval, after the go1.27.4 GODEBUG table and the `go` command's
+`godebug.go` were read on 2026-11-28: the high one to read a `randseednop=0`
+setting or a `default` key wherever Go accepts one, and the low one to read
+a program whose `rand.Seed` does nothing.
 
 ## How each check was decided
 
@@ -358,7 +518,12 @@ setting.
   program holding one is reported whatever its `go` line. The setting is
   read where `randseednop` is, in the program's `godebug` and `//go:debug`
   lines, and also in `go.work` and a one-line `godebug`, which Go's
-  reference accepts too. The `go` line is the
+  reference accepts too. What makes a `rand.Seed` call work was later read
+  in those same places, not only a `godebug` block and a `//go:debug` line:
+  the call reseeds the top-level generator under a `randseednop=0` setting
+  or a `default` key naming Go 1.23 or earlier, since the `go` command takes
+  that key as the version whose defaults apply, so either makes the call
+  predictable on any `go` line. The `go` line is the
   minimum toolchain, not the one that builds, so a line below 1.22 is
   reported because the module accepts the predictable generator, not because
   it certainly gets it. A top-level call on a newer line is left to the
@@ -373,7 +538,12 @@ setting.
   that the value be followed to a use as a secret, so its false positives
   are that check's, and it reads the same `go` line, so an unreadable one
   leaves a top-level `math/rand` call unresolved rather than low, since it
-  may be the high defect.
+  may be the high defect. It first excluded every program that calls
+  `rand.Seed`, which left a call on a `go` line of 1.24 or later with no
+  `randseednop=0` and no such `default` key reported by neither check,
+  though that `Seed` does nothing and the call draws from ChaCha8; such a
+  program is now read here, and the high check's form for `rand.Seed`
+  needs the opposite condition, so no call is reported by both.
 - **A JWT algorithm the header chooses.** RFC 8725 requires the verifier to
   pin the algorithm, and in `golang-jwt/jwt` the header chooses it unless
   `WithValidMethods` is set. But each Go library read binds the algorithm
@@ -391,6 +561,50 @@ setting.
   call through one is unresolved. No source read reports the Go form in real
   code, and `gosec` has no JWT rule; the severity is the sibling modules',
   since the defect, where it occurs, forges any token.
+- **A JWT parsed without verification.** Each library read documents its
+  unverified call as such: `golang-jwt/jwt`'s `ParseUnverified`, in v4 and
+  v5, `go-jose`'s `UnsafeClaimsWithoutVerification` and
+  `UnsafePayloadWithoutVerification`, in v3 and v4, and `jwx` v3's
+  `ParseInsecure` and `WithVerify(false)`. Each is quotable, but reading a
+  header's `kid` or the `iss` claim to choose the key before a verifying
+  parse is legitimate, and CodeQL's query, which reports the call reached by
+  an untrusted token, would trip on it. So the `evidence` follows the claims
+  to an identity or authorization decision and requires no verifying parse
+  of the same token on the path, the rule both sibling modules' check of the
+  same name applies. A `go-jose` payload read unverified counts only when
+  it is decoded as claims, since a JWS can carry content that is not a JWT.
+  A service behind a gateway that verified the token is the common
+  legitimate case the code cannot confirm, so it is unresolved. `jwx` is
+  kept though CodeQL does not model it, because its page states the skip as
+  plainly as the other two do. CodeQL's models name the packages without a
+  major-version suffix, and how its matching treats `/v4` or `/v5` was not
+  read, so the module does not lean on the scanner's coverage of any one
+  version. **Severity `critical`**, the siblings' and
+  `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted
+  with any identity they chose.
+- **A JWT's expiry or audience left unchecked.** Named as the siblings'
+  claims check is, and at their severity, **`high`**, one below the
+  forged-token checks, since the attacker needs a token once validly
+  issued. The forms follow what each library leaves to the caller. `go-jose`
+  checks no claim inside `Claims`, so a `Claims` call whose claims are used
+  with no `Validate` is the Go form of the Python module's Authlib and
+  joserfc form. `golang-jwt/jwt`'s `WithoutClaimsValidation`, v4's
+  `SkipClaimsValidation` and `jwx`'s `WithValidate(false)` are explicit
+  switches, read like the Python module's `verify_exp` off, on a token
+  traced to the request, since a test or a refresh flow reads an expired
+  token on purpose. Every library leaves the audience unchecked unless the
+  caller names one, but RFC 8725 requires the check only where an issuer
+  serves more than one relying party, which one repository rarely shows, so
+  the audience form is narrowed as the TypeScript module's is: to a key set
+  from a third-party identity provider, shown by its URL, with a token the
+  repository issues itself excluded. `golang-jwt/jwt` checks `exp`
+  whenever the token carries it, so a call that only omits
+  `WithExpirationRequired` is not reported, as the Python module rules for
+  PyJWT's `require`. `jwx`'s page does not say whether a missing `exp` is
+  refused, so no form rests on it. `go-jose` v3 names its audience field
+  `Audience`, and v4 `AnyAudience`, so the `evidence` names both. No
+  scanner read covers the defect: `gosec` has no JWT rule, and no CodeQL Go
+  query reads claims.
 - **bcrypt input past 72 bytes.** The candidate was input that can pass the
   limit, such as a concatenated string. bcrypt reads only 72 bytes, and
   `x/crypto` silently dropped the rest until v0.5.0, which returns
@@ -463,10 +677,10 @@ read where they are.
 - **A `GenerateFromPassword` error that is discarded**, which the Go error
   handling module reads, and **pre-hashing before bcrypt**, for the reason
   above.
-- **A JWT parsed without verification and its claims trusted**, as with
-  `golang-jwt/jwt`'s `ParseUnverified`, and **JWT claims left unchecked**,
-  such as no expected audience or no required expiry. Neither was among the
-  checks approved for this module.
+- **A JWT library other than those read**, `gopkg.in/square/go-jose.v2`,
+  `dgrijalva/jwt-go` and `jwx` v4 included, whose unverified calls and
+  claim defaults no source read states, so each JWT check names a call
+  through one as unresolved.
 - **A `GODEBUG` set in the environment at run time**, such as
   `GODEBUG=randautoseed=0` in a deployment file or a shell. It is not part
   of the program the static phase reads and may differ between

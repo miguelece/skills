@@ -23,7 +23,15 @@ sources:
   - id: kafka-delivery-semantics
     title: "Design, Message Delivery Semantics (Apache Kafka 4.4 documentation)"
     url: https://kafka.apache.org/44/design/design/
-    date: 2026-11-26
+    date: 2026-10-26
+  - id: rabbitmq-consumer-acknowledgements
+    title: "Consumer Acknowledgements and Publisher Confirms (RabbitMQ 4.4 documentation)"
+    url: https://www.rabbitmq.com/docs/confirms
+    date: 2026-11-28
+  - id: confluent-kafka-consumer
+    title: "Kafka Consumer for Confluent Platform (Confluent Platform 8.4 documentation)"
+    url: https://docs.confluent.io/platform/current/clients/consumer.html
+    date: 2026-10-13
   - id: pubsub-exactly-once
     title: "Exactly-once delivery (Google Cloud Pub/Sub documentation)"
     url: https://docs.cloud.google.com/pubsub/docs/exactly-once-delivery
@@ -81,6 +89,23 @@ findings:
       through. A design that relies on it names the mechanism and its limits.
     confidence: evidenced
     sources: [kafka-delivery-semantics, pubsub-exactly-once]
+  - id: acknowledging-before-the-effect-loses-messages
+    claim: >-
+      A consumer that acknowledges a message, or commits its offset, before
+      it has applied the message's effect gets at-most-once delivery: the
+      broker counts the message as delivered, so a crash between the two
+      loses it. Kafka's design calls saving the position before processing
+      at most once and saving it after at least once; RabbitMQ calls
+      automatic acknowledgement, under which a message counts as delivered
+      once it is sent, unsafe, and a manual positive acknowledgement assumes
+      the message was processed; Confluent's consumer page gives committing
+      offsets before processing as the way to get at most once. At most once
+      is a valid semantics a system may choose, not a defect of itself.
+    confidence: strong
+    sources:
+      - kafka-delivery-semantics
+      - rabbitmq-consumer-acknowledgements
+      - confluent-kafka-consumer
 ---
 
 # Research: messaging delivery
@@ -90,9 +115,21 @@ idempotent consumer patterns on microservices.io, the transactional outbox
 pattern in AWS Prescriptive Guidance, the at-least-once page of the Amazon
 SQS Developer Guide, RabbitMQ's Reliability Guide, the delivery semantics
 section of Kafka's design documentation and Google Cloud's page on Pub/Sub
-exactly-once delivery. None of the pages gives a publication or revision
-date, so each `date` is the reading date; the RabbitMQ and Kafka pages are
-versioned, and their version is in the title.
+exactly-once delivery. Kafka's page carries a last-modified date, which its
+`date` takes; none of the other pages gives a publication or revision date,
+so each of their `date`s is the reading date. The RabbitMQ and Kafka pages
+are versioned, and their version is in the title.
+
+The check for a consumer that acknowledges before its effect was added on
+2026-11-28, from three pages read that day: the delivery semantics section
+of Kafka's design documentation, read again, its `date` still the
+last-modified date its page carries, with the claims the earlier findings
+take from it unchanged; RabbitMQ's consumer acknowledgements page; and
+Confluent's Kafka consumer page, whose `date` is the last-updated date it
+carries. Its finding is marked `strong` because two brokers' own
+documentation state the order directly and agree; Confluent's page is the
+Kafka vendor's, so it confirms Kafka's rather than standing independent of
+it.
 
 The two microservices.io patterns are a practitioner's catalogue, not a
 vendor's documentation, so each is cited beside a primary page that states
@@ -104,8 +141,9 @@ read from the two agreeing, not stated by either.
 
 ## Whether a reading can verify each candidate
 
-Three candidates were put to this module. All three are kept, each narrowed
-until a finding can quote what it rests on.
+Three candidates were put to this module when it was drafted, and a fourth
+after it was published. All four are kept, each narrowed until a finding can
+quote what it rests on.
 
 - **A database write and a publish in one operation with no outbox or
   transaction joining them.** Both halves are calls a reading can quote with
@@ -130,6 +168,18 @@ until a finding can quote what it rests on.
   whole, so the absence of a guarantee, or of a mechanism behind an
   exactly-once claim, is a property of the document, quotable as the
   sections describing the messaging.
+- **A consumer that acknowledges a message before it has applied it.** An
+  acknowledgement the code makes itself is a call a reading can quote with
+  file and line, whatever the client: an ack, an offset commit, a delete
+  from the queue, or a consume call with automatic acknowledgement switched
+  on. So is the effect reached after it. The check is limited to that
+  explicit form. A client's own default that acknowledges first is a
+  property of the client, not of the code read, and stays out (below).
+  Kafka's automatic offset commit is not such a default in general:
+  Confluent's page says it gives at least once when every record a poll
+  returns is processed before the next poll. A consumer that states
+  at-most-once as its intent is unresolved, not reported, because Kafka's
+  page names that semantics as valid.
 
 ## Triggers, and what was left out of them
 
@@ -165,12 +215,22 @@ in its prose, or by a heading such as *Messaging* or *Queues*.
 
 ## What this does not cover
 
-- **Message loss on the consumer side**, a consumer that acknowledges a
-  message before it has applied it, so a crash loses it. Kafka's and
-  RabbitMQ's pages describe this as at-most-once delivery, but whether an
-  acknowledgement precedes the effect turns on each client's auto-ack or
-  auto-commit default, which is per library and per version; it belongs in
-  a module for each client.
+- **A client's implicit default that acknowledges before the effect**,
+  where no call in the code makes the acknowledgement, so the check above
+  cannot quote one. Two such defaults were read on 2026-11-28. Celery 5.7's
+  `task_acks_late` is off by default, so a task message is acknowledged
+  just before the task runs
+  (<https://docs.celeryq.dev/en/stable/userguide/configuration.html>); it
+  is per client because it is Celery's setting, read from its
+  configuration rather than the task, and its tasks guide gives the early
+  acknowledgement as a deliberate default, since a worker cannot know
+  whether a task is idempotent. kafka-go v0.4.51's `ReadMessage` commits
+  the offset on return when the reader has a consumer group, where
+  `FetchMessage` with `CommitMessages` is its explicit form
+  (<https://pkg.go.dev/github.com/segmentio/kafka-go>); it is per client
+  because the same read call commits nothing without a group, and the
+  commit is in the library, not the handler. Each turns on one library at
+  one version, so it belongs in a module for each client.
 - **Ordering**, a consumer that assumes messages arrive in the order they
   were sent. The AWS outbox page raises it, but no candidate put to this
   module asked for it.

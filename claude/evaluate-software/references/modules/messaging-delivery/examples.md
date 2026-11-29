@@ -117,3 +117,41 @@ twice. The payments service records each event id it has processed and
 skips a duplicate, and charges with the order id as the payment's
 idempotency key.
 ```
+
+## messaging-delivery/consumer-acknowledges-before-effect
+
+**Bad.** The consumer acknowledges the message as soon as it arrives and
+creates the shipment afterwards, so a crash or a failed insert between the
+two loses the order's shipment, and the broker never sends the message
+again:
+
+```typescript
+// src/shipping/consumer.ts
+channel.consume("order.placed", async (msg) => {
+  const order = JSON.parse(msg.content.toString());
+  channel.ack(msg);
+  await db.query(
+    "INSERT INTO shipments (order_id, address) VALUES ($1, $2) " +
+      "ON CONFLICT (order_id) DO NOTHING",
+    [order.id, order.address]);
+});
+```
+
+**Good.** The consumer creates the shipment first and acknowledges only
+once the insert has committed, so a crash before the acknowledgement leaves
+the message to be redelivered, and the insert's conflict clause makes the
+second copy harmless. Acknowledging after the effect is one acceptable
+form; consuming with `{ noAck: true }` would be the bad case again, since
+the message then counts as acknowledged on delivery:
+
+```typescript
+// src/shipping/consumer.ts
+channel.consume("order.placed", async (msg) => {
+  const order = JSON.parse(msg.content.toString());
+  await db.query(
+    "INSERT INTO shipments (order_id, address) VALUES ($1, $2) " +
+      "ON CONFLICT (order_id) DO NOTHING",
+    [order.id, order.address]);
+  channel.ack(msg);
+});
+```

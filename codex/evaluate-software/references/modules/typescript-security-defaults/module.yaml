@@ -115,23 +115,35 @@ checks:
       audience is not checked, so a token that has expired, is not yet
       valid, or was issued for another application, is still accepted.
     evidence: >-
-      The verify call quoted with its file and line, showing one of two
-      forms: a `jsonwebtoken` `verify` given `ignoreExpiration: true` or
-      `ignoreNotBefore: true`, on a token traced in the code read to the
-      request, such as an `Authorization` header, a cookie or the body; or
-      a `jsonwebtoken` `verify`, or a `jose` `jwtVerify`, whose key comes
-      from a third-party identity provider's key set (JWKS), with no
-      `audience` option. The key set is shown by its URL in the code read,
-      as passed to `jose`'s `createRemoteJWKSet` or to a JWKS client such
-      as `jwks-rsa`, naming an identity provider the repository does not
-      run, such as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL
-      read from configuration whose value is not in the code read leaves
-      the case unresolved, and so does an audience checked in a helper
-      whose source cannot be read. Not this defect: a refresh flow that
-      reads an expired token only to reissue one after a separate check,
-      such as a stored refresh token or session looked up and found valid;
-      a verify in a test; a token the repository's own service issues and
-      verifies, with a key it holds or a key set it publishes; an `aud`
+      The verify call quoted with its file and line, showing an expiry
+      form or the audience form. An expiry form is on a token traced in the
+      code read to the request, such as an `Authorization` header, a cookie
+      or the body, and is one of three: a `jsonwebtoken` `verify` given
+      `ignoreExpiration: true` or `ignoreNotBefore: true`; a fixed
+      verification time, a `jose` `jwtVerify` given `currentDate` or a
+      `jsonwebtoken` `verify` given `clockTimestamp`, whose value is a
+      literal constant time or is traced to the request; or a large clock
+      tolerance, a `clockTolerance` on either library given as a literal of
+      more than 5 minutes, a number of seconds above 300 or, for `jose`, a
+      duration string longer than 5 minutes. An injected or computed clock,
+      such as a `now` passed in, leaves the case unresolved unless its
+      source is read and shows a literal time or the request, and so does a
+      tolerance read from a constant or configuration whose value is not in
+      the code read. The audience form is a `jsonwebtoken` `verify`, or a
+      `jose` `jwtVerify`, whose key comes from a third-party identity
+      provider's key set (JWKS), with no `audience` option. The key set is
+      shown by its URL in the code read, as passed to `jose`'s
+      `createRemoteJWKSet` or to a JWKS client such as `jwks-rsa`, naming
+      an identity provider the repository does not run, such as Google,
+      Microsoft, Auth0, Okta or Amazon Cognito. A URL read from
+      configuration whose value is not in the code read leaves the case
+      unresolved, and so does an audience checked in a helper whose source
+      cannot be read. Not this defect: a refresh flow that reads an expired
+      token only to reissue one after a separate check, such as a stored
+      refresh token or session looked up and found valid; a verify in a
+      test, in any of the forms above; a token the repository's own service
+      issues and verifies, with a key it holds or a key set it publishes;
+      an `aud`
       compared, in the code read, with the application's own client id
       before the claims are used; and a decode with no verify, which
       `typescript-security-defaults/jwt-signature-not-verified` reads.
@@ -139,16 +151,17 @@ checks:
     rationale: >-
       A token that leaked, expired or was issued for another application
       keeps working here, so whoever holds one replays it as the user it
-      names long after it was meant to lapse, or, holding an identity
-      provider's token issued to any other application, presents it to
-      this one's backend as that user.
+      names after it was meant to lapse, or, holding an identity provider's
+      token issued to any other application, presents it to this one's
+      backend as that user.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9
       - https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.4
+      - https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.5
       - https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
       - https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/verify.js
       - https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
-    findings: [jwt-expiry-must-be-enforced, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, audience-is-checked-only-when-named]
+    findings: [jwt-expiry-must-be-enforced, jwt-time-claims-use-the-current-time, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, verify-time-and-tolerance-options-move-the-check, audience-is-checked-only-when-named]
   - id: typescript-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by
@@ -235,18 +248,20 @@ checks:
       files or reach the network.
     evidence: >-
       The `libxmljs` parse call, `parseXml` or `parseXmlAsync`, quoted
-      with its file and line and its
-      options showing `replaceEntities`, `noent`, `validateEntities` or
-      `dtdvalid` set true, or `flags` holding `XML_PARSE_NOENT` or
-      `XML_PARSE_DTDLOAD`; or the `libxmljs2` fork's `parseXml` or
-      `parseXmlString` quoted with its file and line and its options
-      showing `noent` or `dtdload` set true; and the input traced to a
-      request, an upload, a message or a file the program does not ship.
-      Input traced only to a constant or a file the repository holds is not
-      this defect, and input whose origin cannot be read is named as
-      unresolved. A parser this check does not name, another fork of
-      `libxmljs` included, is not reported by it, and neither is a
-      `libxmljs2` option other than `noent` and `dtdload`.
+      with its file and line and its options showing `replaceEntities`,
+      `noent`, `validateEntities`, `dtdvalid` or `dtdattr` set true, or
+      `flags` holding `XML_PARSE_NOENT`, `XML_PARSE_DTDLOAD`,
+      `XML_PARSE_DTDVALID` or `XML_PARSE_DTDATTR`; or the `libxmljs2`
+      fork's `parseXml` or `parseXmlString` quoted with its file and line
+      and its options showing `noent`, `dtdload`, `dtdvalid` or `dtdattr`
+      set true; and the input traced to a request, an upload, a message or
+      a file the program does not ship. Input traced only to a constant or
+      a file the repository holds is not this defect, and input whose
+      origin cannot be read is named as unresolved. A parser this check
+      does not name, another fork of `libxmljs` included, is not reported
+      by it, and neither is a `libxmljs` `validateAttributes` or
+      `preserveWhitespace`, nor a `libxmljs2` option other than `noent`,
+      `dtdload`, `dtdvalid` and `dtdattr`.
     severity: high
     rationale: >-
       An entity the parser resolves can name a local file or a URL, so a
@@ -260,4 +275,5 @@ checks:
       - https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html
       - https://github.com/marudor/libxmljs2/blob/v0.37.0/index.d.ts
       - https://github.com/marudor/libxmljs2/blob/v0.37.0/src/xml_document.cc
-    findings: [entity-substitution-enables-xxe, libxmljs-substitutes-only-when-asked, libxmljs2-sets-the-flags-only-when-asked]
+      - https://github.com/GNOME/libxml2/blob/v2.15.4/include/libxml/parser.h
+    findings: [entity-substitution-enables-xxe, libxmljs-substitutes-only-when-asked, libxmljs2-sets-the-flags-only-when-asked, dtd-validation-loads-external-content]

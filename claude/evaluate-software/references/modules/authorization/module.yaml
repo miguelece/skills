@@ -1,8 +1,8 @@
 # Authorization, read from code or from a design document: whether each
 # request is authorized at one shared point that refuses what no rule allows.
-# Each check rests on a finding in research.md beside this file. The two code
-# checks report nothing on a design document, and the design check nothing on
-# code; each says so in its evidence.
+# Each check rests on a finding in research.md beside this file. The three
+# code checks report nothing on a design document, and the design check
+# nothing on code; each says so in its evidence.
 id: authorization
 languages: [language-neutral]
 concept: authorization
@@ -93,6 +93,41 @@ checks:
       - https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
       - https://top10.owasp.org/2025/A01_2025-Broken_Access_Control
     findings: [deny-by-default]
+  - id: authorization/record-loaded-without-caller-scope
+    statement: >-
+      A handler loads a record by an identifier from the request and returns
+      or changes it without checking that the record belongs to the caller.
+    evidence: >-
+      For a code input only; on a design document this check reports
+      nothing. The handler, quoted with its file, taking an identifier from
+      the request: a path, query, header or body value. The load, quoted,
+      selecting a record by that identifier with no predicate naming the
+      caller, the caller's owner or tenant field, or a set scoped to the
+      caller. The record type's definition, quoted, showing that it carries
+      an owner, user or tenant field, so that records belong to callers. And
+      the absence, between the load and the record's return or change, of an
+      ownership comparison, a policy or permission call on the record, or a
+      role restriction to administrators on the handler or its route. A load
+      is unresolved, never reported, where it goes through a repository,
+      service or policy layer not read, or where a global query filter, a
+      default scope or manager, or a row security policy may apply and its
+      definition is not in the code read. A record type with no owner or
+      tenant field, and a record the code marks public, are out of this
+      check's scope. For a diff, the finding sits on the added or changed
+      handler or load, and the record type may be read anywhere in the
+      repository.
+    severity: high
+    rationale: >-
+      A handler that trusts the identifier it is given serves any record to
+      any caller who can reach the route, so the route's own check passes
+      and functional tests with one account pass, while a caller who changes
+      the identifier reads or changes another user's data; guessing or
+      enumerating an identifier is all the attack needs.
+    references:
+      - https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#ensure-lookup-ids-are-not-accessible-even-when-guessed-or-cannot-be-tampered-with
+      - https://top10.owasp.org/2025/A01_2025-Broken_Access_Control
+      - https://cwe.mitre.org/data/definitions/639.html
+    findings: [each-object-is-checked-for-its-caller]
   - id: authorization/design-without-central-authorization-point
     statement: >-
       The design names no central point at which each request is authorized.

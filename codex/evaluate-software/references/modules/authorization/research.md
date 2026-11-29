@@ -7,19 +7,23 @@ sources:
   - id: owasp-authorization-cheat-sheet
     title: "Authorization Cheat Sheet (OWASP Cheat Sheet Series)"
     url: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
-    date: 2026-11-26
+    date: 2026-11-28
   - id: owasp-top10-2025-a01
     title: "A01:2025 Broken Access Control (OWASP Top 10:2025)"
     url: https://top10.owasp.org/2025/A01_2025-Broken_Access_Control
-    date: 2026-11-26
+    date: 2026-11-28
   - id: cwe-862
     title: "CWE-862: Missing Authorization (CWE 5.0)"
     url: https://cwe.mitre.org/data/definitions/862.html
     date: 2026-10-28
+  - id: cwe-639
+    title: "CWE-639: Authorization Bypass Through User-Controlled Key (CWE 5.0)"
+    url: https://cwe.mitre.org/data/definitions/639.html
+    date: 2026-10-28
   - id: owasp-asvs-5-v8
     title: "ASVS 5.0, V8 Authorization (OWASP Application Security Verification Standard)"
     url: https://github.com/OWASP/ASVS/blob/master/5.0/en/0x17-V8-Authorization.md
-    date: 2026-11-26
+    date: 2026-11-28
   - id: django-login-required-middleware
     title: "Middleware reference, LoginRequiredMiddleware (Django 5.2 documentation)"
     url: https://docs.djangoproject.com/en/5.2/ref/middleware/
@@ -78,6 +82,19 @@ findings:
       word comes from the reuse finding above.
     confidence: evidenced
     sources: [owasp-asvs-5-v8]
+  - id: each-object-is-checked-for-its-caller
+    claim: >-
+      Access is checked on every request for the specific record being
+      reached, not only for the route: a caller who may reach one record of
+      a type may not reach the others by supplying their identifiers, so the
+      record's ownership is enforced, and an identifier that is random or
+      hard to guess is not sufficient by itself.
+    confidence: strong
+    sources:
+      - owasp-top10-2025-a01
+      - owasp-authorization-cheat-sheet
+      - owasp-asvs-5-v8
+      - cwe-639
 ---
 
 # Research: authorization
@@ -92,6 +109,23 @@ page's revision date, and the reading date otherwise; the Saltzer and
 Schroeder page carries no date of its own, so the paper's year is in its
 title.
 
+The object-level finding was added later, on 2026-11-28, when the cheat
+sheet, the Top 10 entry and ASVS 5.0's chapter were read again at their own
+pages and CWE-639 was read for the first time; their dates moved to that
+reading, and the earlier findings they support still hold on it. The four
+agree, so the finding is marked `strong`: A01:2025 lists viewing or editing
+someone else's account by its identifier, insecure direct object references,
+among broken access control's defects, maps CWE-639 and says model access
+controls should enforce record ownership; the cheat sheet's section on
+lookup identifiers asks for an access check on every request for the
+specific object, and calls randomised identifiers not sufficient by
+themselves; ASVS 5.0 requirement 8.2.2, at level 1, restricts data-specific
+access to consumers with explicit permission to those items, to mitigate
+insecure direct object references and broken object level authorization;
+and CWE-639's mitigations ask that every data access be checked for the
+user's privilege over the record requested, and list automated static
+analysis among its detection methods.
+
 The three principles are old and agree across fifty years of sources:
 complete mediation and fail-safe defaults in Saltzer and Schroeder, deny by
 default and checks on every request in OWASP's cheat sheet and Top 10, and
@@ -104,8 +138,9 @@ endpoint with no authorization metadata requires no authorization at all.
 
 ## Whether a reading can verify each candidate
 
-Three candidates were put to this module. All three are kept, each narrowed
-until a finding can quote what it rests on.
+Four candidates were put to this module, three at its drafting and one
+after. All four are kept, each narrowed until a finding can quote what it
+rests on.
 
 - **A route that bypasses the shared check its siblings use.** Whether a
   route is protected turns on how the whole application routes requests,
@@ -121,6 +156,21 @@ until a finding can quote what it rests on.
   of one function or one rule table, read whole: its fall-through path is
   quoted. A decision handed to a policy engine whose policies are not in the
   repository is unresolved.
+- **A record loaded by the request's identifier with no caller scope.**
+  Whether a query is scoped to its caller turns on the data model, but the
+  data model is in the code where it matters: the record type's owner or
+  tenant field is quotable beside the load that ignores it and the handler
+  that takes the identifier. What a reading cannot see is a filter applied
+  away from the query site, such as an ORM's global query filter, a default
+  scope or manager, or a database's row security policy, or a check made in
+  a repository, service or policy layer not read; each is named unresolved,
+  so the check never reports a load as unscoped on the strength of what was
+  not read. A record type with no owner or tenant field has nothing to
+  scope by and is out of its scope. Comparing the identifier with the
+  session's user is a check and is not reported, but the good example
+  scopes the query itself, reaching the record through the caller's
+  identity, as the cheat sheet advises where an object can be found that
+  way.
 - **A design that names no central authorization point.** A design document
   is read whole, so the absence of a named point is a property of the
   document, quotable as the sections describing how requests arrive. The
@@ -129,16 +179,36 @@ until a finding can quote what it rests on.
 
 ## What this does not cover
 
-- **Object-level authorization**, a caller reaching another user's record by
-  changing an identifier. The sources treat it under the same heading, but
-  telling whether a query is scoped to its caller turns on the data model,
-  not on where the check sits, and this module was scoped to the central,
-  deny-by-default point.
+- **Object-level authorization the code read does not show.** The
+  record-scope check reports only a load it can quote whole; a scope
+  applied by a global query filter, a default scope or manager or a row
+  security policy whose definition is not in the code read, or a check in a
+  repository, service or policy layer not followed, leaves the load
+  unresolved, so some real defects go unreported.
 - **A framework whose default leaves unmarked routes open**, such as ASP.NET
   Core with no fallback policy, where no route is protected and so no
   sibling shows the shared point. The first check needs a sibling to compare
-  against; a check that reads a framework's global configuration would be
-  per framework, and belongs in a module for that framework.
+  against, and a check that reads a framework's global configuration would
+  be per framework. One was considered and declined for now. The two
+  frameworks whose own pages call a global default the secure form, ASP.NET
+  Core's fallback policy and Django's `LoginRequiredMiddleware`, are not in
+  the code the library serves. The frameworks that are do not treat a
+  missing global check as a defect: Next.js's authentication guide calls an
+  authorization check in its Proxy optional, says it should not be the only
+  line of defence, and puts the secure check in a data access layer each
+  route handler and server action calls
+  (<https://nextjs.org/docs/app/guides/authentication>), and FastAPI shows
+  an app-wide `dependencies=` list as an option, not a requirement
+  (<https://fastapi.tiangolo.com/tutorial/dependencies/global-dependencies/>).
+  The one static rule of this shape found, Semgrep's
+  `csharp/dotnet/security/audit/missing-or-broken-authorization`, reports
+  an ASP.NET Core controller marked neither `[Authorize]` nor
+  `[AllowAnonymous]` at `INFO` severity and `LOW` likelihood, and does not
+  read the fallback policy (<https://github.com/semgrep/semgrep-rules>).
+  Where records belong to callers, the record-scope check reports a load
+  with no caller predicate whatever the global configuration says, so that
+  part of the case is covered. The decline is reopened when an ASP.NET Core
+  or Django codebase is among the code the library serves.
 - **Deny by default in a design.** A design that names its authorization
   point but not what that point does with a request no rule covers is not
   reported: the design check asks only for the point, the one candidate put

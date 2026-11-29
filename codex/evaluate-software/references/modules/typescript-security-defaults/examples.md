@@ -140,6 +140,71 @@ app.use((req, res, next) => {
 });
 ```
 
+**Bad, fixed verification time.** The bearer token's expiry is compared
+with a literal date in the past rather than the current time, so a token
+that lapsed after that date still passes:
+
+```typescript
+import { jwtVerify } from "jose";
+
+async function authenticate(req: Request): Promise<User> {
+  const token = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+  const { payload } = await jwtVerify(token, publicKey, {
+    algorithms: ["ES256"],
+    currentDate: new Date("2024-01-01T00:00:00Z"),
+  });
+  return users.findById(payload.sub as string);
+}
+```
+
+**Good, fixed verification time.** The verify gives no `currentDate`, so
+it compares the claims with the current time:
+
+```typescript
+async function authenticate(req: Request): Promise<User> {
+  const token = req.headers.authorization?.replace(/^Bearer /, "") ?? "";
+  const { payload } = await jwtVerify(token, publicKey, {
+    algorithms: ["ES256"],
+  });
+  return users.findById(payload.sub as string);
+}
+```
+
+**Bad, large clock tolerance.** The session cookie's token is verified with
+an hour of clock tolerance, so it keeps logging in for an hour after it
+expires:
+
+```typescript
+app.use((req, res, next) => {
+  try {
+    req.user = jwt.verify(req.cookies.session, publicKeyPem, {
+      algorithms: ["RS256"],
+      clockTolerance: 3600,
+    });
+    next();
+  } catch {
+    res.sendStatus(401);
+  }
+});
+```
+
+**Good, large clock tolerance.** The tolerance is 30 seconds, enough for
+the skew between servers' clocks:
+
+```typescript
+app.use((req, res, next) => {
+  try {
+    req.user = jwt.verify(req.cookies.session, publicKeyPem, {
+      algorithms: ["RS256"],
+      clockTolerance: 30,
+    });
+    next();
+  } catch {
+    res.sendStatus(401);
+  }
+});
+```
+
 **Bad, audience.** A Google ID token is verified against Google's key set
 with no audience, so a token Google issued to any other app is accepted as
 the user it names:
@@ -318,5 +383,102 @@ app.post("/feeds", upload.single("feed"), (req, res) => {
 app.post("/feeds", upload.single("feed"), (req, res) => {
   const doc = parseXml(req.file.buffer.toString());
   res.json({ entries: doc.find("//entry").length });
+});
+```
+
+**Bad, attribute defaults.** The original is given its deprecated
+`dtdattr` on an uploaded document, which fills default attributes from
+the document's DTD and so loads the external subset it names, with no
+`noent`:
+
+```typescript
+import { parseXml } from "libxmljs";
+
+app.post("/orders", upload.single("order"), (req, res) => {
+  const doc = parseXml(req.file.buffer, { dtdattr: true });
+  res.json({ lines: doc.find("//line").length });
+});
+```
+
+**Good, attribute defaults.** The parser keeps its default and loads no
+DTD; a default the program needs is applied in its own code:
+
+```typescript
+app.post("/orders", upload.single("order"), (req, res) => {
+  const doc = parseXml(req.file.buffer);
+  res.json({ lines: doc.find("//line").length });
+});
+```
+
+**Bad, flags.** The original is given the validation and
+attribute-defaulting flags directly on a request body:
+
+```typescript
+import { parseXml, XMLParseFlags } from "libxmljs";
+
+app.post("/import", (req, res) => {
+  const doc = parseXml(req.body, {
+    flags: [XMLParseFlags.XML_PARSE_DTDATTR, XMLParseFlags.XML_PARSE_DTDVALID],
+  });
+  res.json({ items: doc.find("//item").length });
+});
+```
+
+**Good, flags.** The flags kept are ones that load nothing:
+
+```typescript
+app.post("/import", (req, res) => {
+  const doc = parseXml(req.body, {
+    flags: [XMLParseFlags.XML_PARSE_NONET, XMLParseFlags.XML_PARSE_NOCDATA],
+  });
+  res.json({ items: doc.find("//item").length });
+});
+```
+
+**Bad, `libxmljs2` validation.** The fork validates a message from a
+queue, which loads the external DTD it names:
+
+```typescript
+import { parseXmlString } from "libxmljs2";
+
+queue.on("message", (msg) => {
+  const doc = parseXmlString(msg.body, { dtdvalid: true, nonet: true });
+  store(doc.root().name());
+});
+```
+
+`nonet` forbids only network access, so a `DOCTYPE` naming a local file
+is still read.
+
+**Good, `libxmljs2` validation.** The fork parses with its defaults:
+
+```typescript
+queue.on("message", (msg) => {
+  const doc = parseXmlString(msg.body);
+  store(doc.root().name());
+});
+```
+
+**Bad, `libxmljs2` attribute defaults.** The fork fills default
+attributes from the DTD of an uploaded document, which loads its external
+subset:
+
+```typescript
+import { parseXml } from "libxmljs2";
+
+app.post("/feeds", upload.single("feed"), (req, res) => {
+  const doc = parseXml(req.file.buffer.toString(), { dtdattr: true });
+  res.json({ entries: doc.find("//entry").length });
+});
+```
+
+**Good, `libxmljs2` attribute defaults.** The default the program needs
+is applied in its own code, so no DTD is loaded:
+
+```typescript
+app.post("/feeds", upload.single("feed"), (req, res) => {
+  const doc = parseXml(req.file.buffer.toString());
+  const lang = doc.root()?.attr("lang")?.value() ?? "en";
+  res.json({ entries: doc.find("//entry").length, lang });
 });
 ```

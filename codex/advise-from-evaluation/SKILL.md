@@ -110,8 +110,9 @@ Order the advisories so the first is the one to do first:
    and `info`.
 2. **Then by reach**: among advisories of equal severity, the one that
    answers more findings ranks higher.
-3. **Then by confidence**: among the rest, the one whose findings carry the
-   higher `findings.confidence` ranks higher.
+3. **Then by confidence**: among the rest, an advisory ranks at the highest
+   `findings.confidence` among the findings that set its severity in item 1,
+   `high` first, then `medium` and `low`.
 4. **Then by relative churn**, in the refactoring mode only, since a design
    has no history: among the rest, the one whose findings sit in the file
    with the highest `findings.location.churn`, its `churned` over its

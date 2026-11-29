@@ -36,6 +36,14 @@ sources:
     title: "errcheck (kisielk/errcheck), README"
     url: https://github.com/kisielk/errcheck
     date: 2026-11-23
+  - id: codeql-writable-file-close
+    title: "CodeQL query help for Go: Writable file handle closed without error handling"
+    url: https://codeql.github.com/codeql-query-help/go/go-unhandled-writable-file-close/
+    date: 2026-11-27
+  - id: golangci-lint-exclusion-presets
+    title: "golangci-lint: False Positives, exclusion presets"
+    url: https://golangci-lint.run/docs/linters/false-positives/
+    date: 2026-11-24
   - id: go-vet
     title: "Go command documentation: cmd/vet, go1.27.4"
     url: https://pkg.go.dev/cmd/vet
@@ -64,9 +72,13 @@ findings:
       `errcheck` reports a call whose error result is neither assigned nor
       explicitly discarded, and with `-blank` one assigned to `_`, skipping
       a built-in list of standard library calls documented never to fail,
-      and `fmt` by default.
+      and `fmt` by default. Practice splits a discarded `Close` by
+      direction: CodeQL's close query is scoped to file handles opened for
+      writing, while golangci-lint's `std-error-handling` exclusion preset
+      excludes every `Close`.
     confidence: strong
-    sources: [go-wiki-code-review, errcheck]
+    sources: [go-wiki-code-review, errcheck, codeql-writable-file-close,
+      golangci-lint-exclusion-presets]
   - id: constructed-errors-are-used
     claim: >-
       `fmt.Errorf` and `errors.New` return a value and have no side effect,

@@ -1,8 +1,8 @@
 # Messaging delivery, read from code or from a design document: whether code
 # that sends or receives messages through a broker or a queue survives a
 # message delivered twice or not at all. Each check rests on a finding in
-# research.md beside this file. The two code checks report nothing on a design
-# document, and the design check nothing on code; each says so in its
+# research.md beside this file. The three code checks report nothing on a
+# design document, and the design check nothing on code; each says so in its
 # evidence. The triggers name broker clients and queue libraries, so the
 # module loads only where messaging appears; research.md records what was
 # left out of them.
@@ -184,3 +184,46 @@ checks:
     findings:
       - brokers-redeliver-by-default
       - exactly-once-needs-a-mechanism
+  - id: messaging-delivery/consumer-acknowledges-before-effect
+    statement: >-
+      A consumer acknowledges a message, or commits its offset, before it
+      has applied the message's effect, so a crash between the two loses the
+      message.
+    evidence: >-
+      For a code input only; on a design document this check reports
+      nothing. The consumer, quoted with its file and line: a handler
+      registered on a queue, topic or subscription, or a task a worker runs.
+      The acknowledgement in it, quoted with its file and line: an ack of
+      the message, a commit of the consumer's offset, a delete of the
+      message from its queue, or a consume call that switches automatic
+      acknowledgement on in the code, such as pika's `auto_ack=True`,
+      amqplib's `noAck: true` or amqp091-go's `autoAck` argument set true,
+      under which the message counts as acknowledged when it is delivered.
+      And the message's effect, quoted with its file and line, reached after
+      that acknowledgement: later on the same path, or in work the handler
+      hands to an in-process queue, thread or goroutine before it
+      acknowledges. The consumer is unresolved, never reported, where the
+      acknowledgement or the effect sits behind an abstraction whose body is
+      not in the repository, or where the code or a document read states
+      that at-most-once delivery is intended, since Kafka's design names it
+      a valid semantics. A consumer whose only effect is a write back to the
+      same broker inside that broker's transaction, with its offset
+      committed in the same transaction, is out of scope. A client's
+      implicit default, an acknowledgement made first by the client with no
+      call in the code read making it, is out of this check's scope: it is
+      a property of one client at one version, and the handler does not show
+      it.
+    severity: high
+    rationale: >-
+      The broker counts an acknowledged message as delivered and does not
+      send it again, so a crash, a restart or a failed effect after the
+      acknowledgement loses the message with nothing left to retry it:
+      Kafka's design calls this order at most once, and RabbitMQ calls
+      automatic acknowledgement unsafe. It passes every test that does not
+      crash the consumer between the two, and unlike a duplicate, a lost
+      message leaves no second copy to notice.
+    references:
+      - https://kafka.apache.org/44/design/design/
+      - https://www.rabbitmq.com/docs/confirms
+      - https://docs.confluent.io/platform/current/clients/consumer.html
+    findings: [acknowledging-before-the-effect-loses-messages]
