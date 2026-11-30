@@ -518,14 +518,14 @@ def match_rate(project: Path, last: int, table: dict) -> dict:
     )[:last]
     results = [reconcile(main, table) for main in mains]
     compared = [r for r in results if r["status"] == "compared"]
-    # Sessions per model that called it, against those billed for it with no
-    # call; one of the second is enough to set the model's called rows apart.
-    calls: dict[str, list[int]] = {}
-    for result in compared:
-        for model, row in result["models"].items():
-            if row["called"] or row["recorded_usd"]:
-                calls.setdefault(model, [0, 0])[0 if row["called"] else 1] += 1
-    harness_billed = {model for model, (_, off) in calls.items() if off}
+    # The models some compared session bills with no call; one such session is
+    # enough to set every called row of the model apart.
+    harness_billed = {
+        model
+        for result in compared
+        for model, row in result["models"].items()
+        if not row["called"] and row["recorded_usd"]
+    }
     ratios: dict[str, list[float]] = {}
     uncalled: dict[str, dict] = {}
     side_called: dict[str, dict] = {}

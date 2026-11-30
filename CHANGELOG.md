@@ -16,6 +16,14 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-11-30 — task-board-management (tranche target wording)
+
+- `supervise-implementation`'s tranche target and its pool estimate
+  net out what the record's `Running time:` line nets out, by the
+  run-state rule, rather than owner waits alone.
+- The match rate's set-apart test reads only the models a compared
+  session bills with no call; the per-model tally nothing read is gone.
+
 ### 2026-11-30 — software-evaluation (churn window, libxmljs)
 
 - **Behaviour change.** `evaluate-software`'s churn window is the

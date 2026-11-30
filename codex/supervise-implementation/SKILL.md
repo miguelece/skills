@@ -88,7 +88,9 @@ Only on the owner's word. Then:
 3. **Select** with [references/task-selection.md](references/task-selection.md)
    over the whole board, not a sample of it, and size the pool against the
    target: **6 to 8 hours of running time**, from the opening to the last
-   integration, net of time spent waiting on the owner. Estimate the pool as
+   integration, net of what the record's `Running time:` line nets out, by
+   the rule [references/run-state.md](references/run-state.md) gives.
+   Estimate the pool as
    its ticket count times the median hours per ticket of the earlier tranche
    records: each record's `Running time:` over the tickets it integrated, or
    its base-to-tip wall time where it has no such line. **A tranche leases
