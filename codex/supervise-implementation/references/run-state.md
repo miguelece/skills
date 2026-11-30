@@ -164,7 +164,10 @@ other. The ratio reads a few percent under 1 because the harness bills calls
 no transcript holds. A session still running has no record yet, the
 supervisor's own included, so its row reads `absent` rather than an estimate;
 the supervisor's own row is filled at the next tranche's opening, under
-*Previous tranche's session costs* in the new record.
+*Previous tranche's session costs* in the new record. A resumed session whose
+record repeated itself and missed the span after the resume keeps its ratio
+and reads `(resumed)` beside its harness total, so a ratio far above 1 there
+is the record's miss, not the table's.
 A lease row whose transcript is not found is named on stderr and the run
 exits 1; `--json` prints the same rows as JSON.
 

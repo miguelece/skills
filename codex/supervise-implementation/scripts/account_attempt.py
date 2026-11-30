@@ -64,7 +64,15 @@ before. Such a session reads far above 1, about 5 in the worst measured
 began), with the table and the counting both right, and the medians absorb
 it. This was
 measured on the lab's own sessions, not documented; why the harness writes no
-closing entry is not known.
+closing entry is not known. One form is marked: when the last two entries hold
+the same counters, every field but `totalDuration`, while a call falls after
+the earlier one, the session reports `resumed`. An entry carries no write
+time, so "after" is read by position: a main-transcript call on a later line,
+or an agent's call later than the last timestamp before the entry. A
+back-to-back identical pair with no call between stays `compared`. The other
+two forms, a late first entry and a resumed record that carried on from a
+stale entry with its counters moving, stay unmarked, under the acceptance
+above: no structural signature separates them from a healthy session.
 
 **One session's ratio is not evidence of a stale table**, so nothing is
 warned here. A stale price instead shifts every session that used it by one
@@ -79,24 +87,28 @@ between 0.916 and 0.985); a change in what the harness bills outside
 transcripts would move it. A billed model no transcript called is listed
 under `uncalled`, by name and recorded cost, and never flags the table. A
 called model is listed under `side_called`, with its priced and recorded cost,
-and never flags the table either, when any compared session bills it with no
-call, or when one session prices it under a tenth of its bill: its called rows
-are a subagent's use priced against a bill that also holds calls no transcript
-has, so they measure that share, not the table. A model called in every
-session billing it, at half or twice its bill, still enters the medians. A
-session with an unpriced call reports `incomplete` and one with no
-`cost-state` `absent`; both are left out of the medians. The entry is
-undocumented and may disappear.
+and never flags the table either, when a compared session that called some
+model bills it with no call, or when one session prices it under a tenth of its
+bill: its called rows are a subagent's use priced against a bill that also
+holds calls no transcript has, so they measure that share, not the table. A
+session that called no model, a first turn interrupted before its response was
+written, lists its bill under `uncalled` and sets nothing apart. A model
+called in every session billing it, at half or twice its bill, still enters
+the medians. A
+session with an unpriced call reports `incomplete`, which takes precedence,
+one with no `cost-state` `absent`, and a resumed one `resumed`; each is left
+out of the medians. The entry is undocumented and may disappear.
 
 `--sessions LEASES_MD --project PROJECT_DIR` prints the allocation log's
 session table at a tranche's close: it reads every row of the lease table,
 whose columns are the template's in `references/run-state.md`, finds each
 attempt's transcript by its agent id (`*/subagents/agent-<id>.jsonl`), groups
 the attempts by the session they ran in and reconciles each session once. One
-Markdown row per session, in lease order; a session with no `cost-state`
-prints `absent` for its harness total and ratio; `--json` prints the same rows
-as JSON. A lease row whose transcript is not found is named on stderr and the
-run exits 1, never dropped.
+Markdown row per session, in lease order; a session with no `cost-state` prints
+`absent` for its harness total and ratio, and a `resumed` one keeps both and
+marks its harness total `(resumed)`, the figure the record left short; `--json`
+prints the same rows as JSON, each with its status. A lease row whose
+transcript is not found is named on stderr and the run exits 1, never dropped.
 
 Standard library only, deterministic, and no network. Exits 0 with a record,
 2 when the transcript, project folder or lease table cannot be read.
@@ -109,6 +121,7 @@ import json
 import re
 import statistics
 import sys
+from datetime import datetime
 from pathlib import Path
 
 PRICES = Path(__file__).with_name("prices.json")
@@ -129,10 +142,11 @@ BAND = (0.90, 1.02)
 # still listed.
 #
 # The cut alone let Haiku flag the table at 0.161 and 0.653, so a second rule
-# sets apart every called row, at any ratio, of a model any compared session of
-# the window bills with no transcript call. Such a model's called rows are a
-# subagent's use priced against a bill that also holds calls no transcript has,
-# so they test nothing at any count. Every called Haiku row on disk on
+# sets apart every called row, at any ratio, of a model a compared session of
+# the window that called some model bills with no transcript call. Such a
+# model's called rows are a subagent's use priced against a bill that also
+# holds calls no transcript has, so they test nothing at any count. Every
+# called Haiku row on disk on
 # 2026-11-27 was a built-in subagent that runs on Haiku (`web-fetch`, or
 # `claude-code-guide` for the 0.653 row), and no main transcript called it. A
 # count of called against uncalled sessions, the rule before, tied in a short
@@ -143,6 +157,16 @@ BAND = (0.90, 1.02)
 # billing them, so the rule sets apart Haiku alone. Its cost: a model the lab
 # calls that the harness also bills off-transcript, even once in the window,
 # no longer shows a 2x price error.
+#
+# A session that called no model is left out of that second rule, though it
+# is still compared and its bill still listed under `uncalled`. A first turn
+# interrupted before its response was written bills the main model with no
+# call in the transcript, which set Opus itself apart and left the window with
+# no Opus median. Measured on 2026-11-30 over the lab's 79 main transcripts,
+# 77 compared: one session called no model, and it was the only one billing
+# Opus with no call; every one of the 36 billing Haiku with no call called
+# Opus. With it left out, Opus read 0.966 over 17 sessions at the default
+# window, in band, and Haiku stayed set apart as before.
 SIDE_CALLED_BELOW = 0.10
 
 TOKEN_CLASSES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
@@ -352,7 +376,7 @@ def collect(paths: list[Path]) -> tuple[dict, dict, list[str], list[dict]]:
                 continue
             use = message.get("usage")
             model = message.get("model") or ""
-            if isinstance(use, dict) and not model.startswith("<"):
+            if _is_call(entry):
                 key = message.get("id") or f"{path.name}:{len(calls)}"
                 kept = calls.get(key)
                 if kept is None or (use.get("output_tokens") or 0) > (kept[1].get("output_tokens") or 0):
@@ -366,6 +390,14 @@ def collect(paths: list[Path]) -> tuple[dict, dict, list[str], list[dict]]:
                     if isinstance(block, dict) and block.get("type") == "tool_use":
                         tools.setdefault(block.get("id") or f"{path.name}:{len(tools)}", block)
     return calls, tools, sorted(efforts), cost_states
+
+
+def _is_call(entry: dict) -> bool:
+    """Whether an entry is a model call `collect` counts and prices."""
+    message = entry.get("message")
+    if not isinstance(message, dict):
+        return False
+    return isinstance(message.get("usage"), dict) and not (message.get("model") or "").startswith("<")
 
 
 def token_counts(use: dict) -> dict[str, int]:
@@ -446,15 +478,58 @@ def session_files(transcript: Path) -> list[Path]:
     `Workflow` run's agents, written under `subagents/workflows/<run>/`, are
     priced with the rest. `collect` deduplicates by message id.
     """
+    main = main_transcript(transcript)
+    files = [main] if main.is_file() else []
+    files += sorted((main.with_suffix("") / "subagents").rglob("*.jsonl"))
+    return files
+
+
+def main_transcript(transcript: Path) -> Path:
+    """The main transcript of the session a transcript belongs to."""
     if transcript.parent.name == "subagents":
         session_dir = transcript.parent.parent
-        main = session_dir.parent / f"{session_dir.name}.jsonl"
-    else:
-        main = transcript
-        session_dir = transcript.with_suffix("")
-    files = [main] if main.is_file() else []
-    files += sorted((session_dir / "subagents").rglob("*.jsonl"))
-    return files
+        return session_dir.parent / f"{session_dir.name}.jsonl"
+    return transcript
+
+
+def _counters(record: dict) -> dict:
+    """A cost record's fields but the wall clock, which moves on a resume."""
+    return {k: v for k, v in record.items() if k != "totalDuration"}
+
+
+def _when(entry: dict) -> datetime | None:
+    stamp = entry.get("timestamp")
+    try:
+        return datetime.fromisoformat(stamp) if isinstance(stamp, str) else None
+    except ValueError:
+        return None
+
+
+def record_missed_a_call(main: Path, agents: list[Path]) -> bool:
+    """Whether the main transcript's last two cost records hold the same
+    counters while a call falls after the earlier one.
+
+    An entry carries no write time, so "after" is read by position: a main
+    transcript call on a later line, whose message id no earlier line holds,
+    or an agent's call later than the last timestamp before the record.
+    """
+    entries = list(read_entries(main))
+    records = [i for i, entry in enumerate(entries) if entry.get("type") == "cost-state"]
+    if len(records) < 2 or _counters(entries[records[-2]]) != _counters(entries[records[-1]]):
+        return False
+    earlier = records[-2]
+    before = entries[:earlier]
+    seen = {e["message"].get("id") for e in before if _is_call(e)}
+    if any(_is_call(e) and e["message"].get("id") not in seen for e in entries[earlier:]):
+        return True
+    stamps = [t for t in map(_when, before) if t is not None]
+    if not stamps:
+        return False
+    return any(
+        _is_call(e) and (t := _when(e)) is not None and t > stamps[-1]
+        for path in agents
+        for e in read_entries(path)
+    )
 
 
 def reconcile(transcript: Path, table: dict) -> dict:
@@ -485,8 +560,14 @@ def reconcile(transcript: Path, table: dict) -> dict:
         }
     priced_total = sum(row["cost_usd"] for row in models.values())
     recorded_total = sum(recorded.values())
+    if unpriced:
+        status = "incomplete"
+    elif files[0] == main_transcript(transcript) and record_missed_a_call(files[0], files[1:]):
+        status = "resumed"
+    else:
+        status = "compared"
     result = {
-        "status": "incomplete" if unpriced else "compared",
+        "status": status,
         "session_transcripts": len(files),
         "priced_usd": round(priced_total, 6),
         "recorded_usd": round(recorded_total, 6),
@@ -507,22 +588,26 @@ def match_rate(project: Path, last: int, table: dict) -> dict:
     """Each called model's median ratio over the project's recent sessions.
 
     A session without a cost record is still running, or never wrote one, and
-    one with an unpriced call understates its priced cost; both are counted
-    apart and left out of the medians. A billed model no transcript called is
-    reported apart under `uncalled`. A called one goes under `side_called`
-    when any compared session bills it with no call, or when it is priced
-    under `SIDE_CALLED_BELOW` of its bill; neither flags the table.
+    one with an unpriced call understates its priced cost, and a resumed one's
+    record misses a span; each is counted apart and left out of the medians. A
+    billed model no transcript called is reported apart under `uncalled`. A
+    called one goes under `side_called` when a compared session that called
+    some model bills it with no call, or when it is priced under
+    `SIDE_CALLED_BELOW` of its bill; neither flags the table.
     """
     mains = sorted(
         project.glob("*.jsonl"), key=lambda p: (-p.stat().st_mtime, p.name)
     )[:last]
     results = [reconcile(main, table) for main in mains]
     compared = [r for r in results if r["status"] == "compared"]
-    # The models some compared session bills with no call; one such session is
-    # enough to set every called row of the model apart.
+    # The models some compared session that called a model bills with no call;
+    # one such session is enough to set every called row of the model apart. A
+    # session that called nothing, an interrupted first turn, still lists its
+    # bill under `uncalled` but sets nothing apart.
     harness_billed = {
         model
         for result in compared
+        if any(row["called"] for row in result["models"].values())
         for model, row in result["models"].items()
         if not row["called"] and row["recorded_usd"]
     }
@@ -566,6 +651,7 @@ def match_rate(project: Path, last: int, table: dict) -> dict:
         "compared": len(compared),
         "incomplete": sum(1 for r in results if r["status"] == "incomplete"),
         "absent": sum(1 for r in results if r["status"] == "absent"),
+        "resumed": sum(1 for r in results if r["status"] == "resumed"),
         "band": list(BAND),
         "models": medians,
         "uncalled": dict(sorted(uncalled.items())),
@@ -672,6 +758,9 @@ def session_markdown(rows: list[dict]) -> str:
         if row["unpriced_calls"]:
             priced += " (incomplete)"
         ratio = "absent" if absent else ("n/a" if row["ratio"] is None else f"{row['ratio']:.3f}")
+        harness = "absent" if absent else dollars(row["recorded_usd"])
+        if row["status"] == "resumed":
+            harness += " (resumed)"
         cells = [
             row["session"],
             # The id is code-spanned: the table is pasted into committed records,
@@ -679,7 +768,7 @@ def session_markdown(rows: list[dict]) -> str:
             # attempt number would otherwise read as a numbered citation.
             ", ".join(f"`{a['task']}` {a['attempt']}" for a in row["attempts"]),
             priced,
-            "absent" if absent else dollars(row["recorded_usd"]),
+            harness,
             ratio,
         ]
         lines.append("| " + " | ".join(cells) + " |")

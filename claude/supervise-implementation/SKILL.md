@@ -139,10 +139,13 @@ Only on the owner's word. Then:
 **Joining.** A new `part-of` piece of a tranche item that is `scoped` and
 `gate: none` joins the tranche, logged in the record. So does any other
 ticket that becomes `scoped` and `gate: none` during the tranche, while the
-running time is short of the target and the size limit allows. A lineage
-follow-on (`parent`) of a tranche item and any tooling a worker reports for
-a follow-on still wait for the next tranche, so a tranche never builds the
-tooling it filed. A draft or gated piece becomes a routine entry.
+running time is short of the target and the size limit allows. The running
+time read here is the wall time since the opening, net of the owner waits so
+far: an upper bound on the close's netted figure, so the rule may refuse a
+join a netted reading would admit but never admits one it would refuse. A
+lineage follow-on (`parent`) of a tranche item and any tooling a worker
+reports for a follow-on still wait for the next tranche, so a tranche never
+builds the tooling it filed. A draft or gated piece becomes a routine entry.
 
 ## Leasing
 
@@ -268,10 +271,11 @@ heartbeat. Write
 sessions into the record's `Match rate:` line: each called model's median
 ratio of priced over billed cost. A median outside 0.90 to 1.02 flags the
 price table as stale; a billed model no transcript called is listed apart
-and flags nothing, and so are the called rows of a model any session of the
-window bills with no call, and a session's row priced under a tenth of its
-billed cost: a subagent's use priced against a bill that also holds calls no
-transcript has, which measures that share, not the table. A model called in
+and flags nothing, and so are the called rows of a model a session of the
+window that called some model bills with no call, and a session's row priced
+under a tenth of its billed cost: a subagent's use priced against a bill that
+also holds calls no transcript has, which measures that share, not the table.
+A model called in
 every session billing it stays in the medians, so a price wrong by 2x on it
 still flags. Fill the allocation log's
 session table from

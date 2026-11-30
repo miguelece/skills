@@ -16,6 +16,21 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-11-30 — task-board-management (uncalled session, resumed mark)
+
+- **Behaviour change.** `account_attempt.py --match-rate` no longer sets a
+  model's called rows apart because a session that called no model bills
+  it: such a session's billed models are listed under `uncalled` alone, so
+  one idle session cannot blind a model's median.
+- **Behaviour change.** A resumed session, whose cost record missed the
+  span after the resume, is counted apart from the match rate's medians,
+  and `--sessions` keeps its ratio but marks its harness total
+  `(resumed)`.
+- `supervise-implementation`'s *Joining* rule names the running time it
+  reads: wall time since the opening, net of the owner waits so far.
+- Two docstrings and the gate report's match-rate template are rewrapped
+  near 80 columns; no output changes.
+
 ### 2026-11-30 — task-board-management (tranche target wording)
 
 - `supervise-implementation`'s tranche target and its pool estimate

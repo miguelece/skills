@@ -31,15 +31,15 @@ block the next tranche; the rest is reviewed at leisure.
 
 ### Match rate
 
-<the record's `Match rate:` line, which the supervisor wrote at its close
-from `account_attempt.py --match-rate`>: each called model's median ratio of
-priced over billed cost. A median outside 0.90 to 1.02 means the price table
-is stale; a billed model no transcript called is listed apart and flags
-nothing, and so are the called rows of a model any session of the window
-bills with no call, and a session's row priced under a tenth of its billed
-cost: a subagent's use priced against a bill that also holds calls no
-transcript has, which measures that share, not the table. "Not applicable: no
-supervisor ran" for any other batch.
+<the record's `Match rate:` line, which the supervisor wrote at its close from
+`account_attempt.py --match-rate`>: each called model's median ratio of priced
+over billed cost. A median outside 0.90 to 1.02 means the price table is stale;
+a billed model no transcript called is listed apart and flags nothing, and so
+are the called rows of a model a session of the window that called some model
+bills with no call, and a session's row priced under a tenth of its billed cost:
+a subagent's use priced against a bill that also holds calls no transcript has,
+which measures that share, not the table. "Not applicable: no supervisor ran"
+for any other batch.
 
 ### Session costs
 
