@@ -53,8 +53,11 @@ checks:
       unresolved, unless such a `randautoseed=0` setting is read. A
       top-level `math/rand/v2` function, whatever its settings, and a
       top-level `math/rand` function on a `go` line of 1.22 or later with
-      no such `rand.Seed` and no such `randautoseed=0` setting, draw from
-      the runtime's ChaCha8 generator and are not this defect. A helper
+      no such `randautoseed=0` setting, in a program that calls no
+      `rand.Seed` or calls it while that `go` line is 1.24 or later and no
+      such `randseednop=0` setting and no such `default` key is read, so
+      that the call to `rand.Seed` does nothing, draw from the runtime's
+      ChaCha8 generator and are not this defect. A helper
       whose source cannot be read is named as
       unresolved, and a value used only for display, sampling, jitter, test
       data or a non-secret identifier is not this defect.

@@ -132,14 +132,19 @@ report without `coverage` left every pair unexamined. A report whose
      from `git log --numstat`. Record `churned`, the lines added plus lines
      deleted in the file over the window, and `lines`, its lines at the
      revision evaluated. The window runs from the latest release tag
-     reachable from that revision, with `window` `release-tag` and `since`
-     the tag's name; where there is none, from twelve months before it,
-     with `window` `twelve-months` and `since` that date. Every finding of
-     the run uses the one window. The measure is a proxy for the first
-     relative measure of Nagappan and Ball (ICSE 2005), churned lines over
-     total lines, which counted added and changed lines over non-comment
-     lines between two releases; git counts a changed line as one added and
-     one deleted;
+     reachable from that revision where that tag is more than twelve months
+     before it, with `window` `release-tag` and `since` the tag's name;
+     otherwise, a later tag or none, from twelve months before the
+     revision, with `window` `twelve-months` and `since` that date. Every
+     finding of the run uses the one window. Every commit in the window
+     counts, the one that created the file included, so a file created
+     inside the window reads at least 1.0, as a file new between two
+     releases was churned whole in Nagappan and Ball; where the window holds
+     a file's whole history, its ratio is 1 plus twice its deleted lines
+     over `lines`. The measure is a proxy for the first relative measure of
+     Nagappan and Ball (ICSE 2005), churned lines over total lines, which
+     counted added and changed lines over non-comment lines between two
+     releases; git counts a changed line as one added and one deleted;
    - `findings.evidence`: what the check's `evidence` asks for, quoted or
      described from the source;
    - `findings.severity`: the check's own severity;

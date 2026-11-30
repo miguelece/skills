@@ -51,8 +51,9 @@ enums:
   # How sure this run is that the finding is true, after verifying it against
   # the code or the design -- not how good the check's research is.
   confidence: [high, medium, low]
-  # Where a location's churn was counted from: the target's latest release tag,
-  # or twelve months back where the target has no release tag.
+  # Where a location's churn was counted from, the longer of the two: the
+  # target's latest release tag where it is more than twelve months back,
+  # otherwise, a later tag or none, twelve months back.
   churn-window: [release-tag, twelve-months]
   # The isolation the user approved for the dynamic phase's launches: none, a
   # container or a virtual machine.
@@ -256,7 +257,10 @@ report:
                   churned:
                     type: integer
                     required: true
-                    note: lines added plus lines deleted in the file over the window
+                    note: >-
+                      lines added plus lines deleted in the file over the
+                      window, the commit that created the file counted where
+                      it falls inside the window
                   lines:
                     type: integer
                     required: true
@@ -269,8 +273,9 @@ report:
                     type: string
                     required: true
                     note: >-
-                      where the window starts: the release tag's name, or the
-                      date twelve months before the revision evaluated
+                      where the window starts: the release tag's name where
+                      that tag is more than twelve months before the revision
+                      evaluated, otherwise the date twelve months before it
           evidence:
             type: string
             required: true

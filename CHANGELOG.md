@@ -16,6 +16,21 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-11-30 — software-evaluation (churn window, libxmljs)
+
+- **Behaviour change.** `evaluate-software`'s churn window is the
+  latest reachable release tag only when that tag is more than twelve
+  months before the revision; otherwise twelve months. On a repository
+  younger than twelve months the window is the whole history.
+- The churn text and the report schema state that a file's churn counts
+  the commit that created it, so a file created inside the window reads
+  at least 1.0.
+- The Go predictable-random-secret exclusion states the no-op
+  `rand.Seed` condition in the ChaCha8 check's words; no report changes.
+- **Behaviour change.** The TypeScript XXE check reports libxmljs's
+  `preserveWhitespace: true` with no `dtdattr` given, which loads the
+  DTD, and excludes a flag an option given false removes.
+
 ### 2026-11-28 — task-board-management (running time, match rate)
 
 - **Behaviour change.** `supervise-implementation` nets a tranche's

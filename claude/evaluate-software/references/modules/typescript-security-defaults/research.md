@@ -112,6 +112,10 @@ sources:
     title: "libxmljs2 v0.37.0 source, vendor/libxml (libxml2 2.9.9: parser.c, SAX2.c)"
     url: https://github.com/marudor/libxmljs2/tree/v0.37.0/vendor/libxml
     date: 2025-06-01
+  - id: libxmljs-vendored-libxml2
+    title: "libxmljs v1.0.11 source, vendor (libxml2 2.9.12 at 22f1521: parser.c, SAX2.c; libxml2.config: xmlversion.h)"
+    url: https://github.com/libxmljs/libxmljs/tree/v1.0.11/vendor
+    date: 2023-10-18
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -280,9 +284,20 @@ findings:
       `XML_PARSE_DTDATTR`. The mapping that names `validateAttributes`
       reads `preserveWhitespace`'s value instead, so `validateAttributes`
       sets no flag and `preserveWhitespace` given true sets
-      `XML_PARSE_DTDATTR`.
+      `XML_PARSE_DTDATTR`. A given deprecated option decides over its
+      replacement, so `preserveWhitespace` sets the flag only when no
+      `dtdattr` is given. An option given the value that does not set its
+      flag removes that flag from `flags`: `replaceEntities` or `noent`
+      false removes `XML_PARSE_NOENT`, `validateEntities` or `dtdvalid`
+      false `XML_PARSE_DTDVALID`, and `preserveWhitespace` or `dtdattr`
+      false `XML_PARSE_DTDATTR`; `XML_PARSE_DTDLOAD` has no option and is
+      never removed. `preserveWhitespace` is documented with a default of
+      true, while the real default sets no flag, so a call restating the
+      documented default turns on DTD loading. The libxml2 2.9.12 that
+      `libxmljs` compiles is built with HTTP and FTP off, so a DTD it loads
+      is read from local files, not fetched from a URL.
     confidence: evidenced
-    sources: [libxmljs-types, libxmljs-parse]
+    sources: [libxmljs-types, libxmljs-parse, libxmljs-vendored-libxml2]
   - id: libxmljs2-sets-the-flags-only-when-asked
     claim: >-
       The `libxmljs2` fork declares `noent`, `dtdload`, `dtdattr` and
@@ -328,7 +343,11 @@ fixed verification time and large clock tolerance were drafted on
 at `v9.0.3`. The XML check's validation and attribute-defaulting options
 were drafted on 2026-11-28, from libxml2's header at `v2.15.4`, the
 libxml2 2.9.9 copy under `libxmljs2`'s `vendor/libxml` at `v0.37.0`, and
-both libraries' option mappings re-read that day.
+both libraries' option mappings re-read that day. The `libxmljs`
+`preserveWhitespace` form and the exclusion of a flag an option removes
+were drafted on 2026-11-30, from `libxmljs`'s `lib/parse.ts` and
+`lib/types.ts` at `v1.0.11` and the libxml2 2.9.12 copy under its
+`vendor` at the same tag, read that day.
 
 The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. The five
@@ -338,8 +357,9 @@ after the module was published, and two widened, each approved before it
 was drafted: a JWT decoded and never verified, a JWT's expiry or audience
 left unchecked, plain equality on a secret, the `libxmljs2` fork and then
 both libraries' validation and attribute-defaulting options added to the
-XML check, and a fixed verification time and a large clock tolerance
-added to the expiry form. How each was narrowed is below.
+XML check, then `libxmljs`'s `preserveWhitespace` with an exclusion for a
+flag an option removes, and a fixed verification time and a large clock
+tolerance added to the expiry form. How each was narrowed is below.
 
 ## How each check was decided
 
@@ -440,9 +460,19 @@ added to the expiry form. How each was narrowed is below.
   its options load is that copy's behaviour, not the host's, and that copy
   has no `XML_PARSE_NO_XXE` to turn the loading off. In `libxmljs`, the
   mapping meant for `validateAttributes` reads `preserveWhitespace`
-  instead, so neither name is read: reporting the first would report a
-  call that loads nothing, and the second loads the DTD only through that
-  slip, which no approval of the check covered. The check reports nothing
+  instead, in every published release, so the check reads
+  `preserveWhitespace` set true with no `dtdattr` given, on the owner's
+  approval: a whitespace option reported as XXE is surprising, but it
+  loads the DTD, and its documented default of true makes it a call a
+  careful caller writes. `validateAttributes` stays unread until a
+  published release maps it, since reporting it now would report a call
+  that loads nothing. The same mapping removes a flag from `flags` when
+  the option for it is given false, so such a flag is not read, again on
+  the owner's approval: a parse that sets no loading flag is not this
+  defect, and one rule covers all three mapped flags. `libxmljs`'s own
+  libxml2 is built with HTTP off, so its loads reach local files rather
+  than the network; the statement's files or network still holds, and no
+  form changes for it. The check reports nothing
   for another parser or fork whose options were not read, nor for either
   library's XInclude option, which this module did not research. It also
   requires the input to come from outside the program, since a document

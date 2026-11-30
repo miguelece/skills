@@ -250,18 +250,24 @@ checks:
       The `libxmljs` parse call, `parseXml` or `parseXmlAsync`, quoted
       with its file and line and its options showing `replaceEntities`,
       `noent`, `validateEntities`, `dtdvalid` or `dtdattr` set true, or
-      `flags` holding `XML_PARSE_NOENT`, `XML_PARSE_DTDLOAD`,
-      `XML_PARSE_DTDVALID` or `XML_PARSE_DTDATTR`; or the `libxmljs2`
-      fork's `parseXml` or `parseXmlString` quoted with its file and line
-      and its options showing `noent`, `dtdload`, `dtdvalid` or `dtdattr`
-      set true; and the input traced to a request, an upload, a message or
-      a file the program does not ship. Input traced only to a constant or
-      a file the repository holds is not this defect, and input whose
-      origin cannot be read is named as unresolved. A parser this check
-      does not name, another fork of `libxmljs` included, is not reported
-      by it, and neither is a `libxmljs` `validateAttributes` or
-      `preserveWhitespace`, nor a `libxmljs2` option other than `noent`,
-      `dtdload`, `dtdvalid` and `dtdattr`.
+      `preserveWhitespace` set true with no `dtdattr` given, or `flags`
+      holding `XML_PARSE_NOENT`, `XML_PARSE_DTDLOAD`, `XML_PARSE_DTDVALID`
+      or `XML_PARSE_DTDATTR`; or the `libxmljs2` fork's `parseXml` or
+      `parseXmlString` quoted with its file and line and its options
+      showing `noent`, `dtdload`, `dtdvalid` or `dtdattr` set true; and the
+      input traced to a request, an upload, a message or a file the program
+      does not ship. Input traced only to a constant or a file the
+      repository holds is not this defect, and input whose origin cannot be
+      read is named as unresolved. A `libxmljs` flag in `flags` is not read
+      when the call also gives the option that removes it:
+      `replaceEntities` or `noent` false for `XML_PARSE_NOENT`,
+      `validateEntities` or `dtdvalid` false for `XML_PARSE_DTDVALID`, and
+      `preserveWhitespace` or `dtdattr` false for `XML_PARSE_DTDATTR`, a
+      given deprecated option deciding over its replacement. A parser this
+      check does not name, another fork of `libxmljs` included, is not
+      reported by it, and neither is a `libxmljs` `validateAttributes`,
+      nor a `libxmljs2` option other than `noent`, `dtdload`, `dtdvalid`
+      and `dtdattr`.
     severity: high
     rationale: >-
       An entity the parser resolves can name a local file or a URL, so a

@@ -410,6 +410,31 @@ app.post("/orders", upload.single("order"), (req, res) => {
 });
 ```
 
+**Bad, `preserveWhitespace`.** The original is told to keep whitespace on
+an uploaded document, restating the option's documented default, with no
+`dtdattr` given. Its option mapping turns `preserveWhitespace: true` into
+`XML_PARSE_DTDATTR`, so the parse loads the external subset the document's
+`DOCTYPE` names:
+
+```typescript
+import { parseXml } from "libxmljs";
+
+app.post("/invoices", upload.single("invoice"), (req, res) => {
+  const doc = parseXml(req.file.buffer, { preserveWhitespace: true });
+  res.json({ notes: doc.get("//note")?.text() ?? "" });
+});
+```
+
+**Good, `preserveWhitespace`.** The option is left out: the real default
+sets no flag and already keeps whitespace, so nothing is loaded:
+
+```typescript
+app.post("/invoices", upload.single("invoice"), (req, res) => {
+  const doc = parseXml(req.file.buffer);
+  res.json({ notes: doc.get("//note")?.text() ?? "" });
+});
+```
+
 **Bad, flags.** The original is given the validation and
 attribute-defaulting flags directly on a request body:
 
@@ -432,6 +457,34 @@ app.post("/import", (req, res) => {
     flags: [XMLParseFlags.XML_PARSE_NONET, XMLParseFlags.XML_PARSE_NOCDATA],
   });
   res.json({ items: doc.find("//item").length });
+});
+```
+
+**Bad, a flag kept.** The attribute-defaulting flag is passed in `flags`
+on a request body, and no option the call gives removes it:
+
+```typescript
+app.post("/catalog", (req, res) => {
+  const doc = parseXml(req.body, {
+    flags: [XMLParseFlags.XML_PARSE_DTDATTR, XMLParseFlags.XML_PARSE_NOCDATA],
+  });
+  res.json({ products: doc.find("//product").length });
+});
+```
+
+**Good, a flag removed.** The same `flags` list beside
+`preserveWhitespace: false`, which strips whitespace and, through the
+option mapping, removes `XML_PARSE_DTDATTR` from the list, so the parse
+sets no loading flag and is not reported. Dropping the flag from the list
+is the clearer form; this one shows the exclusion:
+
+```typescript
+app.post("/catalog", (req, res) => {
+  const doc = parseXml(req.body, {
+    flags: [XMLParseFlags.XML_PARSE_DTDATTR, XMLParseFlags.XML_PARSE_NOCDATA],
+    preserveWhitespace: false,
+  });
+  res.json({ products: doc.find("//product").length });
 });
 ```
 
