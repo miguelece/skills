@@ -16,6 +16,7 @@ triggers:
     - tox.ini
   design-markers: []
   design-headings: []
+  documented-commands: []
 # A diff is run only when its head is the checked-out working tree. A design
 # has no tests to run, so neither design input kind is served.
 inputs: [diff, repository]

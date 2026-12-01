@@ -17,6 +17,7 @@ triggers:
     - Quality attributes
     - Architecture
   design-headings: []
+  documented-commands: []
 inputs: [design-document]
 phases: [static]
 checks:

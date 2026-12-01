@@ -48,6 +48,38 @@ sources:
     title: "Node.js documentation: process, Signal events"
     url: https://nodejs.org/api/process.html#signal-events
     date: 2026-11-24
+  - id: go-module-layout
+    title: "Go documentation: Organizing a Go module"
+    url: https://go.dev/doc/modules/layout
+    date: 2026-11-30
+  - id: go-run
+    title: "Go documentation: cmd/go, Compile and run Go program"
+    url: https://pkg.go.dev/cmd/go#hdr-Compile_and_run_Go_program
+    date: 2026-11-30
+  - id: heroku-go-support
+    title: "Heroku Dev Center: Heroku Go Support"
+    url: https://devcenter.heroku.com/articles/go-support
+    date: 2026-11-30
+  - id: paketo-go
+    title: "Paketo Buildpacks: How to Build Go Apps"
+    url: https://paketo.io/docs/howto/go/
+    date: 2026-11-30
+  - id: edwards-go-makefile
+    title: "Alex Edwards: A time-saving Makefile for your Go projects"
+    url: https://www.alexedwards.net/blog/a-time-saving-makefile-for-your-go-projects
+    date: 2026-11-30
+  - id: seed-run-target
+    title: "golang-templates/seed: pull request 376"
+    url: https://github.com/golang-templates/seed/pull/376
+    date: 2026-11-30
+  - id: taskfile-running-tasks
+    title: "Task documentation: Running tasks"
+    url: https://taskfile.dev/docs/guide/running-tasks
+    date: 2026-11-30
+  - id: dockerfile-reference
+    title: "Docker documentation: Dockerfile reference"
+    url: https://docs.docker.com/reference/dockerfile/
+    date: 2026-11-30
 findings:
   - id: running-the-application-finds-what-reading-misses
     claim: >-
@@ -66,6 +98,31 @@ findings:
       declaration rather than composing a command of its own.
     confidence: evidenced
     sources: [npm-start, heroku-procfile]
+  - id: go-services-declare-their-start-outside-a-manifest
+    claim: >-
+      Go's toolchain declares no start command: `go.mod` names a module and
+      its dependencies, `go run` needs the path of a main package, and Go's
+      layout guidance puts several commands under `cmd/` with nothing saying
+      which one serves. Platforms infer a process only when there is one
+      package; Heroku names no web process for several, and Paketo builds
+      only the packages it is told to. So a Go service's author writes its
+      start wherever they choose: a README, a Makefile target under no
+      canonical name, a Taskfile task or a Dockerfile `CMD`. A line in a
+      README's fenced shell block, which the README says starts the service,
+      is that author's own declaration, admitted unchanged with its
+      environment prefix and run from the README's directory, where its
+      relative package path resolves. How often a README is where the start
+      is written is not measured by any source read.
+    confidence: directional
+    sources:
+      - go-module-layout
+      - go-run
+      - heroku-go-support
+      - paketo-go
+      - edwards-go-makefile
+      - seed-run-target
+      - taskfile-running-tasks
+      - dockerfile-reference
   - id: readiness-is-its-own-signal
     claim: >-
       A started process is not yet ready to serve: orchestrators separate a
@@ -138,12 +195,21 @@ instance, not a developer's workstation, so it gives no precedent for
 running unattended on the user's own machine; that is why the router asks
 before each launch.
 
-The triggers are the manifests that declare a start or serve command: a
-`package.json` start script, a `[project.scripts]` table in
-`pyproject.toml`, a compose file and a Procfile. A compose file is itself a
-container command, so it runs as the repository declares it; the router
-adds a container to no other command unless the user approves one as the
-run's isolation.
+The triggers are the files that declare a start or serve command. Most are
+manifests a tool executes: a `package.json` start script, a `[project.scripts]`
+table in `pyproject.toml`, a compose file and a Procfile. One more is not a
+manifest: a README holding a fenced shell line it says starts the service, which
+no tool executes, so it is a `documented-commands` trigger of its own. It was
+added on 2026-11-30 for Go, whose toolchain has no field for a start, so a Go
+service declares it in prose or a build file. The README form was chosen over
+the others because it is the author's own line, run unchanged, where inferring
+`go run ./cmd/<name>` from a main package is the router writing the command, and
+is ambiguous once a repository holds more than one. A README can be stale where
+a manifest is executed by its tooling, and judging that it says the line starts
+the service is the router's reading, so where several lines qualify the user
+picks one at the launch ask. A compose file is itself a container command, so it
+runs as the repository declares it; the router adds a container to no other
+command unless the user approves one as the run's isolation.
 
 Readiness, the smoke check and shutdown follow the lifecycle an
 orchestrator imposes on a process: wait for a readiness signal before
@@ -180,5 +246,13 @@ otherwise invent a limit the repository never set.
   the code's origin against what the host offers and what each option
   costs, recommends one, and runs only the option the user approves; no
   isolation stays the default for the user's own code.
+- **Other places a start is written.** A `Makefile` or Taskfile target, a
+  Dockerfile `CMD` and a CI workflow step do not load the module. Makefile
+  target names have no canonical form, so a fixed list misses many and a
+  broad one loads on targets that start nothing; a Dockerfile needs an image
+  built first; and taking the start out of a multi-line workflow script is
+  composing a command. A main package with no declared line is not started
+  either, for the same reason, and neither is a README line the README does
+  not say starts the service.
 - **Flaky tests.** Rerunning a test suite to find unstable tests is the
   `test-rerun` module's work; it confirms tests, not the application.

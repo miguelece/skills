@@ -70,6 +70,7 @@ triggers:
     - Message flow
     - Queues
     - Event flow
+  documented-commands: []
 inputs: [diff, repository, design-document]
 phases: [static]
 checks:

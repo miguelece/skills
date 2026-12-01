@@ -4,6 +4,12 @@
 # command the repository itself declares, and reads no source language, so it
 # serves every language the library covers. Each check rests on a finding in
 # research.md beside this file.
+#
+# A start is declared in a manifest a tool executes, or, where the toolchain
+# has no such field (Go's has none), in a README: a fenced shell block's line
+# the README says starts the service. A README is not a manifest, so that
+# trigger is a `documented-commands` entry, matched at any depth, and its line
+# runs unchanged from the README's directory.
 id: application-runtime
 languages: [language-neutral]
 concept: runtime-behaviour
@@ -19,6 +25,8 @@ triggers:
     - Procfile
   design-markers: []
   design-headings: []
+  documented-commands:
+    - README.md:start
 # A diff is run only when its head is the checked-out working tree. A design
 # has nothing to start, so neither design input kind is served.
 inputs: [diff, repository]
@@ -29,12 +37,13 @@ checks:
       The application does not start by its declared command, or never
       reports ready within the time its documentation or configuration sets.
     evidence: >-
-      The declared command, quoted with the manifest that declares it; the
-      readiness signal waited for (a health endpoint, a log line, a listening
-      port), with where it is documented or configured; and the observed
-      outcome: the exit code and the last lines of output, or the time waited
-      with no signal. A wait given as a limit (within a time, a timeout, a
-      probe's threshold) is the limit. A wait given as typical (usually,
+      The declared command, quoted with the file that declares it, a
+      manifest or the README whose fenced block holds it, and the directory
+      it ran from; the readiness signal waited for (a health endpoint, a log
+      line, a listening port), with where it is documented or configured;
+      and the observed outcome: the exit code and the last lines of output,
+      or the time waited with no signal. A wait given as a limit (within a
+      time, a timeout, a probe's threshold) is the limit. A wait given as typical (usually,
       about, in most cases) is not a limit and reads as no documented wait:
       where nothing documents a readiness signal or a limit, the wait used
       is stated, no shorter than any typical time quoted, and only an exit
@@ -46,9 +55,11 @@ checks:
       fails the first requests sent to it.
     references:
       - https://docs.npmjs.com/cli/v10/commands/npm-start
+      - https://pkg.go.dev/cmd/go#hdr-Compile_and_run_Go_program
       - https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
     findings:
       - start-commands-are-declared
+      - go-services-declare-their-start-outside-a-manifest
       - readiness-is-its-own-signal
       - startup-limits-cover-the-worst-case
   - id: application-runtime/smoke-check-fails

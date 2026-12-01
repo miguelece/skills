@@ -16,6 +16,7 @@ triggers:
     - go.mod
   design-markers: []
   design-headings: []
+  documented-commands: []
 inputs: [diff, repository]
 phases: [static]
 checks:

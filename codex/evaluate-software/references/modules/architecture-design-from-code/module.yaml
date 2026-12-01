@@ -22,6 +22,7 @@ triggers:
     - go.mod
   design-markers: []
   design-headings: []
+  documented-commands: []
 inputs: [design-from-code]
 phases: [static]
 checks:

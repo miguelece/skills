@@ -16,6 +16,19 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-11-30 — software-evaluation (README-declared start)
+
+- **Behaviour change.** `evaluate-software` gains a fifth trigger kind,
+  `documented-commands`: `application-runtime` now loads when a README
+  holds a fenced shell line it says starts the service, as a Go service
+  must, having no manifest field for a start. The router runs that line
+  unchanged, from the README's own directory, through a POSIX shell when it
+  carries a POSIX environment prefix, and asks the user to pick one where
+  several lines qualify. Every module header writes the new kind, as `[]`
+  where empty.
+- `application-runtime`'s research note says why the README form was chosen
+  over inferring a `go run` command.
+
 ### 2026-11-30 — task-board-management (uncalled session, resumed mark)
 
 - **Behaviour change.** `account_attempt.py --match-rate` no longer sets a

@@ -35,7 +35,7 @@ references/modules/
 | `id` | kebab-case, equal to the module's directory name, unique in the library |
 | `languages` | a list of kebab-case language names, or exactly `[language-neutral]` |
 | `concept` | one kebab-case name for what the module evaluates, such as `testing` |
-| `triggers` | a mapping writing all four trigger kinds below; at least one is non-empty |
+| `triggers` | a mapping writing all five trigger kinds below; at least one is non-empty |
 | `inputs` | the input kinds the module supports, a non-empty subset of the four below |
 | `phases` | the phases the module serves, a non-empty subset of the two below |
 
@@ -43,7 +43,7 @@ references/modules/
 architecture or a design practice. It is never listed with a language.
 
 **Triggers** say when the router loads the module. Each kind is a list of
-strings, and every header writes all four, as `[]` where empty, so a header
+strings, and every header writes all five, as `[]` where empty, so a header
 that omits a kind is refused:
 
 - `files`: glob patterns over paths, such as `**/test_*.py`.
@@ -57,6 +57,14 @@ that omits a kind is refused:
   appears as a heading of the design read, never as a word in the prose.
   Use it where a common word, such as *Decision*, would load the module on
   nearly any design text. An entry is written without a `#` prefix.
+- `documented-commands`: a documentation file that holds a command its
+  author wrote for a reader to run, written `file:purpose`, such as
+  `README.md:start`. It matches a file of that name at any depth that holds
+  a fenced shell block with one command line, among any others there, that
+  the file says does what the purpose names, such as starting the service.
+  A README is not a manifest: no tool executes it, so the trigger is its
+  own kind, and the router runs the line unchanged, from that file's
+  directory.
 
 **Input kinds**, as the report schema enumerates them:
 

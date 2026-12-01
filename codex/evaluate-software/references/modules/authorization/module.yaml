@@ -30,6 +30,7 @@ triggers:
     - Endpoints
     - Security
     - Users
+  documented-commands: []
 inputs: [diff, repository, design-document]
 phases: [static]
 checks:

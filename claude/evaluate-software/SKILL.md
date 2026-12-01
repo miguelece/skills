@@ -80,10 +80,15 @@ Decide the input kind and the phases before reading any module.
      diff, a changed path); a `manifests` entry names a file present in it
      (for a diff, a file present in the repository at the diff's head,
      whether or not the diff changes it), with its marker inside that file
-     when one is written; or, for the two design kinds, a `design-markers`
-     entry appears anywhere in the design read, as a word or a heading, or a
-     `design-headings` entry appears there only as a heading, never as a word
-     in the prose.
+     when one is written; a `documented-commands` entry names a file present
+     in it at any depth, by the same reading for a diff, with one command
+     line of a fenced shell block, among any others there, that the file
+     says does what the entry's purpose names, and that line is the declared
+     command, run unchanged at step 4 from the file's own directory, through
+     a POSIX shell when it carries a POSIX environment prefix; or, for the two
+     design kinds, a `design-markers` entry appears anywhere in the design
+     read, as a word or a heading, or a `design-headings` entry appears there
+     only as a heading, never as a word in the prose.
 4. Record each chosen module in `modules.loaded`, its reason the trigger that
    matched, quoted. Record every other listed module in `modules.skipped`,
    its reason the header field that ruled it out: the input kind, the phase,
@@ -175,13 +180,21 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
 4 are the review points before it runs.
 
 1. **Find the command.** Use only the repository's own declared start, serve
-   or test command, the one a loaded module's trigger matched: a
-   `package.json` script, a `pyproject.toml` script entry, a compose file's
-   services, a `Procfile` process, a `Makefile` target or a `tox.ini`
-   environment. Run it as declared, with no container added beyond the
-   isolation approved in item 3; a command that is itself a container
-   command runs as it is written. Never compose a command the repository
-   does not declare. Appending the runner's own selection or repeat
+   or test command, the one a loaded module's trigger matched. A start comes
+   from a `package.json` `start` script, a `pyproject.toml` script entry, a
+   compose file's services, a `Procfile` process, or a line of a fenced shell
+   block in a README that the README says starts the service; a test command
+   from a `package.json` `test` script, a `Makefile` `test:` target or a
+   `tox.ini` environment. Where several README lines qualify, quote each and
+   let the user pick one at the launch ask. Run it as declared, with no
+   container added beyond the isolation approved in item 3; a command that
+   is itself a container command runs as it is written. A declared command
+   runs unchanged, from the directory of the file that declares it, so its
+   relative paths resolve as its author wrote them, and through a POSIX
+   shell when it carries a POSIX environment prefix (`PORT=8080 go run
+   ./cmd/server`), which `cmd.exe` and PowerShell do not accept; the launch
+   ask names that directory and that shell. Never compose a command the
+   repository does not declare. Appending the runner's own selection or repeat
    arguments through a pass-through the declared command documents (npm's
    `--`, tox's `{posargs}`) counts as running the declared command, and
    each such launch is still asked first, as item 4 says.
@@ -269,8 +282,9 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
    **Record what each check examined in `coverage`**, one entry per dynamic
    check run: its `module`, its `check`, `phase` `dynamic`, and in
    `examined` the repository files its `evidence` names, such as the
-   manifest that declares the command, the file documenting the behaviour
-   sent, or the test files whose runs were read; never an empty list.
+   manifest or README that declares the command, the file documenting the
+   behaviour sent, or the test files whose runs were read; never an empty
+   list.
    A check that cannot run its evidence is recorded in `unresolved` without
    a `location`, `phase` `dynamic`, and in `reason` what was missing: a
    running application, when the start failed or never reported ready; a
@@ -342,10 +356,10 @@ a database write and a publish with no outbox joining them or a consumer
 with no idempotency, and in a `design-document`, a design that states no
 delivery guarantee or assumes exactly-once without saying how.
 Two modules are dynamic, in any language: one starts an application whose
-manifest declares a start or serve command, and checks that it reports
-ready, answers a smoke check and shuts down cleanly; the other reruns a
-failing test by the declared test command and reports one that both passed
-and failed as flaky.
+manifest, or README for a toolchain with no manifest field for it, declares
+a start or serve command, and checks that it reports ready, answers a smoke
+check and shuts down cleanly; the other reruns a failing test by the
+declared test command and reports one that both passed and failed as flaky.
 
 ## Guardrails
 
