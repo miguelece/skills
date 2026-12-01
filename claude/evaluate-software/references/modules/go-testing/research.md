@@ -60,6 +60,34 @@ sources:
     title: "SQLite: Quirks, Caveats, and Gotchas In SQLite"
     url: https://www.sqlite.org/quirks.html
     date: 2026-11-26
+  - id: go-blog-examples
+    title: "The Go Blog: Testable Examples in Go (Andrew Gerrand, 2015-05-07)"
+    url: https://go.dev/blog/examples
+    date: 2026-11-30
+  - id: go-stdlib-time-examples
+    title: "Go standard library source: src/time/example_test.go at 7928542"
+    url: https://github.com/golang/go/blob/7928542/src/time/example_test.go
+    date: 2026-11-30
+  - id: go-stdlib-rand-v2-examples
+    title: "Go standard library source: src/math/rand/v2/example_test.go at 7928542"
+    url: https://github.com/golang/go/blob/7928542/src/math/rand/v2/example_test.go
+    date: 2026-11-30
+  - id: postgres-transactions
+    title: "PostgreSQL documentation: Tutorial, Transactions"
+    url: https://www.postgresql.org/docs/current/tutorial-transactions.html
+    date: 2026-11-30
+  - id: sqlite-on-conflict
+    title: "SQLite: The ON CONFLICT Clause"
+    url: https://www.sqlite.org/lang_conflict.html
+    date: 2026-11-30
+  - id: mysql-innodb-error-handling
+    title: "MySQL 8.4 Reference Manual: InnoDB Error Handling"
+    url: https://dev.mysql.com/doc/refman/8.4/en/innodb-error-handling.html
+    date: 2026-11-30
+  - id: testify-require
+    title: "testify: package require, v1.12.1"
+    url: https://pkg.go.dev/github.com/stretchr/testify/require
+    date: 2026-11-30
 findings:
   - id: fatal-only-on-test-goroutine
     claim: >-
@@ -67,9 +95,16 @@ findings:
       goroutine running the test; calling it does not stop other goroutines.
       The Google guide calls a `t.Fatal` from any other goroutine incorrect
       and advises `t.Error` and a return instead, and the `testinggoroutine`
-      analyzer reports a `Fatal` called from a goroutine a test starts.
+      analyzer reports a `Fatal` called in a goroutine a `go` statement
+      starts. testify's `require` functions call `FailNow`, and its
+      documentation gives them the same rule: they must be called from the
+      goroutine running the test.
     confidence: strong
-    sources: [go-testing-pkg, google-go-best-practices, vet-testinggoroutine]
+    sources:
+      - go-testing-pkg
+      - google-go-best-practices
+      - vet-testinggoroutine
+      - testify-require
   - id: loop-variable-per-iteration-since-1-22
     claim: >-
       Before Go 1.22 a `for` loop's variable was shared by every iteration,
@@ -105,7 +140,9 @@ findings:
       `t.Helper` marks a function as a test helper, so a failure is
       reported at the caller's line rather than inside the helper; the
       Google guide and the Go Test Comments advise it for helpers that can
-      fail a test, and not for one that cannot.
+      fail a test, and not for one that cannot. Only a function that marks
+      itself is skipped, so where helpers call other helpers each one must
+      mark itself for the failure to reach the test's line.
     confidence: strong
     sources: [go-testing-pkg, google-go-best-practices, go-wiki-test-comments]
   - id: keep-going
@@ -113,9 +150,20 @@ findings:
       A test should generally report every mismatch rather than stop at the
       first: prefer `t.Error`, and in a table loop without subtests use
       `t.Error` and `continue`; `t.Fatal` fits setup failures, or inside a
-      subtest, where it ends only that case.
+      subtest, where it ends only that case. It also fits a failure after
+      which the remaining cases cannot run, such as a failed statement in a
+      PostgreSQL transaction, which leaves the transaction aborted and
+      rejecting every later command until a rollback; SQLite and MySQL roll
+      back only the failed statement and keep the transaction usable, short
+      of a MySQL deadlock.
     confidence: strong
-    sources: [google-go-best-practices, google-go-decisions, go-wiki-test-comments]
+    sources:
+      - google-go-best-practices
+      - google-go-decisions
+      - go-wiki-test-comments
+      - postgres-transactions
+      - sqlite-on-conflict
+      - mysql-innodb-error-handling
   - id: fuzz-target-rules
     claim: >-
       A fuzz test is `FuzzXxx(f *testing.F)` in a `_test.go` file with
@@ -136,11 +184,12 @@ findings:
     sources: [go-testing-pkg, go-fuzz-doc]
   - id: b-loop-keeps-the-benchmark-honest
     claim: >-
-      In a `b.N` loop the compiler may eliminate a call whose result is
-      unused, so the benchmark measures an empty loop, and setup before the
-      loop is timed unless the timer is reset. `B.Loop`, from Go 1.24, keeps
-      the loop body's values alive and excludes setup from timing, and is
-      now preferred; a benchmark uses `B.Loop` or a `b.N` loop, not both.
+      In a `b.N` loop the compiler may eliminate an inlined call whose
+      result is unused, so the benchmark measures an empty loop, and setup
+      before the loop is timed unless the timer is reset. `B.Loop`, from Go
+      1.24, keeps the loop body's values alive and excludes setup from
+      timing, and is now preferred; a benchmark uses `B.Loop` or a `b.N`
+      loop, not both.
     confidence: strong
     sources: [go-blog-b-loop, go-testing-pkg]
   - id: tests-are-found-by-name-and-signature
@@ -156,9 +205,16 @@ findings:
     claim: >-
       An example function is executed by `go test` and its standard output
       compared only when it carries an output comment; without one it is
-      compiled but not executed.
+      compiled but not executed. An example whose output cannot be fixed,
+      because it reaches the clock, an unseeded random source or the
+      network, is left without an output comment so that it is still
+      compiled, and the standard library's own examples do so.
     confidence: evidenced
-    sources: [go-testing-pkg]
+    sources:
+      - go-testing-pkg
+      - go-blog-examples
+      - go-stdlib-time-examples
+      - go-stdlib-rand-v2-examples
   - id: errors-compared-by-meaning
     claim: >-
       A test does not compare error strings to decide which error it got;
@@ -192,8 +248,11 @@ findings:
 Read on 2026-11-23 at each source's own page, the Go project's own
 documentation first. Each `date` is the reading date: the package and
 command documentation and the wiki pages are living and carry no
-publication date, and the three blog posts' own dates are in their titles.
-The `testing` and `cmd/go` pages document go1.27.4.
+publication date, and the blog posts' own dates are in their titles.
+The `testing` and `cmd/go` pages document go1.27.4. The examples blog post
+and the two standard library example files were read on 2026-11-30, the
+files at `golang/go` commit `7928542`, and so were the PostgreSQL, SQLite
+and MySQL pages on what a failed statement leaves of a transaction.
 
 ## Reading, not running
 

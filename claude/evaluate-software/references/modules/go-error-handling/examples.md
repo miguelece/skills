@@ -354,11 +354,37 @@ func LoadConfig(path string) (Config, error) {
 }
 ```
 
+**Bad, sibling returned.** The function returns `error`, and returns the
+next failure, yet panics on the first one, which its caller could have
+handled the same way:
+
+```go
+func (s *Store) Bootstrap() error {
+    if err := s.log.Append(firstEntry); err != nil {
+        panic(err)
+    }
+    return s.stable.SetUint64(keyTerm, 1)
+}
+```
+
+**Good, crash-stop.** An unexported method with no error result fails to
+persist the term, state the process cannot run without, so continuing would
+break its safety and stopping is the only correct reaction:
+
+```go
+func (s *Store) setTerm(t uint64) {
+    if err := s.stable.SetUint64(keyTerm, t); err != nil {
+        panic(fmt.Errorf("persist term: %w", err))
+    }
+    s.term = t
+}
+```
+
 ## go-error-handling/recover-swallows-every-panic
 
-**Bad.** The parser panics internally to unwind on a syntax error, and its
-deferred `recover` converts every panic into an error, a nil dereference in
-`parseExpr` included:
+**Bad, own panic type.** The parser panics internally to unwind on a syntax
+error, and its deferred `recover` converts every panic into an error, a nil
+dereference in `parseExpr` included:
 
 ```go
 func (p *Parser) Parse(src string) (n Node, err error) {
@@ -371,8 +397,8 @@ func (p *Parser) Parse(src string) (n Node, err error) {
 }
 ```
 
-**Good.** The parser panics with its own type, and the `recover` converts
-only that type and re-panics the rest:
+**Good, own panic type.** The parser panics with its own type, and the
+`recover` converts only that type and re-panics the rest:
 
 ```go
 type syntaxError struct{ err error }
@@ -392,6 +418,99 @@ func (p *Parser) Parse(src string) (n Node, err error) {
         }
     }()
     return p.parseExpr(src), nil
+}
+```
+
+**Bad, request boundary.** A middleware served by `net/http` recovers every
+panic and writes the value in a 500, dropping the stack, and turns
+`http.ErrAbortHandler` into a response the handler meant to abort:
+
+```go
+func Recover(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        defer func() {
+            if v := recover(); v != nil {
+                http.Error(w, fmt.Sprint(v), http.StatusInternalServerError)
+            }
+        }()
+        next.ServeHTTP(w, r)
+    })
+}
+```
+
+**Good, request boundary.** The same middleware re-panics
+`http.ErrAbortHandler`, fails only the request, and hands the error path an
+error that carries the value and the stack and unwraps to the value when it
+is an error:
+
+```go
+type PanicError struct {
+    Value any
+    Stack []byte
+}
+
+func (e *PanicError) Error() string {
+    return fmt.Sprintf("panic: %v\n%s", e.Value, e.Stack)
+}
+
+func (e *PanicError) Unwrap() error {
+    err, _ := e.Value.(error)
+    return err
+}
+
+func Recover(next http.Handler, onError func(*http.Request, error)) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        defer func() {
+            v := recover()
+            if v == nil {
+                return
+            }
+            if v == http.ErrAbortHandler {
+                panic(v)
+            }
+            stack := make([]byte, 64<<10)
+            stack = stack[:runtime.Stack(stack, false)]
+            onError(r, &PanicError{Value: v, Stack: stack})
+            w.WriteHeader(http.StatusInternalServerError)
+        }()
+        next.ServeHTTP(w, r)
+    })
+}
+```
+
+**Bad, formatter guard.** The encoder guards a caller-supplied `String`
+method, but on a panic it writes nothing and returns nil, so the panic
+vanishes:
+
+```go
+func (enc *Encoder) AddStringer(key string, v fmt.Stringer) (err error) {
+    defer func() {
+        if recover() != nil {
+            err = nil
+        }
+    }()
+    enc.AddString(key, v.String())
+    return nil
+}
+```
+
+**Good, formatter guard.** The same guard reports the panic in the returned
+error, which the caller writes into the entry, as `fmt` prints
+`PANIC=<value>`:
+
+```go
+func (enc *Encoder) AddStringer(key string, v fmt.Stringer) (err error) {
+    defer func() {
+        if p := recover(); p != nil {
+            if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && rv.IsNil() {
+                enc.AddString(key, "<nil>")
+                return
+            }
+            err = fmt.Errorf("PANIC=%v", p)
+        }
+    }()
+    enc.AddString(key, v.String())
+    return nil
 }
 ```
 
@@ -428,14 +547,15 @@ func main() {
 
 ## go-error-handling/error-logged-and-returned
 
-**Bad.** The same branch logs the error and returns a wrap of it, so each
-caller that handles it logs it again:
+**Bad.** The same branch logs the error and returns it bare: the log carries
+the context and the bare return does not, so each caller that handles the
+error logs it again:
 
 ```go
 func (s *Service) Charge(orderID string) error {
     if err := s.gateway.Charge(orderID); err != nil {
         log.Printf("charge order %s: %v", orderID, err)
-        return fmt.Errorf("charge order %s: %w", orderID, err)
+        return err
     }
     return nil
 }
@@ -455,27 +575,47 @@ func (s *Service) Charge(orderID string) error {
 
 ## go-error-handling/in-band-error-value
 
-**Bad.** `-1` means an unknown SKU, as the doc comment says, and nothing
-makes a caller check for it:
+**Bad.** `position` returns `-1` for an unknown name, which no doc comment
+mentions, and the caller `Rename` indexes the slice with the result
+unchecked, so an unknown name panics:
 
 ```go
-// Price returns the price of sku in cents, or -1 if sku is unknown.
-func (c *Catalog) Price(sku string) int {
-    p, ok := c.prices[sku]
-    if !ok {
-        return -1
+func (r *Roster) position(name string) int {
+    for i, m := range r.members {
+        if m.Name == name {
+            return i
+        }
     }
-    return p
+    return -1
+}
+
+func (r *Roster) Rename(old, name string) {
+    r.members[r.position(old)].Name = name
 }
 ```
 
-**Good.** A second `ok` result reports whether the SKU was found:
+**Good.** A second `ok` result reports whether the name was found, and the
+caller tests it before indexing:
 
 ```go
-// Price returns the price of sku in cents, and whether sku is known.
-func (c *Catalog) Price(sku string) (int, bool) {
-    p, ok := c.prices[sku]
-    return p, ok
+// position returns the index of name in the roster, and whether it is
+// there.
+func (r *Roster) position(name string) (int, bool) {
+    for i, m := range r.members {
+        if m.Name == name {
+            return i, true
+        }
+    }
+    return 0, false
+}
+
+func (r *Roster) Rename(old, name string) error {
+    i, ok := r.position(old)
+    if !ok {
+        return fmt.Errorf("rename %q: not in the roster", old)
+    }
+    r.members[i].Name = name
+    return nil
 }
 ```
 

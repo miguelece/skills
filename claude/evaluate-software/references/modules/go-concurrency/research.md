@@ -221,17 +221,23 @@ findings:
       When a receiver stops reading early, the goroutines still sending to
       it block and leak; a stage keeps receiving until its inbound channels
       are closed or the senders are unblocked, for instance by closing a
-      shared `done` channel as a broadcast.
+      shared `done` channel as a broadcast. A send blocks only when the
+      channel has no room, since an unbuffered send waits for a receiver
+      and a buffered one proceeds while the buffer is not full, so a sender
+      leaks only when more values can be outstanding than the buffer holds.
     confidence: strong
-    sources: [go-blog-pipelines, go-wiki-code-review]
+    sources: [go-blog-pipelines, go-wiki-code-review, go-spec]
   - id: errgroup-propagates-first-error
     claim: >-
       `errgroup` provides synchronization, error propagation and context
       cancellation for a group of goroutines: `Wait` blocks until every
       function passed to `Go` has returned and returns the first non-nil
-      error.
+      error. The Uber guide's *Handle Errors Once* counts logging a
+      recoverable error and degrading gracefully as handling it, for work
+      not strictly necessary, and `context.WithoutCancel` gives such work a
+      context that outlives its request.
     confidence: evidenced
-    sources: [x-sync-errgroup]
+    sources: [x-sync-errgroup, uber-go-guide, go-context]
   - id: errgroup-context-cancels-on-first-error
     claim: >-
       The context `errgroup.WithContext` returns is canceled the first time
@@ -292,11 +298,15 @@ findings:
   - id: guarded-state-copied-at-boundary
     claim: >-
       A method that returns a map or slice the type guards with a mutex
-      hands the caller a reference no longer protected by the mutex, so
-      any access to it is subject to data races; the method should return
-      a copy.
+      hands the caller a reference no longer protected by the mutex, and
+      the method should return a copy. A returned slice races where a
+      write reaches an element the caller holds, by the type or by the
+      caller, since each element acts as its own variable; a slice the type
+      only appends to, read by its caller, does not, because an append
+      writes past the length the caller holds or into a new array. A
+      returned map races with any write to it.
     confidence: evidenced
-    sources: [uber-go-guide]
+    sources: [uber-go-guide, go-spec, go-memory-model]
 ---
 
 # Research: Go concurrency
@@ -310,10 +320,17 @@ Google Go style guide's decisions, the Uber Go style guide and the `errgroup`
 package at golang.org/x/sync v0.25.0. Every page was read on 2026-11-23
 against Go 1.27.4, except the Go 1.23 and Go 1.27 release notes, the
 GODEBUG page, the `time` package and the Go 1.23 `time` and `runtime`
-sources, read on 2026-11-24 for the ticker finding. A finding is `strong`
-where the language's documentation and an independent source agree, or a
-specification states it, and `evidenced` where one source states it
-directly.
+sources, read on 2026-11-24 for the ticker finding, and the specification's
+*Channel types* and *Send statements* sections, read again on 2026-11-30
+for the blocked-sender finding, and the Uber guide's *Handle Errors Once*
+and the `context` package's `WithoutCancel`, read on 2026-11-30 for the
+lost goroutine error's exemption of best-effort detached work, and the
+specification's *Variables* and *Appending to and copying slices*, the
+memory model and the Uber guide's *Copy Slices and Maps at Boundaries*,
+read again on 2026-11-30 for the guarded-state finding's slice rule. A finding
+is `strong` where the language's documentation and an independent source
+agree, or a specification states it, and `evidenced` where one source
+states it directly.
 
 ## Reading, not running
 
@@ -327,7 +344,12 @@ synchronization it can quote; a check's `evidence` asks for both.
 
 ## Production code only
 
-The checks read files not ending in `_test.go`. The Go testing module reads
+The checks read files not ending in `_test.go`. Test-support code among
+them, a file importing `testing` or one of a nested module only tests use,
+is reported and marked in each finding's evidence, not exempted, after the
+path-based *Test* label of GitHub code scanning
+([About code scanning alerts](https://docs.github.com/en/code-security/code-scanning/managing-code-scanning-alerts/about-code-scanning-alerts),
+read 2026-11-30). The Go testing module reads
 the test files and already checks the concurrency defects particular to
 tests: `Fatal` from a goroutine, a parallel subtest capturing a loop
 variable, teardown before parallel subtests and process state changed by a
@@ -352,10 +374,13 @@ for the first.
 Two more rationales go past their sources' wording. The lost goroutine
 error's "reports success for work that failed" follows from the caller
 having no path to learn of the error; the `errgroup` package describes how
-an error is carried back, not what losing one costs. The empty critical
-section's "runs unguarded" follows from the lock being released before the
-code that follows it; Staticcheck says only that such a section is very
-often a typo for a deferred `Unlock`.
+an error is carried back, not what losing one costs. Where the caller
+reports nothing of the work, the derived consequence does not arise, and
+the check's exemption asks for a comment saying so on the ground of Code
+Review Comments' ask to document when and why a goroutine exits. The empty
+critical section's "runs unguarded" follows from the lock being released
+before the code that follows it; Staticcheck says only that such a section
+is very often a typo for a deferred `Unlock`.
 
 One more shapes the ticker check's gate. No page read says whether a Go
 1.27 or later toolchain still keeps unstopped tickers uncollected for a

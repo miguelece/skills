@@ -24,12 +24,23 @@ checks:
       A test calls `Fatal`, `Fatalf`, `FailNow` or a `Skip` method of its
       `*testing.T` from a goroutine other than the one running the test.
     evidence: >-
-      The `go` statement quoted with its file and line, and the call inside
-      the goroutine's function, or inside a function that goroutine calls
-      with the test's `T` or `TB`, opened and named as read. `Error`,
-      `Errorf`, `Log` and `Fail` are not this defect, and neither is a call
-      inside a subtest's function passed to `t.Run`, which runs on the
-      subtest's own goroutine.
+      The start of the goroutine quoted with its file and line: a `go`
+      statement, or a call that hands a function to code that runs it on
+      another goroutine, such as a handler given to an `httptest.Server` or
+      `http.Server`, `sync.WaitGroup.Go`, `errgroup.Group.Go`,
+      `time.AfterFunc` or `context.AfterFunc`, with the sentence of that
+      code's documentation, or the `go` statement in its source, that starts
+      the goroutine quoted. And the call inside the function run there, or
+      inside a function it calls with the test's `T` or `TB`, passed to it or
+      held by the value it is called on, opened and named as read; a
+      function documented to call `FailNow`, as testify's `require`
+      functions are, is named from that documentation without being opened.
+      `Error`, `Errorf`, `Log` and `Fail` are not this defect, nor are
+      testify's `assert` functions, whose `TestingT` declares only `Errorf`,
+      apart from `assert.FailNow` and `assert.FailNowf`, which are opened
+      like any other function. Nor is a call on a subtest's own `T` in the
+      function passed to `t.Run`, which runs on the subtest's own goroutine,
+      unless it sits inside a goroutine started within the subtest.
     severity: high
     rationale: >-
       `FailNow` stops only the goroutine that calls it, so from another
@@ -39,6 +50,7 @@ checks:
       - https://pkg.go.dev/testing#T.FailNow
       - https://google.github.io/styleguide/go/best-practices#t-fatal-goroutine
       - https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/testinggoroutine
+      - https://pkg.go.dev/github.com/stretchr/testify/require
     findings: [fatal-only-on-test-goroutine]
   - id: go-testing/parallel-subtest-captures-loop-variable
     statement: >-
@@ -119,7 +131,15 @@ checks:
       fixed path outside `t.TempDir()`; and the test or helper body, showing
       no `t.Setenv`, `t.Chdir`, `t.TempDir`, and no `defer` or `t.Cleanup`
       that restores it. A change made in `TestMain` before `m.Run` and
-      holding for the whole package is not this defect.
+      holding for the whole package is not this defect. Nor is a write that
+      leaves the state equal to its initial value, such as a package
+      variable set again by the same constructor call its initializer
+      makes; nor an idempotent write, such as an environment key set only
+      when unset or to the same value every time, made first by every test
+      in the package that reads that state, directly or through a helper it
+      calls. In both, no test's outcome depends on another having run. A
+      value that differs from the initial one stays this defect whether or
+      not a reader is found.
     severity: medium
     rationale: >-
       State a test leaves behind makes others pass or fail by the order they
@@ -138,13 +158,22 @@ checks:
       The helper quoted with its file and lines: a function, not itself a
       test, taking a `*testing.T`, `*testing.B` or `testing.TB`, that calls
       `Error`, `Errorf`, `Fatal`, `Fatalf`, `Fail` or `FailNow` on it, with
-      no `Helper()` call; and at least one test calling it. A helper that
-      cannot fail the test is not this defect.
+      no `Helper()` call; and at least one test calling it, directly or
+      through other helpers it passes the same `T` to, each opened and
+      named as read. A helper whose only failure path is an assertion
+      library's call on its `T`, such as testify's `assert.Equal(t, ...)`
+      or `require.NoError(t, ...)`, can fail the test and is this defect.
+      The finding names every helper on that path with no `Helper()` call,
+      as the failure is reported in the first one not marked. A helper that
+      fails the test only by passing its `T` to another helper is named in
+      that helper's finding, not reported on its own; one that also calls a
+      fail method itself, or an assertion library on its `T`, is its own
+      finding. A helper that cannot fail the test is not this defect.
     severity: low
     rationale: >-
-      Every caller's failure points at the same line in the helper, so a
-      failing case cannot be found from the report without reading the
-      test and rerunning it.
+      Every caller's failure is printed at the same line inside the helper,
+      the file and line `go test` prints and an editor or CI annotation
+      links to, so the failing caller is not where the failure points.
     references:
       - https://pkg.go.dev/testing#T.Helper
       - https://google.github.io/styleguide/go/best-practices#test-helper-error-handling
@@ -159,7 +188,15 @@ checks:
       `t.Fatal` or `t.Fatalf` in its body, directly or through a helper
       opened and named as read, not inside a `t.Run` function. A `Fatal`
       on a setup failure the remaining cases cannot run without is not
-      this defect.
+      this defect, and neither is a `Fatal` on the error of a call made
+      through a value created before the loop and used by every later case,
+      where that value rejects every call after a failed one, as a
+      PostgreSQL transaction does after a failed statement; the engine is
+      read from the driver the package imports, such as `pgx` or `lib/pq`.
+      A `Fatal` on a compared value, or on a statement error in a SQLite or
+      MySQL transaction, which stays usable, is still this defect. When the
+      engine behind a shared transaction cannot be read, the loop is named
+      as unresolved and not reported.
     severity: low
     rationale: >-
       The run stops at the first mismatch, so one failure masks how many
@@ -167,6 +204,7 @@ checks:
     references:
       - https://google.github.io/styleguide/go/best-practices#t-fatal
       - https://go.dev/wiki/TestComments#keep-going
+      - https://www.postgresql.org/docs/current/tutorial-transactions.html
     findings: [keep-going]
   - id: go-testing/fuzz-target-misuses-f
     statement: >-
@@ -217,8 +255,14 @@ checks:
       The `for` loop over `b.N` quoted with its file and lines, calling the
       function under test with its result unused, not assigned to a
       variable read after the loop or to a package-level sink, and the
-      function's body read to show no side effect the compiler must keep.
-      A benchmark using `b.Loop()` is not this defect.
+      function's body read to show the compiler can inline the call and
+      drop it: a short body with no side effect whose every call, if any,
+      is to a function itself short enough to inline. A callee that reaches
+      a call the compiler does not inline, such as a parser like the
+      unescaping behind `url.QueryUnescape`, a `runtime` call or I/O, keeps
+      that work whether its result is used or not, and is not this defect;
+      a callee free of side effects is not enough on its own. A benchmark
+      using `b.Loop()` is not this defect.
     severity: medium
     rationale: >-
       If the call is inlined and its result unused, the compiler can
@@ -273,7 +317,20 @@ checks:
       The `Example` function quoted with its file and lines, writing to
       standard output through `fmt.Print`, `fmt.Println`, `fmt.Printf` or
       `os.Stdout`, with no `// Output:` or `// Unordered output:` comment at
-      the end of its body.
+      the end of its body. An example whose standard output carries a value
+      that differs between runs or hosts is not this defect, since no output
+      comment could match it: the clock, as `time.Now` or `time.Since`, or a
+      logger whose encoder writes each entry's time; a random source the
+      example does not seed with a constant, as the top-level functions of
+      `math/rand/v2` or `crypto/rand`; or a resource outside the process,
+      such as the network. The call that supplies the value is quoted, and a
+      function outside the example that adds it, such as a logger's encoder
+      configuration, is opened and named as read; where it cannot be read,
+      the example is reported, naming the call not opened. Output that
+      differs only in line order is still this defect, since
+      `// Unordered output:` matches it, and so is a value from the top-level
+      functions of `math/rand` with no varying seed shown, since whether they
+      are seeded turns on the Go version.
     severity: low
     rationale: >-
       An example without an output comment is never executed, so the
@@ -281,6 +338,7 @@ checks:
       still passes.
     references:
       - https://pkg.go.dev/testing#hdr-Examples
+      - https://go.dev/blog/examples
     findings: [examples-run-only-with-output]
   - id: go-testing/error-compared-by-string
     statement: >-

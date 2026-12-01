@@ -68,7 +68,7 @@ _LOCATION_FIELDS = {
 REPORT: dict = {
     "type": "mapping",
     "fields": {
-        "schema-version": {"type": "integer", "required": True, "values": [2, 3]},
+        "schema-version": {"type": "integer", "required": True, "values": [2, 3, 4]},
         "input": {
             "type": "mapping",
             "required": True,
@@ -122,6 +122,8 @@ REPORT: dict = {
                         "fields": {
                             "target": _string(True),
                             "command": _string(True),
+                            "directory": _string(False),
+                            "shell": _string(False),
                             "ready": _string(False),
                         },
                     },
@@ -462,14 +464,34 @@ def dynamic_fields_empty_in_a_static_run(report: dict) -> list[str]:
     return problems
 
 
+def _from_version(report: dict, version: int) -> bool:
+    """Whether the report is at `version` or later, so a rule binds it."""
+    found = report.get("schema-version")
+    return type(found) is int and found >= version
+
+
 def isolation_recorded_at_version_3(report: dict) -> list[str]:
-    if report.get("schema-version") != 3 or "dynamic" not in _phases_run(report):
+    if not _from_version(report, 3) or "dynamic" not in _phases_run(report):
         return []
     if _mapping(report.get("dynamic")).get("isolation") is not None:
         return []
     return [
         "report.dynamic.isolation: required at schema-version 3 when dynamic is "
         "in phases.run, found nothing"
+    ]
+
+
+def launch_recorded_at_version_4(report: dict) -> list[str]:
+    if not _from_version(report, 4):
+        return []
+    started = _list(_mapping(report.get("dynamic")).get("started"))
+    return [
+        f"report.dynamic.started[{number}].{field}: required at schema-version 4, "
+        "found nothing"
+        for number, item in enumerate(started)
+        if isinstance(item, dict)
+        for field in ("directory", "shell")
+        if item.get(field) is None
     ]
 
 
@@ -486,13 +508,13 @@ def coverage_phase_was_run(report: dict) -> list[str]:
 
 
 def coverage_required_at_version_3(report: dict) -> list[str]:
-    if report.get("schema-version") != 3 or report.get("coverage") is not None:
+    if not _from_version(report, 3) or report.get("coverage") is not None:
         return []
     return ["report.coverage: required at schema-version 3, found nothing"]
 
 
 def coverage_examined_not_empty_at_version_3(report: dict) -> list[str]:
-    if report.get("schema-version") != 3:
+    if not _from_version(report, 3):
         return []
     return [
         f"report.coverage[{number}].examined: empty at schema-version 3; a check "
@@ -564,6 +586,7 @@ CROSS_FIELD_RULES: dict[str, Callable[[dict], list[str]]] = {
     "location-names-a-file-or-a-section": location_names_a_file_or_a_section,
     "dynamic-fields-empty-in-a-static-run": dynamic_fields_empty_in_a_static_run,
     "isolation-recorded-at-version-3": isolation_recorded_at_version_3,
+    "launch-recorded-at-version-4": launch_recorded_at_version_4,
     "coverage-module-was-loaded": coverage_module_was_loaded,
     "coverage-check-belongs-to-its-module": coverage_check_belongs_to_its_module,
     "coverage-phase-was-run": coverage_phase_was_run,

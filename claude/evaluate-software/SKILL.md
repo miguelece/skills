@@ -251,9 +251,13 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
    reliably pass a signal on. Wait for the signal the repository
    documents (a health endpoint, a log line, a listening port) before any
    check runs, and record the process in `dynamic.started`: its `target`,
-   its exact `command`, and in `ready` how readiness was confirmed. A test
-   command reports no readiness: it runs to its exit, and its record
-   carries no `ready`.
+   its exact `command`, the `directory` it ran from, relative to the scope's
+   root and `.` for the root, the `shell` that interpreted it, as the run
+   invoked it, and in `ready` how readiness was confirmed. Record
+   `dynamic.started.directory` and `dynamic.started.shell` for every
+   launch, a launch from the root through the host's default shell
+   included, since the report names no host. A test command reports no
+   readiness: it runs to its exit, and its record carries no `ready`.
 7. **Run each loaded dynamic module's checks** against the running
    application, from outside it, or against the declared test command's
    runs, as each check's `evidence` asks. Each place a check's defect shows
@@ -301,7 +305,7 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
 
 ### 5. Report
 
-Write one report by `references/report.schema.yaml`, at `schema-version` 3:
+Write one report by `references/report.schema.yaml`, at `schema-version` 4:
 every required field present, no field it does not define, and every rule
 under its `rules:` held. The reserved dynamic fields are empty in a run
 without the dynamic phase.

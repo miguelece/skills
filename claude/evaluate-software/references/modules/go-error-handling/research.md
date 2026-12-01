@@ -32,6 +32,46 @@ sources:
     title: "Google Go Style Guide: Best Practices, Error handling"
     url: https://google.github.io/styleguide/go/best-practices#error-handling
     date: 2026-11-23
+  - id: google-go-decisions
+    title: "Google Go Style Guide: Style Decisions, Handle errors and In-band errors"
+    url: https://google.github.io/styleguide/go/decisions#handle-errors
+    date: 2026-11-30
+  - id: uber-go-style-guide
+    title: "Uber Go Style Guide: Handle Errors Once"
+    url: https://github.com/uber-go/guide/blob/master/style.md#handle-errors-once
+    date: 2026-11-30
+  - id: go-stdlib-http-handlers
+    title: "Go standard library source, go1.27.4: net/http and expvar handlers"
+    url: https://github.com/golang/go/tree/go1.27.4/src/net/http
+    date: 2026-11-30
+  - id: go-http-handler
+    title: "Go standard library: package net/http, type Handler, go1.27.4"
+    url: https://pkg.go.dev/net/http#Handler
+    date: 2026-11-30
+  - id: go-fmt-pkg
+    title: "Go standard library: package fmt, package documentation, go1.27.4"
+    url: https://pkg.go.dev/fmt
+    date: 2026-11-30
+  - id: go-stdlib-net
+    title: "Go standard library source at 7928542: package net, Conn and TCPConn"
+    url: https://github.com/golang/go/tree/7928542/src/net
+    date: 2026-11-30
+  - id: x-crypto-ssh-tcpip
+    title: "golang.org/x/crypto source at 4dc4fb5: ssh forwarded-channel connection"
+    url: https://github.com/golang/crypto/blob/4dc4fb5/ssh/tcpip.go
+    date: 2026-11-30
+  - id: go-net-rpc
+    title: "Go standard library: package net/rpc, type ServerError, go1.27.4"
+    url: https://pkg.go.dev/net/rpc
+    date: 2026-11-30
+  - id: go-issue-49172
+    title: "golang/go#49172: proposal errors.Like, declined (jba, neild, 2021)"
+    url: https://github.com/golang/go/issues/49172
+    date: 2026-11-30
+  - id: tozd-go-errors-format
+    title: "tozd/go-errors source at 4ab2a85: format.go, isForeignFormatter"
+    url: https://github.com/tozd/go-errors/blob/4ab2a85/format.go
+    date: 2026-11-30
   - id: errcheck
     title: "errcheck (kisielk/errcheck), README"
     url: https://github.com/kisielk/errcheck
@@ -75,10 +115,36 @@ findings:
       and `fmt` by default. Practice splits a discarded `Close` by
       direction: CodeQL's close query is scoped to file handles opened for
       writing, while golangci-lint's `std-error-handling` exclusion preset
-      excludes every `Close`.
+      excludes every `Close`. The same preset also excludes `errcheck`'s
+      reports for calls on `os.Stdout` and `os.Stderr`, the outputs an
+      error report is written to, whose own failure has nowhere further to
+      be reported. Go's own HTTP handlers discard the error of a write to
+      the response they serve, in `serveContent`'s `io.CopyN` at
+      `net/http/fs.go:431`, `TimeoutHandler`'s buffered body at
+      `net/http/server.go:4098`, `pprof`'s `Symbol` at
+      `net/http/pprof/pprof.go:239` and `expvar`'s handler at
+      `expvar/expvar.go:360`, all at go1.27.4, and the same preset excludes
+      every `Flush` as it does every `Close`. The Google Go style guide's
+      *Handle errors* decision asks that a deliberately ignored error carry
+      a comment explaining why ignoring it is safe. A cleanup discarded on
+      a path that already returns, logs or passes on another error leaves
+      no failure unnoticed, since that path reports one, which is the
+      check's own rationale and needs no further source. `net.Conn`'s
+      `Close` may or may not block until buffered data is sent, and
+      `TCPConn.SetLinger`'s default has the operating system finish
+      sending in the background, at `net/net.go:135` and
+      `net/tcpsock.go:208`, so a connection's `Close` reports no failure of
+      data a `Write` already accepted. The standard library's connections
+      fail `SetDeadline` only on an invalid or closed descriptor, at
+      `net/net.go:248`, after which the next `Read` or `Write` fails too,
+      while `golang.org/x/crypto`'s SSH forwarded-channel connection fails
+      every deadline call, at `ssh/tcpip.go:545`, so a discarded deadline
+      error on a connection of unknown type can leave its I/O without a
+      timeout.
     confidence: strong
     sources: [go-wiki-code-review, errcheck, codeql-writable-file-close,
-      golangci-lint-exclusion-presets]
+      golangci-lint-exclusion-presets, google-go-decisions,
+      go-stdlib-http-handlers, go-stdlib-net, x-crypto-ssh-tcpip]
   - id: constructed-errors-are-used
     claim: >-
       `fmt.Errorf` and `errors.New` return a value and have no side effect,
@@ -100,9 +166,13 @@ findings:
       error, while `errors.As`, and from Go 1.26 `errors.AsType`, finds the
       first error of the type in the chain; the errors package prefers them
       to a direct type assertion. Effective Go's type assertion example
-      predates wrapping.
+      predates wrapping. An author may test a value's own formatter
+      without unwrapping and say why in a comment, as `tozd/go-errors`
+      does in `isForeignFormatter`, whose comment gives `fmt.Formatter`'s
+      not working with wrapping as the reason.
     confidence: strong
-    sources: [go-errors-pkg, go-blog-errors-1-13, go-effective-go]
+    sources: [go-errors-pkg, go-blog-errors-1-13, go-effective-go,
+      tozd-go-errors-format]
   - id: as-target-must-be-pointer
     claim: >-
       `errors.As` panics unless its target is a non-nil pointer to a type
@@ -134,8 +204,11 @@ findings:
       Callers should not tell errors apart by matching their string form;
       information a caller needs programmatically belongs in a sentinel or
       a structured error type, checked with `errors.Is` or `errors.As`.
+      The Go team calls comparing error strings a last resort, for when
+      other classification fails, as it does where an error arrives as text
+      alone: `net/rpc` passes a remote error back as a bare string.
     confidence: evidenced
-    sources: [google-go-best-practices]
+    sources: [google-go-best-practices, go-net-rpc, go-issue-49172]
   - id: typed-nil-is-not-nil-error
     claim: >-
       An interface value is nil only when both its type and value are unset,
@@ -159,7 +232,11 @@ findings:
       library functions avoid it. A panic is acceptable to report API
       misuse, to mark unreachable code, during package initialization or in
       a `Must` function, and inside a package whose public API recovers it
-      and returns an error.
+      and returns an error. Terminating the program is also right when its
+      own internal state has become unrecoverable and it cannot continue,
+      as on a failure to read or persist state it cannot run without; a
+      transient failure, or one a caller can work around, is still
+      returned.
     confidence: strong
     sources: [go-effective-go, go-wiki-code-review, google-go-best-practices]
   - id: recover-keeps-panics-inside-and-re-panics
@@ -170,6 +247,25 @@ findings:
       the program's state may be corrupted.
     confidence: strong
     sources: [go-effective-go, google-go-best-practices]
+  - id: per-request-and-print-recovery
+    claim: >-
+      If an `http.Handler`'s `ServeHTTP` panics, the `net/http` server
+      assumes the effect was isolated to the active request, recovers it,
+      logs a stack trace to its error log and closes the connection or
+      resets the stream; a handler panics with `http.ErrAbortHandler` to
+      abort a response with nothing logged. Effective Go names shutting down
+      a failing goroutine inside a server, without killing the others, as
+      one application of `recover`. Package `fmt`'s print routines catch a
+      panic from an `Error` or `String` method they call and print it
+      decorated as `PANIC=` with the value, or `<nil>` for a nil receiver.
+      The Google guide calls `net/http`'s recovery of handler panics a
+      historical mistake and tells servers to avoid it.
+    confidence: evidenced
+    sources:
+      - go-http-handler
+      - go-effective-go
+      - go-fmt-pkg
+      - google-go-best-practices
   - id: recover-only-in-deferred-call
     claim: >-
       `recover` returns nil unless the goroutine is panicking and it is
@@ -181,9 +277,10 @@ findings:
     claim: >-
       A function that returns an error should not also log it, leaving the
       caller to decide; logging and returning produces duplicate log lines
-      for one failure.
+      for one failure. Neither source names an exception for context the
+      log adds: that context belongs in the returned error.
     confidence: evidenced
-    sources: [google-go-best-practices]
+    sources: [google-go-best-practices, uber-go-style-guide]
   - id: no-in-band-errors
     claim: >-
       A function should not signal an error or a missing result with an
@@ -191,9 +288,10 @@ findings:
       check, but return an extra `error` or `ok` result. The source names
       the standard library's `strings` package, whose in-band values
       simplify string code, as an accepted trade-off against that general
-      rule.
+      rule. Both sources show the harm as a caller that does not check the
+      value, which passes it on as real data.
     confidence: evidenced
-    sources: [go-wiki-code-review]
+    sources: [go-wiki-code-review, google-go-decisions]
   - id: error-types-expose-their-cause
     claim: >-
       A custom error type that holds an underlying error exposes it to
@@ -209,10 +307,12 @@ The findings above were read from the Go project's own documentation, the
 errors and fmt packages, the specification, the FAQ, Effective Go, the Go
 1.13 errors post and the Code Review Comments wiki, from the Google Go style
 guide's error handling section, from the `errcheck` README and from four
-`go vet` analyzers at golang.org/x/tools v0.53.0. Every page was read on
-2026-11-23 against Go 1.27.4. A finding is `strong` where the language's
-documentation and an independent source agree, or a specification states it,
-and `evidenced` where one source states it directly.
+`go vet` analyzers at golang.org/x/tools v0.53.0, read on 2026-11-23 against
+Go 1.27.4. Every source added since was read on the date its entry under
+`sources` records, at the version or commit its title names where it names
+one. A finding is `strong` where the language's documentation and an
+independent source agree, or a specification states it, and `evidenced` where
+one source states it directly.
 
 ## Reading, not running
 
@@ -222,9 +322,14 @@ none of them, because it serves the static phase: each check is applied by
 reading the code, and a linter is a check's reference, never its mechanism.
 The checks read production code, files not ending in `_test.go`; test code
 is read by the Go testing module, which checks error comparisons in tests
-itself. For a diff, a finding is in the changed lines, while the function a
-call resolves to, a sentinel's declaration or a caller that inspects an
-error is read where it lives, inside or outside the diff.
+itself. Test-support code among those files, a file importing `testing` or
+one of a nested module only tests use, is reported and marked in each
+finding's evidence, not exempted, after the path-based *Test* label of
+GitHub code scanning
+([About code scanning alerts](https://docs.github.com/en/code-security/code-scanning/managing-code-scanning-alerts/about-code-scanning-alerts),
+read 2026-11-30). For a diff, a finding is in the changed lines, while the
+function a call resolves to, a sentinel's declaration or a caller that
+inspects an error is read where it lives, inside or outside the diff.
 
 Two checks rest on the version of Go a package is built with, read from the
 `go` line of the `go.mod` that holds it: equality against a sentinel and a
@@ -244,6 +349,39 @@ reports only the case with a visible consequence: a `%v` wrap whose cause a
 caller then inspects with `errors.Is` or `errors.As`, which can never match.
 Wrapping an implementation detail with `%w` is left out, because whether
 the detail is meant to be API is the author's decision.
+
+## In-band values every caller tests
+
+Both sources report the in-band shape whether or not a doc comment explains
+the value, so the check departs from them by the lab's judgement, not a
+source's: a value whose doc comment says what it means, and that every
+caller in the repository, at least one, tests before using it, is exempt,
+while a caller using the value unchecked is evidence on its own, documented
+or not, and overrides the `Index` exemption too. A real-code reading of
+2026-11-30 found the shape-only rule reported three documented values every
+caller tested, in `labstack/echo` and one private project, and missed two
+undocumented `-1` positions in `hashicorp/raft` that every caller used as a
+slice index unchecked, so a miss panics.
+
+## Recovering per request and around formatting
+
+The sources split on recovery at a request boundary: the `net/http`
+`Handler` contract and Effective Go's server example recover per request or
+per goroutine, and the Google guide, which this module otherwise follows,
+calls the standard server's recovery a historical mistake. The module
+follows the Google guide except under `net/http`. There a handler or
+middleware that recovers per request causes nothing the guide warns of,
+since the server would recover the same panic per request anyway, so such a
+recover is exempt when it fails only that request, keeps the stack and
+re-panics `http.ErrAbortHandler`, the sentinel the server treats as an
+abort. A worker loop's recover outside `net/http`, Effective Go's
+`safelyDo` included, is what keeps a process alive after a panic, so it
+stays reported. A recover guarding only a call into a caller-supplied
+`Error` or `String` method is exempt on `fmt`'s own example, when it
+reports the panic in the output or the error: the method belongs to the
+caller, and nothing is hidden. A real-code reading of 2026-11-30 judged a
+per-request recovery middleware in `labstack/echo` and two formatter guards
+in `uber-go/zap` false positives under the earlier, end-the-process rule.
 
 ## What this does not cover
 

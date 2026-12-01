@@ -11,39 +11,58 @@ the `go` line of `go.mod`, the example names the version it assumes.
 
 ## go-testing/fatal-from-goroutine
 
-**Bad.** `t.Fatalf` is called from a goroutine the test starts, so it stops
-only that goroutine:
+**Bad.** The test writes no `go` statement, yet each fail-now call runs on a
+goroutine the test never names: the handler on the one `net/http`'s `Serve`
+creates for each connection ("creating a new service goroutine for each"),
+and the `wg.Go` body on the one `sync.WaitGroup.Go` starts ("Go calls f in a
+new goroutine"). `require.NoError` calls `FailNow`, as testify's `require`
+documentation says, so both stop only their own goroutine:
 
 ```go
-func TestFetchAll(t *testing.T) {
+func TestUploadBatches(t *testing.T) {
+    srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        var batch []parcel
+        if err := json.NewDecoder(r.Body).Decode(&batch); err != nil {
+            t.Fatalf("decode batch: %v", err) // on a connection goroutine
+        }
+        w.WriteHeader(http.StatusAccepted)
+    }))
+    defer srv.Close()
+
     var wg sync.WaitGroup
-    for _, url := range urls {
-        wg.Add(1)
-        go func(url string) {
-            defer wg.Done()
-            if _, err := fetch(url); err != nil {
-                t.Fatalf("fetch %s: %v", url, err) // not the test's goroutine
-            }
-        }(url)
+    for _, batch := range parcelBatches {
+        wg.Go(func() {
+            err := uploadBatch(srv.URL, batch)
+            require.NoError(t, err) // on the goroutine wg.Go starts
+        })
     }
     wg.Wait()
 }
 ```
 
-**Good.** The goroutine reports with `t.Errorf`, which is safe from any
-goroutine and lets the others finish:
+**Good.** The handler reports with `t.Errorf`, answers with `http.Error` and
+returns, and the `wg.Go` body uses `assert.NoError`, which reports through
+`Errorf`; both are safe from any goroutine and let the others finish:
 
 ```go
-func TestFetchAll(t *testing.T) {
+func TestUploadBatches(t *testing.T) {
+    srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        var batch []parcel
+        if err := json.NewDecoder(r.Body).Decode(&batch); err != nil {
+            t.Errorf("decode batch: %v", err)
+            http.Error(w, err.Error(), http.StatusBadRequest)
+            return
+        }
+        w.WriteHeader(http.StatusAccepted)
+    }))
+    defer srv.Close()
+
     var wg sync.WaitGroup
-    for _, url := range urls {
-        wg.Add(1)
-        go func(url string) {
-            defer wg.Done()
-            if _, err := fetch(url); err != nil {
-                t.Errorf("fetch %s: %v", url, err)
-            }
-        }(url)
+    for _, batch := range parcelBatches {
+        wg.Go(func() {
+            err := uploadBatch(srv.URL, batch)
+            assert.NoError(t, err)
+        })
     }
     wg.Wait()
 }
@@ -224,33 +243,133 @@ func TestDefaults(t *testing.T) {
 }
 ```
 
-## go-testing/fatal-ends-table-loop
-
-**Bad.** `t.Fatalf` on a mismatch inside the case loop, with no subtest,
-stops the run at the first failing case:
+**Bad, chain.** The test reaches the failing call through two helpers, and
+neither marks itself, so the failure is reported inside `inner`. Marking
+`inner` alone moves it into `outer`, at its call to `inner`. This is one
+finding, at `inner`, which makes the failing call, naming `outer`, which
+only passes its `T` on:
 
 ```go
-func TestRound(t *testing.T) {
-    for _, tc := range []struct{ in, want float64 }{
-        {1.4, 1}, {1.5, 2}, {-1.5, -2},
-    } {
-        if got := Round(tc.in); got != tc.want {
-            t.Fatalf("Round(%v) = %v, want %v", tc.in, got, tc.want)
+func outer(t *testing.T, name string) *Store {
+    return inner(t, filepath.Join("testdata", name))
+}
+
+func inner(t *testing.T, path string) *Store {
+    s, err := OpenStore(path)
+    if err != nil {
+        t.Fatalf("open %s: %v", path, err)
+    }
+    return s
+}
+
+func TestQuery(t *testing.T) {
+    s := outer(t, "fixture.db")
+    // ...
+}
+```
+
+**Good, chain.** Both helpers call `t.Helper()`, so the failure points at
+the test's line:
+
+```go
+func outer(t *testing.T, name string) *Store {
+    t.Helper()
+    return inner(t, filepath.Join("testdata", name))
+}
+
+func inner(t *testing.T, path string) *Store {
+    t.Helper()
+    s, err := OpenStore(path)
+    if err != nil {
+        t.Fatalf("open %s: %v", path, err)
+    }
+    return s
+}
+
+func TestQuery(t *testing.T) {
+    s := outer(t, "fixture.db")
+    // ...
+}
+```
+
+## go-testing/fatal-ends-table-loop
+
+**Bad.** `t.Fatalf` on the case's own result inside the loop, with no
+subtest, stops the run at the first failing variant:
+
+```go
+func TestRenderBadge(t *testing.T) {
+    for _, compact := range []bool{true, false} {
+        out, err := RenderBadge("ok", compact)
+        if err != nil {
+            t.Fatalf("RenderBadge(compact=%v): %v", compact, err)
+        }
+        if !strings.Contains(out, "ok") {
+            t.Fatalf("RenderBadge(compact=%v) = %q, want the label", compact, out)
         }
     }
 }
 ```
 
-**Good.** `t.Errorf` records the mismatch and the loop goes on to the rest.
-Running each case in its own `t.Run` is the other acceptable form:
+**Good.** `t.Errorf` and `continue` record the failure and the loop goes on
+to the other variant. Running each case in its own `t.Run` is the other
+acceptable form:
 
 ```go
-func TestRound(t *testing.T) {
-    for _, tc := range []struct{ in, want float64 }{
-        {1.4, 1}, {1.5, 2}, {-1.5, -2},
-    } {
-        if got := Round(tc.in); got != tc.want {
-            t.Errorf("Round(%v) = %v, want %v", tc.in, got, tc.want)
+func TestRenderBadge(t *testing.T) {
+    for _, compact := range []bool{true, false} {
+        out, err := RenderBadge("ok", compact)
+        if err != nil {
+            t.Errorf("RenderBadge(compact=%v): %v", compact, err)
+            continue
+        }
+        if !strings.Contains(out, "ok") {
+            t.Errorf("RenderBadge(compact=%v) = %q, want the label", compact, out)
+        }
+    }
+}
+```
+
+**Bad, shared transaction.** The inserts run inside one transaction begun
+through `pgx` before the loop. A read-back value that differs leaves the
+transaction usable, so `t.Fatalf` on it still hides the later kinds:
+
+```go
+func TestStoreShelfKinds(t *testing.T) {
+    tx := beginShelfTx(t) // pgx.Tx on one connection, rolled back in cleanup
+    for _, kind := range []string{"paper", "board"} {
+        if err := InsertShelf(ctx, tx, kind); err != nil {
+            t.Fatalf("InsertShelf(%q): %v", kind, err)
+        }
+        got, err := ShelfKind(ctx, tx, kind)
+        if err != nil {
+            t.Fatalf("ShelfKind(%q): %v", kind, err)
+        }
+        if got != kind {
+            t.Fatalf("ShelfKind(%q) = %q", kind, got)
+        }
+    }
+}
+```
+
+**Good, shared transaction.** `t.Fatalf` stays on the insert's and the
+read's errors, because after a failed statement PostgreSQL rejects every
+later statement in the transaction, so the remaining kinds cannot run; the
+mismatch takes `t.Errorf`:
+
+```go
+func TestStoreShelfKinds(t *testing.T) {
+    tx := beginShelfTx(t) // pgx.Tx on one connection, rolled back in cleanup
+    for _, kind := range []string{"paper", "board"} {
+        if err := InsertShelf(ctx, tx, kind); err != nil {
+            t.Fatalf("InsertShelf(%q): %v", kind, err)
+        }
+        got, err := ShelfKind(ctx, tx, kind)
+        if err != nil {
+            t.Fatalf("ShelfKind(%q): %v", kind, err)
+        }
+        if got != kind {
+            t.Errorf("ShelfKind(%q) = %q", kind, got)
         }
     }
 }
@@ -330,15 +449,14 @@ func FuzzDecode(f *testing.F) {
 
 ## go-testing/benchmark-result-discarded
 
-**Bad.** `Checksum` has no side effect, and its result is unused, so the
-compiler may inline it and remove the call:
+**Bad.** `Mix` is a one-line arithmetic leaf, so the compiler inlines it,
+and its unused result makes the call dead code the compiler can remove:
 
 ```go
-// in the code under test: func Checksum(p []byte) uint32, no side effects
-func BenchmarkChecksum(b *testing.B) {
-    data := make([]byte, 4096)
+// in the code under test: func Mix(a, b uint32) uint32 { return a*b ^ b }
+func BenchmarkMix(b *testing.B) {
     for i := 0; i < b.N; i++ {
-        Checksum(data)
+        Mix(uint32(i), 0x9e3779b9)
     }
 }
 ```
@@ -349,10 +467,9 @@ On `go 1.24` or later, a `for b.Loop()` loop is the other acceptable form:
 ```go
 var sink uint32
 
-func BenchmarkChecksum(b *testing.B) {
-    data := make([]byte, 4096)
+func BenchmarkMix(b *testing.B) {
     for i := 0; i < b.N; i++ {
-        sink = Checksum(data)
+        sink = Mix(uint32(i), 0x9e3779b9)
     }
 }
 ```

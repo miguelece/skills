@@ -2,7 +2,14 @@
 # module's go.mod, not by running `errcheck` or `go vet`. Each check rests on
 # a finding in research.md beside this file. The checks read files not
 # ending in `_test.go`; tests are the Go testing module's, and errors lost
-# from goroutines are a concurrency module's. What a check reads for a diff
+# from goroutines are a concurrency module's. Test-support code among those
+# files is read and reported, not exempted: a file that imports `testing`,
+# or any file of a nested Go module, one with its own go.mod below the
+# repository's root, when some non-test file of that module imports
+# `testing` and no file outside the module imports the module. A finding
+# there keeps the check's own severity, and its evidence says it is in
+# test-support code and which half of this rule matched, the file's own
+# `testing` import or its nested module's. What a check reads for a diff
 # follows the module contract's `diff` input kind: go.mod, a called
 # function's signature, a sentinel's declaration or a caller that inspects
 # an error is read where it lives, inside or outside the diff.
@@ -35,8 +42,43 @@ checks:
       a file opened by `os.Open` or a decompressing reader, whose failures
       surface as errors from the reads that are checked, while a `Close`
       on anything written to, such as a file from `os.Create`, a
-      `gzip.Writer` or a connection, stays this defect; and a discard
-      carrying a comment that states why the error cannot matter.
+      `gzip.Writer` onto a file, stays this defect; a `Close` or `Release`
+      of a `net.Conn` or `net.Listener`, or of a value whose `Close`,
+      opened and read, only closes one, since a connection's `Close`
+      reports no failure of data a checked `Write` already accepted, while
+      a writer layered over a connection, such as a `gzip.Writer` or a
+      `bufio.Writer`, and a `Close` through an interface whose
+      implementation cannot be read, stay this defect; a
+      `Write`, `Flush` or `Close` whose only destination is the HTTP
+      response a handler is serving: a call on its `http.ResponseWriter` or
+      an `http.ResponseController` for it, or on a compressor or buffer
+      writing only to that response, such as a `gzip.Writer` reset onto it,
+      whose failure means the client has gone and which the handler, its
+      status sent, has no channel to report; a `Sync`, `Write`
+      or `Flush` on an output the same branch has just written an error
+      report to, such as an error log's `Sync` after `fmt.Fprintf` wrote
+      the failure to it, whose own failure has no other channel to be
+      reported on; a discard on a path that returns, logs or passes on
+      another non-nil error, such as a `Cancel`, `Close` or `Release`
+      cleaning up after a failed write or a bounded read of an error
+      response's body, whose own failure cannot change what that path
+      reports, written in that path's own function, while a deferred call
+      also runs on the success path and is judged there, and a discard
+      inside a closure or helper is judged by every path that can call it,
+      not only the error path; a `SetDeadline`, `SetReadDeadline` or
+      `SetWriteDeadline` on a connection shown, where it is made, to be a
+      standard library type, such as a `*net.TCPConn`, a `*tls.Conn` or one
+      from `net.Dial` or a standard listener's `Accept`, followed by a
+      checked `Read`, `Write` or `Flush` on it, since those types fail the
+      call only once the connection is closed, which the I/O then reports,
+      while a connection whose type is not shown, such as an interface a
+      caller supplies, stays this defect; and a discard carrying a comment,
+      on its line or the line before, that gives the reason it is ignored:
+      why the error cannot matter, an issue or decision it cites, or a
+      standard library behaviour it mirrors that is documented to ignore
+      the same error; a comment that only says the error is ignored, such
+      as `// ignore error`, gives no reason and leaves the discard this
+      defect.
     severity: medium
     rationale: >-
       The code carries on as if the call succeeded, so a failed write,
@@ -98,9 +140,12 @@ checks:
       comparison: a `%w` wrap, an `Unwrap` method, `errors.Join`, or a
       callee documented to wrap. An assertion inside an `Is`, `As` or
       `Unwrap` method, or on an error the code constructed itself in the
-      same function, is not this defect. The `go` line of the package's
-      `go.mod` is read: below 1.13 it is not reported, and when it cannot
-      be read the finding says so.
+      same function, is not this defect. An assertion or switch carrying a
+      comment that states why the value itself is tested rather than an
+      error it wraps, such as for an interface whose method formats or
+      encodes that value, is not this defect. The `go` line of the
+      package's `go.mod` is read: below 1.13 it is not reported, and when
+      it cannot be read the finding says so.
     severity: medium
     rationale: >-
       The assertion sees only the outermost error, so a wrapped error of
@@ -180,9 +225,15 @@ checks:
       expression.
     evidence: >-
       The match quoted with its file and line, in a file not ending in
-      `_test.go`, deciding a branch on the text of an error. Matching text
-      from an external process or a protocol that exposes no other signal
-      is not this defect when a comment says so.
+      `_test.go`, deciding a branch on the text of an error. Not this
+      defect: matching an error that a callee, opened and named as read,
+      built with `errors.New` or `fmt.Errorf` from a string it decoded from a
+      network message or read from another process's output, where the
+      message carries no code or type beside that string; or matching text
+      from an external process or a protocol that exposes no other signal,
+      when a comment says so. A text fallback after an `errors.Is` or
+      `errors.As` on the same error, or a match on the text of a Go package's
+      error, stays this defect with or without a comment.
     severity: medium
     rationale: >-
       A reworded message, from a dependency upgrade or a new wrap layer,
@@ -237,7 +288,15 @@ checks:
       Not this defect: a panic reporting misuse of the API, marking
       unreachable code, in an `init` function or a `Must` function, or
       recovered and returned as an error by the package's exported
-      function before it reaches a caller.
+      function before it reaches a caller. Nor is a crash-stop: a `panic`,
+      `log.Fatal` or `os.Exit` reacting to a failure to read or persist
+      state the process itself holds and cannot run without, such as a
+      committed log entry, a persisted term or a state machine left
+      unknown, when either the function has no error result and is not
+      exported, or a comment at the panic states that the process's state
+      is lost, corrupt or unknown. A panic on input from a peer, a request
+      or a caller's argument, a file path included, stays this defect
+      whatever the function's signature or comment says.
     severity: medium
     rationale: >-
       A caller cannot handle the failure, so one bad request or missing
@@ -257,9 +316,24 @@ checks:
       The deferred function quoted with its file and lines, calling
       `recover` and, for any non-nil value, returning, logging or converting
       it to an error without testing the value against the package's own
-      panic type and re-panicking the rest. A recover at the top of a
-      process or request that logs the value with its stack and then ends
-      the process is not this defect.
+      panic type and re-panicking the rest. Three forms are not this
+      defect. First, a recover at the top of a process, or of one request
+      or unit of work, that logs the value with its stack and then ends the
+      process. Second, a recover in an HTTP handler or middleware served by
+      `net/http`, whose server would otherwise recover the same panic per
+      request, that fails only that request, keeps the value with its
+      stack, logged or carried in an error returned to the framework or
+      handed to an error handler, which unwraps to the original value when
+      that value is an error, and re-panics
+      `http.ErrAbortHandler`; a documented option, off by default, that
+      drops the stack does not make it the defect. Third, a recover
+      guarding only a call into a method of a caller-supplied value, such as
+      `Error` or `String`, made to format or encode that value, that reports
+      the panic in the output or the returned error, as `fmt`'s print
+      routines do. Still the defect: such middleware that does not re-panic
+      `http.ErrAbortHandler`, or that drops the stack with no option to keep
+      it; a formatter guard that writes nothing and returns nil; and a
+      worker loop's recover that keeps a process alive outside `net/http`.
     severity: medium
     rationale: >-
       A nil dereference or an index out of range is turned into an error or
@@ -268,7 +342,11 @@ checks:
     references:
       - https://go.dev/doc/effective_go#recover
       - https://google.github.io/styleguide/go/best-practices#checks-and-panics
-    findings: [recover-keeps-panics-inside-and-re-panics]
+      - https://pkg.go.dev/net/http#Handler
+      - https://pkg.go.dev/fmt
+    findings:
+      - recover-keeps-panics-inside-and-re-panics
+      - per-request-and-print-recovery
   - id: go-error-handling/recover-not-called-directly
     statement: >-
       `recover` is called somewhere other than directly in a deferred
@@ -294,8 +372,9 @@ checks:
     evidence: >-
       The log call quoted with its file and line, logging the error or a
       wrap of it, and the `return` of that error or its wrap in the same
-      branch. A log at debug level or one adding context the returned
-      error does not carry is not this defect.
+      branch. A log at debug level is not this defect. A message or fields
+      the log adds are not an exception: they are context the returned
+      error's wrap should carry instead.
     severity: low
     rationale: >-
       One failure appears several times in the logs, each looking like a
@@ -312,12 +391,17 @@ checks:
     evidence: >-
       The function quoted with its file and lines, returning a special
       value on a failure or not-found path and a normal value of the same
-      type otherwise, with no `error` or `bool` result; and its doc comment
-      or a caller showing the value means failure. A nil map, slice or
-      pointer that callers can use as empty is not this defect. A function
-      returning a position in a string, slice or array it searches,
-      documented to return `-1` when nothing is found as the standard
-      library's `Index` functions do, is not this defect either.
+      type otherwise, with no `error` or `bool` result; and a caller, opened
+      and named as read, that uses the special value as real data without
+      testing for it first, such as indexing a slice with it or passing it
+      on, or a doc comment or caller showing the value means failure. A
+      value whose doc comment says what it means, and that every caller in
+      the repository, at least one, tests before using it, is not this
+      defect. A nil map, slice or pointer that callers can use as empty is
+      not this defect. A function returning a position in a string, slice
+      or array it searches, documented to return `-1` when nothing is found
+      as the standard library's `Index` functions do, is not this defect
+      either, unless a caller uses the result unchecked, as above.
     severity: low
     rationale: >-
       Nothing makes the caller check the special value, so a forgotten

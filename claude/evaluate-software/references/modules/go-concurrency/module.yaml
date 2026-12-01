@@ -4,6 +4,13 @@
 # file. The checks read files not ending in `_test.go`; concurrency inside
 # tests is the Go testing module's, and an error discarded inside a
 # goroutine as a statement or to `_` is the Go error handling module's.
+# Test-support code among those files is read and reported, not exempted:
+# a file that imports `testing`, or any file of a nested Go module, one with
+# its own go.mod below the repository's root, when some non-test file of
+# that module imports `testing` and no file outside the module imports the
+# module. A finding there keeps the check's own severity, and its evidence
+# says it is in test-support code and which half of this rule matched, the
+# file's own `testing` import or its nested module's.
 # What a check reads for a diff follows the module contract's `diff` input
 # kind: go.mod, the other side of a race, a callee that locks or the
 # goroutine that closes a channel is read where it lives, inside or outside
@@ -260,10 +267,18 @@ checks:
       forever.
     evidence: >-
       The send quoted with its file and line, on a channel with no buffer
-      or a buffer smaller than the sends that can remain, and the receiver,
-      quoted, with a path that returns, or leaves its loop, before receiving
-      every value, while the sender has no `select` on a done channel or
-      `ctx.Done()` to give up.
+      or a buffer smaller than the most values that can be sent to it and
+      not yet received at once, counted over every sender on the channel,
+      including each running instance of the same function: a send the
+      sender reaches only after a reply the receiver gives once it has
+      received the previous value adds nothing to that count, so a single
+      sender that waits for each reply, or leaves, before sending again
+      keeps at most one value outstanding. Then the receiver, quoted, with
+      a path that returns, or leaves its loop, before receiving every
+      value, while the sender has no `select` on a done channel or
+      `ctx.Done()` to give up the send. A sender left waiting for a reply
+      that never comes blocks on the receive, not the send, and is the
+      goroutine exit check's.
     severity: medium
     rationale: >-
       The blocked sender never exits and is never collected, so each call
@@ -282,10 +297,20 @@ checks:
       read, returns an `error`, or a body that only logs the error or
       stores it where nothing reads it after the goroutine ends; and the
       starting function, quoted, returning or continuing with no channel,
-      `errgroup.Group` or synchronized variable carrying the error back. A
-      call inside the goroutine whose error is discarded as a statement or
-      assigned to `_` is the Go error handling module's discard check, not
-      this one.
+      `errgroup.Group` or synchronized variable carrying the error back. Not
+      this defect: work the starting function does not report as done,
+      where the started function logs each error or sends it to an
+      error-reporting sink, and a comment at the `go` statement or at the
+      started function's declaration says the work is best-effort or runs
+      detached, after the caller returns; quote the comment, the logging
+      call and the starting function's result. A started function whose
+      returned `error` nothing receives reaches no sink and stays this
+      defect, as does work the result reports as done, such as a handler
+      answering that a write succeeded which an unwaited goroutine
+      performs. Whether a detached goroutine is stopped or waited for is
+      not this check's question. A call inside the goroutine whose error is
+      discarded as a statement or assigned to `_` is the Go error handling
+      module's discard check, not this one.
     severity: medium
     rationale: >-
       The caller has no way to learn of the failure, so it reports success
@@ -293,6 +318,7 @@ checks:
       through `Wait`.
     references:
       - https://pkg.go.dev/golang.org/x/sync/errgroup#Group.Wait
+      - https://github.com/uber-go/guide/blob/master/style.md#handle-errors-once
     findings: [errgroup-propagates-first-error]
   - id: go-concurrency/errgroup-context-not-passed
     statement: >-
@@ -431,11 +457,24 @@ checks:
     evidence: >-
       The method quoted with its file and lines, taking the type's lock and
       returning a map or slice field, or a slice of it, that other methods
-      read or write under the same lock, quoted.
+      read or write under the same lock, quoted. For a slice, also quote a
+      write that can reach an element the caller holds: a method of the
+      type writing an element in place, by index assignment, a sort, `copy`
+      into it or a `slices` function that moves elements, or shortening it
+      by re-slicing and then appending; a write through an element the
+      caller can reach; or a caller writing to or appending to the slice it
+      was returned. A slice the type only appends to or replaces with a new
+      one, which its callers only read, is not this defect: an append
+      writes past the length the caller holds or into a new array. A method
+      that sets the field to `nil` or a new value in the critical section
+      that returns it hands the old one over and is not this defect, for a
+      map or a slice.
     severity: medium
     rationale: >-
-      The returned reference is no longer protected by the mutex, so any
-      access to it is subject to data races with the type's own methods.
+      The returned reference is no longer protected by the mutex, so a
+      write to a slice element, by the type's methods or the caller, races
+      with any other access to that element, and any write to a map races
+      with every access to it.
     references:
       - https://github.com/uber-go/guide/blob/master/style.md#copy-slices-and-maps-at-boundaries
     findings: [guarded-state-copied-at-boundary]

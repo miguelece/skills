@@ -721,8 +721,9 @@ func drain(jobs <-chan Job, quit <-chan struct{}) {
 
 ## go-concurrency/guarded-state-escapes-lock
 
-**Bad.** `Members` returns the guarded slice itself, which callers then read
-while `Add` appends under the lock:
+**Bad.** `Members` returns the guarded slice itself, and `Sort` sorts it in
+place under the lock, rewriting the elements a caller of `Members` is reading
+outside it:
 
 ```go
 type Roster struct {
@@ -734,6 +735,12 @@ func (r *Roster) Add(name string) {
     r.mu.Lock()
     defer r.mu.Unlock()
     r.members = append(r.members, name)
+}
+
+func (r *Roster) Sort() {
+    r.mu.Lock()
+    defer r.mu.Unlock()
+    slices.Sort(r.members) // writes the elements the caller holds
 }
 
 func (r *Roster) Members() []string {

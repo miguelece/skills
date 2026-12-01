@@ -16,6 +16,50 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-01 — software-evaluation (Go module exemptions, report schema 4)
+
+- **Behaviour change.** The report moves to schema version 4: every
+  `dynamic.started` item records the launch's directory and shell. Versions
+  2 and 3 are still read, and the version 3 rules hold from version 3 on.
+- **Behaviour change.** `go-error-handling/error-discarded` no longer
+  reports a write, flush or close onto the error output just reported to or
+  onto the HTTP response being served, a discard whose comment gives a
+  reason, a cleanup on an error path, a connection's close, or a standard
+  library connection's deadline set before checked I/O.
+- **Behaviour change.** `go-error-handling`: `panic-for-expected-failure`
+  passes a crash-stop on state the process cannot run without, in an
+  unexported function with no error result or under a comment saying the
+  state is lost; `recover-swallows-every-panic` passes a `net/http` handler
+  or middleware that fails only the request, keeps the stack and re-panics
+  `http.ErrAbortHandler`, and a formatter guard that reports the panic as
+  `fmt` does; `error-matched-by-text` passes an error rebuilt from a string
+  decoded off the wire, a text fallback after `errors.Is` or `errors.As`
+  staying reported; `error-type-asserted` passes an assertion or switch
+  whose comment says why the value itself is tested; the log-and-return
+  check no longer exempts a log that adds context; `in-band-error-value`
+  reports a special value a caller uses unchecked, documented or not, and
+  passes a documented one every caller tests.
+- **Behaviour change.** `go-concurrency`: the blocked-send check counts only
+  the values that can be outstanding at once, so a request-reply handshake
+  on a buffered channel passes; the lost goroutine error check passes
+  documented best-effort detached work that logs or reports each error; the
+  guarded-state escape check reports a returned slice only with a quoted
+  write that reaches the caller's elements.
+- **Behaviour change.** `go-testing`: the discarded benchmark result check
+  requires a callee the compiler can inline and drop; the example output
+  check passes output carrying the clock, an unseeded random source or the
+  network; the table-loop Fatal check passes a call through a value that
+  rejects every later call; the leaked test state check passes a write that
+  leaves the initial value or an idempotent write every reader makes first;
+  the fatal-from-goroutine check names goroutine entries with no `go`
+  statement; the helper check names a helper failing only through an
+  assertion library, and every unmarked helper on the path to the failing
+  call.
+- **Behaviour change.** The Go error handling and concurrency modules mark a
+  finding in test-support code (a non-test file importing `testing`, or a
+  file of a nested module only tests use) in its evidence, at unchanged
+  severity.
+
 ### 2026-11-30 — software-evaluation (README-declared start)
 
 - **Behaviour change.** `evaluate-software` gains a fifth trigger kind,
