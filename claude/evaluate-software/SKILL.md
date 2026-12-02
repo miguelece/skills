@@ -104,9 +104,12 @@ what repeated runs find. When the user gives a prior report for the same
 target, or names where earlier runs wrote theirs, read its `input.scope` and
 its `coverage`. Run every loaded check as below, and aim first at the check
 and path pairs that report left unexamined: a check it did not run, or a
-path of this scope that its `coverage` entry for the check does not name. A
-report without `coverage` left every pair unexamined. A report whose
-`input.scope` names another target is not a prior report, and is not read.
+path of this scope that the `examined` list of its `coverage` entry for the
+check does not name. Read only `examined`: a glob is a search, not a path
+opened, so `searched` names no path, and neither does a glob in the
+`examined` of a report before `schema-version` 5. A report without
+`coverage` left every pair unexamined. A report whose `input.scope` names
+another target is not a prior report, and is not read.
 
 1. Look for each check's defect within the scope, by reading. Run nothing.
    For a `diff`, a finding sits in the changed lines, and what it rests on
@@ -119,13 +122,14 @@ report without `coverage` left every pair unexamined. A report whose
    id and `evidence` rule, but not why it looked like a defect. The subagent
    reopens the code at each location, or the design document at each
    section, and tries to disprove each candidate separately against its
-   check's `evidence` rule. A candidate it disproves is dropped, not recorded
-   at a lower confidence; one it can neither confirm nor disprove goes to
-   item 4. The agent that found the candidates never confirms its own
-   candidates. A run with no candidates starts no subagent. Where no
-   subagent can be started, the run starts none and verifies nothing: the
-   agent that found the candidates does not verify them in the subagent's
-   place, and every candidate goes to item 4.
+   check's `evidence` rule. For each candidate it confirms, it returns what
+   it read for each element that rule asks for. A candidate it disproves is
+   dropped, not recorded at a lower confidence; one it can neither confirm
+   nor disprove goes to item 4. The agent that found the candidates never
+   confirms its own candidates. A run with no candidates starts no
+   subagent. Where no subagent can be started, the run starts none and
+   verifies nothing: the agent that found the candidates does not verify
+   them in the subagent's place, and every candidate goes to item 4.
 3. Record each verified finding in `findings`:
    - `findings.module` and `findings.check`, the check id as the module
      declares it;
@@ -150,8 +154,12 @@ report without `coverage` left every pair unexamined. A report whose
      Nagappan and Ball (ICSE 2005), churned lines over total lines, which
      counted added and changed lines over non-comment lines between two
      releases; git counts a changed line as one added and one deleted;
-   - `findings.evidence`: what the check's `evidence` asks for, quoted or
-     described from the source;
+   - `findings.evidence`: each element the check's `evidence` asks for,
+     quoted or described from the source and stated as verified, taking
+     from the subagent's verdict any element the candidate left open. It
+     never records a pending marker, such as an element still to be
+     confirmed; a candidate with an element that neither the candidate nor
+     the verdict established goes to item 4;
    - `findings.severity`: the check's own severity;
    - `findings.confidence`: how sure this run is of this one detection,
      after verifying it, as `high`, `medium` or `low`;
@@ -161,16 +169,21 @@ report without `coverage` left every pair unexamined. A report whose
    such as one whose verdict rests on a version that cannot be read, goes in
    `unresolved` with its `module`, its `check`, its `location`, `phase`
    `static`, and in `reason` what could not be read to decide it. So does a
-   candidate the subagent of item 2 could neither confirm nor disprove, and
+   candidate the subagent of item 2 could neither confirm nor disprove, one
+   with an element of its check's `evidence` that neither it nor the
+   verdict established, and
    each candidate of a run that could start no subagent, with its `module`,
    its `check`, its `location`, `phase` `static`, and in `reason` that no
    subagent could be started to verify it.
 5. **Record what each check examined in `coverage`**, one entry per check
-   run: its `module`, its `check`, `phase` `static`, and in `examined` the
-   paths or globs its evidence was read against, or the design document's
-   sections. A check that examined nothing is an `unresolved` entry without
-   a `location` instead. The next run on this target starts from this
-   record.
+   run: its `module`, its `check`, `phase` `static`, in `examined` the
+   paths it opened and read its evidence against, or the design document's
+   sections, never a glob, and in `searched` each glob it searched with
+   what it looked for there. A search that hit nothing worth opening is
+   recorded in `searched` alone, with `examined` empty. A check that neither
+   opened a path nor searched is an `unresolved` entry without a `location`
+   instead. The next run on this target starts from `examined`, which names
+   only what was read.
 
 ### 4. Run the dynamic phase
 
@@ -305,7 +318,7 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
 
 ### 5. Report
 
-Write one report by `references/report.schema.yaml`, at `schema-version` 4:
+Write one report by `references/report.schema.yaml`, at `schema-version` 5:
 every required field present, no field it does not define, and every rule
 under its `rules:` held. The reserved dynamic fields are empty in a run
 without the dynamic phase.

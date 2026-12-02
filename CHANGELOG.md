@@ -16,6 +16,61 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-02 — software-evaluation (Go and Python check changes, report schema 5)
+
+- **Behaviour change.** evaluate-software writes report `schema-version`
+  5. A `coverage` entry's `examined` names only paths opened (a wildcard is
+  refused) and a new `searched` list records each glob and what it looked
+  for. Prior-report steering reads only `examined`, so a glob, including
+  one in an older report, no longer counts as examined. A finding's
+  `evidence` now states every element its check asks for as verified, with
+  no pending marker.
+- **Behaviour change.** `go-concurrency`: new check
+  `handler-goroutine-cut-at-shutdown` (medium) reports a goroutine started
+  on a request path that a graceful `net/http` shutdown does not wait for,
+  including a shutdown run by a framework such as echo's `Start`; the
+  module adds the `net-http` source and the `main-return-cuts-goroutines`
+  finding.
+- **Behaviour change.** `go-error-handling/sentinel-compared-with-equality`
+  now counts a sentinel returned through an exported, caller-implemented
+  interface as a path by which it can arrive wrapped, where the contract,
+  the sentinel's doc or the package's own implementation expects
+  implementations to return it and nothing says it comes back unwrapped;
+  such `==` or `!=` comparisons are reported.
+- **Behaviour change.** The `python-testing` leaked test state check no
+  longer reports a write that leaves the state at its initial value, or an
+  idempotent write (such as `os.environ.setdefault` or a guarded `sys.path`
+  insert) made first by every test, fixture or helper that reads it,
+  matching the Go check of the same name; a value differing from the
+  initial one is still reported.
+- The Go discarded-error check's evidence now says that an error assigned
+  to `_` with no comment giving the reason is reported as an unassigned
+  call is, which errcheck does only with `-blank`, not by default; what the
+  check reports is unchanged.
+- The Go concurrency and Go error handling research notes date each source
+  by the latest reading a claim was drawn from, eight source dates moving
+  to 2026-11-30, and their opening paragraphs point at those dates instead
+  of listing each later reading; no check, claim or verdict changes.
+- `go-security-defaults` has now been read against real Go code, in three
+  static runs on 2026-12-02: a private application, casdoor and
+  pocketbase. 14 of 18 findings were true defects, all of them secrets
+  compared by plain equality. The four false positives, two of them on
+  `jwt-signature-not-verified` for an ID token read from the server's own
+  token exchange, are filed as changes to the checks, with two more for
+  libraries the JWT and random-secret checks do not yet name; no check's
+  text changes with this reading. Six checks found no firing site in any
+  run, `bcrypt-input-past-72-bytes` among them. This notice was due with
+  the 2026-12-01 publish and is carried here.
+- `python-security-defaults` and `typescript-security-defaults` have now
+  been read against real code, in five static runs on 2026-12-02: the
+  TypeScript module on a private application, documenso and
+  brokencrystals, the Python module on authentik and pygoat. All 14
+  TypeScript findings were true defects, and 20 of 24 Python ones. The four
+  Python false positives, five real TypeScript defects the JWT and equality
+  checks' wording excludes, and two gaps in wording both modules share are
+  filed as changes to the checks; no check's text changes with this
+  reading. `xml-size-limits-disabled` found no site in any run.
+
 ### 2026-12-01 — software-evaluation (Go module exemptions, report schema 4)
 
 - **Behaviour change.** The report moves to schema version 4: every

@@ -68,7 +68,7 @@ _LOCATION_FIELDS = {
 REPORT: dict = {
     "type": "mapping",
     "fields": {
-        "schema-version": {"type": "integer", "required": True, "values": [2, 3, 4]},
+        "schema-version": {"type": "integer", "required": True, "values": [2, 3, 4, 5]},
         "input": {
             "type": "mapping",
             "required": True,
@@ -202,6 +202,17 @@ REPORT: dict = {
                         "type": "list",
                         "required": True,
                         "items": {"type": "string"},
+                    },
+                    "searched": {
+                        "type": "list",
+                        "required": False,
+                        "items": {
+                            "type": "mapping",
+                            "fields": {
+                                "glob": _string(True),
+                                "looked-for": _string(True),
+                            },
+                        },
                     },
                 },
             },
@@ -516,11 +527,31 @@ def coverage_required_at_version_3(report: dict) -> list[str]:
 def coverage_examined_not_empty_at_version_3(report: dict) -> list[str]:
     if not _from_version(report, 3):
         return []
+    if not _from_version(report, 5):
+        return [
+            f"report.coverage[{number}].examined: empty at schema-version 3; a "
+            "check that examined nothing is an unresolved entry"
+            for number, entry in _entries(report, "coverage")
+            if entry.get("examined") == []
+        ]
     return [
-        f"report.coverage[{number}].examined: empty at schema-version 3; a check "
-        "that examined nothing is an unresolved entry"
+        f"report.coverage[{number}]: examined and searched both empty at "
+        "schema-version 5; a check that examined nothing is an unresolved entry"
         for number, entry in _entries(report, "coverage")
-        if entry.get("examined") == []
+        if entry.get("examined") == [] and entry.get("searched") in (None, [])
+    ]
+
+
+def coverage_examined_names_no_wildcard_at_version_5(report: dict) -> list[str]:
+    kind = _mapping(report.get("input")).get("kind")
+    if not _from_version(report, 5) or kind == "design-document":
+        return []
+    return [
+        f"report.coverage[{number}].examined[{index}]: {path!r} holds a wildcard "
+        "at schema-version 5; a glob searched goes in searched"
+        for number, entry in _entries(report, "coverage")
+        for index, path in enumerate(_list(entry.get("examined")))
+        if isinstance(path, str) and ("*" in path or "?" in path)
     ]
 
 
@@ -592,6 +623,9 @@ CROSS_FIELD_RULES: dict[str, Callable[[dict], list[str]]] = {
     "coverage-phase-was-run": coverage_phase_was_run,
     "coverage-required-at-version-3": coverage_required_at_version_3,
     "coverage-examined-not-empty-at-version-3": coverage_examined_not_empty_at_version_3,
+    "coverage-examined-names-no-wildcard-at-version-5": (
+        coverage_examined_names_no_wildcard_at_version_5
+    ),
     "churn-on-a-code-file": churn_on_a_code_file,
     "churn-counts-a-file-that-has-lines": churn_counts_a_file_that_has_lines,
     "churn-window-is-one-per-run": churn_window_is_one_per_run,

@@ -320,6 +320,40 @@ checks:
       - https://pkg.go.dev/golang.org/x/sync/errgroup#Group.Wait
       - https://github.com/uber-go/guide/blob/master/style.md#handle-errors-once
     findings: [errgroup-propagates-first-error]
+  - id: go-concurrency/handler-goroutine-cut-at-shutdown
+    statement: >-
+      A goroutine started on a request path is not waited for by the
+      server's graceful shutdown, so `main` returns after `Shutdown` and the
+      program exits with the work cut wherever it is.
+    evidence: >-
+      The `go` statement quoted with its file and line, in a function a
+      registered handler reaches, and the context it is passed, quoted:
+      `context.WithoutCancel` of the request context, `context.Background()`,
+      or none. The function that calls `Server.Shutdown`, quoted, returning
+      or letting `main` return after it with no `sync.WaitGroup` `Wait`,
+      `errgroup.Group` `Wait` or done-channel receive, bounded by a timeout
+      or not, covering that goroutine, and no `Add` or `Go` on such a group
+      at the `go` statement. Where the program calls a framework method that
+      runs the shutdown, such as echo's `StartConfig.Start`, that call is
+      quoted, and so is the framework's own call to `Server.Shutdown`, where
+      it lives; a shutdown the reading cannot trace to `Server.Shutdown` is
+      not shown to be graceful and is not reported. A function registered
+      with `RegisterOnShutdown` is not a wait, and a comment accepting that
+      the work is lost at shutdown does not exempt it. Not this defect: a
+      program with no graceful shutdown, whose in-flight requests are cut
+      too; a goroutine that never exits, which is `goroutine-has-no-exit`;
+      and whether the goroutine's error reaches its starter, which is
+      `goroutine-error-lost`.
+    severity: medium
+    rationale: >-
+      The program does not wait for other goroutines when `main` returns,
+      and `Shutdown` waits only for connections, so work a handler started
+      is lost at every graceful restart that catches it in flight.
+    references:
+      - https://go.dev/ref/spec#Program_execution
+      - https://pkg.go.dev/net/http#Server.Shutdown
+      - https://github.com/uber-go/guide/blob/master/style.md#wait-for-goroutines-to-exit
+    findings: [goroutines-must-exit, main-return-cuts-goroutines]
   - id: go-concurrency/errgroup-context-not-passed
     statement: >-
       Goroutines of an `errgroup.Group` made with `WithContext` use the

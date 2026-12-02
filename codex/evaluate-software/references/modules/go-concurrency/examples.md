@@ -455,6 +455,79 @@ func SyncAll(stores []Store) error {
 }
 ```
 
+## go-concurrency/handler-goroutine-cut-at-shutdown
+
+**Bad.** The handler starts the receipt detached from its request, and
+`main` returns once `Shutdown` has drained the connections, cutting any
+receipt still being sent. The best-effort comment answers the lost-error
+check, not this one:
+
+```go
+type server struct {
+    store Store
+}
+
+func (s *server) handleOrder(w http.ResponseWriter, r *http.Request) {
+    order, err := s.store.RecordOrder(r.Context(), r)
+    if err != nil {
+        http.Error(w, "order not recorded", http.StatusInternalServerError)
+        return
+    }
+    // Best-effort and detached: sendReceipt logs and reports its own errors.
+    go s.sendReceipt(context.WithoutCancel(r.Context()), order)
+    w.WriteHeader(http.StatusAccepted)
+}
+
+func main() {
+    s := newServer()
+    srv := &http.Server{Addr: ":8080", Handler: s.routes()}
+    // ... srv served in a goroutine, ctx cancelled on SIGTERM ...
+    <-ctx.Done()
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+    defer cancel()
+    if err := srv.Shutdown(shutdownCtx); err != nil {
+        log.Printf("shutdown: %v", err)
+    }
+}
+```
+
+**Good.** A `sync.WaitGroup` the server owns starts the receipt, and `main`
+waits for it after `Shutdown`; a done channel closed after `Wait` and
+received beside a timeout would count as well:
+
+```go
+type server struct {
+    store      Store
+    background sync.WaitGroup
+}
+
+func (s *server) handleOrder(w http.ResponseWriter, r *http.Request) {
+    order, err := s.store.RecordOrder(r.Context(), r)
+    if err != nil {
+        http.Error(w, "order not recorded", http.StatusInternalServerError)
+        return
+    }
+    ctx := context.WithoutCancel(r.Context())
+    s.background.Go(func() {
+        s.sendReceipt(ctx, order)
+    })
+    w.WriteHeader(http.StatusAccepted)
+}
+
+func main() {
+    s := newServer()
+    srv := &http.Server{Addr: ":8080", Handler: s.routes()}
+    // ... srv served in a goroutine, ctx cancelled on SIGTERM ...
+    <-ctx.Done()
+    shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+    defer cancel()
+    if err := srv.Shutdown(shutdownCtx); err != nil {
+        log.Printf("shutdown: %v", err)
+    }
+    s.background.Wait() // receipts in flight finish before main returns
+}
+```
+
 ## go-concurrency/errgroup-context-not-passed
 
 **Bad.** The derived context is discarded, so one failed fetch cancels none

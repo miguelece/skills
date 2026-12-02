@@ -78,7 +78,9 @@ checks:
       standard library behaviour it mirrors that is documented to ignore
       the same error; a comment that only says the error is ignored, such
       as `// ignore error`, gives no reason and leaves the discard this
-      defect.
+      defect. An assignment of the error to `_` with no such comment is
+      this defect as an unassigned call is, the reading errcheck gives with
+      `-blank`, not by default.
     severity: medium
     rationale: >-
       The code carries on as if the call succeeded, so a failed write,
@@ -114,7 +116,13 @@ checks:
       declaration; and a path by which the compared error can be wrapped:
       a `%w` wrap, an `Unwrap` method or `errors.Join` between the
       sentinel's return and the comparison, or a callee documented to
-      return an error wrapping it. A sentinel a function documents it
+      return an error wrapping it. A sentinel returned through an exported
+      interface that callers implement is such a path where the
+      interface's contract or the sentinel's doc expects implementations
+      to return it, or the package's own implementation of the interface
+      returns it, and neither the contract nor the doc says it comes back
+      unwrapped, since the comparison is then only as safe as every
+      implementation. A sentinel a function documents it
       returns unwrapped, such as `io.EOF` from a `Read`, is not this
       defect, nor is a comparison with `nil`. The `go` line of the
       package's `go.mod` is read: below 1.13 it is not reported, and when

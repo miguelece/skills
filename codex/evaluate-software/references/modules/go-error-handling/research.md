@@ -15,7 +15,7 @@ sources:
   - id: go-effective-go
     title: "Effective Go: Errors, Panic and Recover"
     url: https://go.dev/doc/effective_go
-    date: 2026-11-23
+    date: 2026-11-30
   - id: go-spec-panics
     title: "The Go Programming Language Specification: Handling panics"
     url: https://go.dev/ref/spec#Handling_panics
@@ -27,11 +27,11 @@ sources:
   - id: go-wiki-code-review
     title: "Go Wiki: Go Code Review Comments"
     url: https://go.dev/wiki/CodeReviewComments
-    date: 2026-11-23
+    date: 2026-11-30
   - id: google-go-best-practices
     title: "Google Go Style Guide: Best Practices, Error handling"
     url: https://google.github.io/styleguide/go/best-practices#error-handling
-    date: 2026-11-23
+    date: 2026-11-30
   - id: google-go-decisions
     title: "Google Go Style Guide: Style Decisions, Handle errors and In-band errors"
     url: https://google.github.io/styleguide/go/decisions#handle-errors
@@ -83,7 +83,7 @@ sources:
   - id: golangci-lint-exclusion-presets
     title: "golangci-lint: False Positives, exclusion presets"
     url: https://golangci-lint.run/docs/linters/false-positives/
-    date: 2026-11-24
+    date: 2026-11-30
   - id: go-vet
     title: "Go command documentation: cmd/vet, go1.27.4"
     url: https://pkg.go.dev/cmd/vet
@@ -307,12 +307,14 @@ The findings above were read from the Go project's own documentation, the
 errors and fmt packages, the specification, the FAQ, Effective Go, the Go
 1.13 errors post and the Code Review Comments wiki, from the Google Go style
 guide's error handling section, from the `errcheck` README and from four
-`go vet` analyzers at golang.org/x/tools v0.53.0, read on 2026-11-23 against
-Go 1.27.4. Every source added since was read on the date its entry under
-`sources` records, at the version or commit its title names where it names
-one. A finding is `strong` where the language's documentation and an
-independent source agree, or a specification states it, and `evidenced` where
-one source states it directly.
+`go vet` analyzers at golang.org/x/tools v0.53.0, first read on 2026-11-23
+against Go 1.27.4. Each entry under `sources` is dated by the latest reading
+a claim was drawn from, at the version or commit its title names where it
+names one: a source added since by the reading that added it, and a source
+read again for a later finding by that reading. A finding is `strong`
+where the language's documentation and an independent source agree, or a
+specification states it, and `evidenced` where one source states it
+directly.
 
 ## Reading, not running
 

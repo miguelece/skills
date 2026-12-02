@@ -3,7 +3,7 @@ sources:
   - id: go-memory-model
     title: "The Go Memory Model, version of June 6, 2022"
     url: https://go.dev/ref/mem
-    date: 2026-11-23
+    date: 2026-11-30
   - id: go-race-detector
     title: "Go documentation: Data Race Detector"
     url: https://go.dev/doc/articles/race_detector
@@ -11,7 +11,7 @@ sources:
   - id: go-spec
     title: "The Go Programming Language Specification, language version go1.27"
     url: https://go.dev/ref/spec
-    date: 2026-11-23
+    date: 2026-11-30
   - id: go-sync
     title: "Go standard library: package sync, go1.27.4"
     url: https://pkg.go.dev/sync
@@ -19,11 +19,15 @@ sources:
   - id: go-context
     title: "Go standard library: package context, go1.27.4"
     url: https://pkg.go.dev/context
-    date: 2026-11-23
+    date: 2026-11-30
   - id: go-os-signal
     title: "Go standard library: package os/signal, func Notify, go1.27.4"
     url: https://pkg.go.dev/os/signal#Notify
     date: 2026-11-23
+  - id: net-http
+    title: "Go standard library: package net/http, go1.27.4"
+    url: https://pkg.go.dev/net/http
+    date: 2026-11-30
   - id: go-vet
     title: "Go command documentation: cmd/vet, go1.27.4"
     url: https://pkg.go.dev/cmd/vet
@@ -63,7 +67,7 @@ sources:
   - id: uber-go-guide
     title: "Uber Go Style Guide (uber-go/guide, style.md)"
     url: https://github.com/uber-go/guide/blob/master/style.md
-    date: 2026-11-23
+    date: 2026-11-30
   - id: go-blog-pipelines
     title: "The Go Blog: Go Concurrency Patterns: Pipelines and cancellation (Sameer Ajmani, 2014-03-13)"
     url: https://go.dev/blog/pipelines
@@ -197,6 +201,17 @@ findings:
       background one exposes an object whose `Close` or `Stop` ends it.
     confidence: strong
     sources: [go-wiki-code-review, google-go-decisions, uber-go-guide, go-blog-pipelines]
+  - id: main-return-cuts-goroutines
+    claim: >-
+      When `main` returns the program exits without waiting for other
+      goroutines, and `net/http`'s `Server.Shutdown` waits only for
+      connections to return to idle and tells its caller to keep the
+      program from exiting until it returns, so a goroutine a handler
+      started survives a graceful shutdown only if something waits for it;
+      `context.WithoutCancel` detaches such work from cancellation but not
+      from exit.
+    confidence: strong
+    sources: [go-spec, net-http, go-context, uber-go-guide]
   - id: tickers-recovered-from-go-1-23
     claim: >-
       Before Go 1.23 an unstopped `Ticker` was never garbage collected and
@@ -317,20 +332,17 @@ memory model, the race detector article, the specification, the `sync`,
 analyzers at golang.org/x/tools v0.53.0 and the `cmd/vet` analyzer list,
 from Staticcheck's check list, from the Code Review Comments wiki, the
 Google Go style guide's decisions, the Uber Go style guide and the `errgroup`
-package at golang.org/x/sync v0.25.0. Every page was read on 2026-11-23
-against Go 1.27.4, except the Go 1.23 and Go 1.27 release notes, the
-GODEBUG page, the `time` package and the Go 1.23 `time` and `runtime`
-sources, read on 2026-11-24 for the ticker finding, and the specification's
-*Channel types* and *Send statements* sections, read again on 2026-11-30
-for the blocked-sender finding, and the Uber guide's *Handle Errors Once*
-and the `context` package's `WithoutCancel`, read on 2026-11-30 for the
-lost goroutine error's exemption of best-effort detached work, and the
-specification's *Variables* and *Appending to and copying slices*, the
-memory model and the Uber guide's *Copy Slices and Maps at Boundaries*,
-read again on 2026-11-30 for the guarded-state finding's slice rule. A finding
-is `strong` where the language's documentation and an independent source
-agree, or a specification states it, and `evidenced` where one source
-states it directly.
+package at golang.org/x/sync v0.25.0, first read on 2026-11-23 against
+Go 1.27.4. On 2026-11-30 the `net/http` package's `Server.Shutdown` was
+read, and the specification's *Program execution*, the `context` package's
+`WithoutCancel` and the Uber guide's two goroutine sections read again, for
+the finding on goroutines cut when `main` returns. Each entry under
+`sources` is dated by the latest reading a claim was drawn from, at the
+version or commit its title names where it names one: a source added since
+by the reading that added it, and a source read again for a later finding by
+that reading. A finding is `strong` where the language's documentation and
+an independent source agree, or a specification states it, and `evidenced`
+where one source states it directly.
 
 ## Reading, not running
 
@@ -430,3 +442,7 @@ Each of these was considered and left out, for the reason given.
 - **Unbuffered channels against buffered ones in general, and preferring
   channels to locks.** Design guidance; neither choice is a defect alone.
 - **Concurrency inside tests.** The Go testing module reads it.
+- **Graceful stops other than `net/http`'s.** The shutdown check reads
+  `Server.Shutdown`, called by the program or inside a framework method the
+  program calls; no source on another server's stop, such as gRPC's
+  `GracefulStop`, was read.

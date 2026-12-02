@@ -236,10 +236,16 @@ checks:
       write to a fixed path outside `tmp_path` or `tmpdir`, such as the
       working directory or the home directory; and the test or fixture
       body, showing no `monkeypatch`, no `patch` context or decorator, and
-      no teardown or `finally` that restores it. An idempotent `sys.path`
-      insert of the repository's own source directory, made by every test
-      or helper that imports from it, is not this defect: no test's outcome
-      then depends on another having run.
+      no teardown or `finally` that restores it. A write that leaves the
+      state equal to its initial value is not this defect, such as a module
+      attribute set again to the value its import assigns; nor is an
+      idempotent write, such as an `os.environ.setdefault`, an environment
+      key set to the same value every time, or a guarded `sys.path` insert
+      of the repository's own source directory, made first by every test,
+      fixture or helper in the run that reads that state or imports through
+      it. In both, no test's outcome depends on another having run. A value
+      that differs from the initial one stays this defect whether or not a
+      reader is found.
     severity: medium
     rationale: >-
       State one test leaves behind makes others pass or fail by the order
