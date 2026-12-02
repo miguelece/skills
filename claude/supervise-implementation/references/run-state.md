@@ -118,6 +118,8 @@ stays absent, with no estimate.>
 E<n>` or `released`. The execution log stays last, as in every task.
 `Date` is the time to the minute with its UTC offset, such as
 `2026-11-27 08:19 +01:00`, so a gap can be read from the rows that bound it.
+The time is read from the clock when the row is written, never estimated or
+carried from an earlier row.
 
 The `Running time:` line is the wall time from the opening to the last
 integration, less three kinds of stretch, each cited so the gate can re-read

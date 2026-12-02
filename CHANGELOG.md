@@ -16,6 +16,12 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-02 — task-board-management (allocation-log times)
+
+- supervise-implementation: an allocation-log row's Date is now read from
+  the clock when the row is written, never estimated or carried from an
+  earlier row (`references/run-state.md`).
+
 ### 2026-12-02 — software-evaluation (Go and Python check changes, report schema 5)
 
 - **Behaviour change.** evaluate-software writes report `schema-version`
