@@ -227,6 +227,21 @@ findings:
       entire JWT rejected if any of them fails to validate.
     confidence: strong
     sources: [rfc-8725]
+  - id: received-jwt-claims-may-choose-the-key
+    claim: >-
+      RFC 8725 treats values received in a JWT as inputs to choosing its
+      key: section 3.10 says the `kid` header is used to look the key up and
+      asks that it be validated or sanitized against injection, and that a
+      `jku` or `x5u` URL not be followed blindly; section 3.8, where the JWT
+      holds an `iss` claim, requires the keys that verify it to belong to
+      that issuer, and the JWT rejected if they do not, by a means of
+      binding keys to issuers it leaves to the application. Neither section
+      limits key selection to `kid` or `iss`, so a key chosen by another
+      claim, such as a per-user or per-application key, is the same use,
+      provided the token is rejected unless the decode with that key
+      succeeds.
+    confidence: strong
+    sources: [rfc-8725]
   - id: pyjwt-unverified-decode-skips-every-check
     claim: >-
       PyJWT's `decode` with `verify_signature` set false also defaults the
@@ -387,7 +402,9 @@ was drafted: plain equality on a secret, a JWT decoded unverified, a JWT's
 claims left unvalidated, lxml's size limits lifted, and Authlib added to
 the algorithm check. The one-time code check was later widened to stored
 backup and recovery codes, also approved before it was drafted, and the
-plain-equality check to membership tests, approved the same way. How each was
+plain-equality check to membership tests, approved the same way. The one-time
+code check was then corrected, also on its own approval, so that a check
+against a record no longer passes a path that never writes it. How each was
 narrowed is below.
 
 ## How each check was decided
@@ -420,18 +437,29 @@ narrowed is below.
   a mixed list is still exploitable from 1.3.1 no source read states, so
   that case is not reported. `joserfc`, which replaces `authlib.jose`,
   allows only its recommended algorithms by default, and is not read.
-- **A JWT decoded unverified.** A decode with signature verification off
-  is a quotable option or call, but reading a header or `kid` before a
-  verifying decode is legitimate, so the `evidence` follows the claims to
-  an identity or authorization decision. A service behind a gateway that
-  verified the token is the common legitimate case the code cannot
-  confirm, since whether every route passes the gateway is deployment,
-  so it is named unresolved rather than reported or excused. PyJWT's
-  `verify=False` did something only in 1.x, so that form is gated on the
-  lockfile. **Severity `critical`**, matching `jwt-algorithm-not-pinned`
-  here and in the TypeScript and Go modules: the consequence is the same,
-  a token the attacker wrote accepted with any identity they chose, and
-  needs less of them, no algorithm trick at all.
+- **A JWT decoded unverified.** A decode with signature verification off is a
+  quotable option or call, but reading any claim or header value to choose the
+  key before a verifying decode is legitimate, such as a user or client id
+  whose record holds a per-user or per-application key: once the decode with
+  that key succeeds, the claim that chose it is inside the signed payload, so
+  it is tied to the issuer, which is what the `rationale` says is missing. The
+  line the `evidence` draws is what happens before that decode: choosing the
+  key and refusing the token are allowed, while a looked-up user returned,
+  logged in, granted or written to before the verify succeeds, or on its
+  failure path, is reported. A claim that chooses among keys an attacker may
+  hold, such as a tenant that holds its own signing key, is RFC 8725 section
+  3.8's binding of key to issuer, which this check does not read for `iss`
+  either. A key the token's own header supplies is read by
+  `jwt-algorithm-not-pinned`. So the `evidence` follows the claims to an
+  identity or authorization decision. A service behind a gateway that verified
+  the token is the common legitimate case the code cannot confirm, since
+  whether every route passes the gateway is deployment, so it is named
+  unresolved rather than reported or excused. PyJWT's `verify=False` did
+  something only in 1.x, so that form is gated on the lockfile. **Severity
+  `critical`**, matching `jwt-algorithm-not-pinned` here and in the TypeScript
+  and Go modules: the consequence is the same, a token the attacker wrote
+  accepted with any identity they chose, and needs less of them, no algorithm
+  trick at all.
 - **A JWT's claims left unvalidated.** Narrowed to forms the code states:
   Authlib and `joserfc` leave claim validation to a separate call, so its
   absence before the claims are used is quotable, and PyJWT and
@@ -470,14 +498,13 @@ narrowed is below.
   one to the request, and excludes a digest looked up by hash and a
   password-hashing library's own verify. Its wording is shared with the Go
   and TypeScript modules' checks of the same name, with the calls changed, so
-  that the three read the defect the same way, except that Go's alone passes
-  a value read from a server-side session store. **Severity `medium`**,
-  matching `timing-safe-compare-undone` and the two siblings: a
-  timing attack over a network needs many requests, and no primary source
-  read quantifies how exploitable it is. A membership test that compares
-  element by element applies the same equality to each stored secret, so it is
-  reported with the same trace: `in` on a list or tuple is defined as `is` or
-  `==` on an element.
+  that the three read the defect the same way. **Severity `medium`**, matching
+  `timing-safe-compare-undone` and the two siblings: a timing attack over a
+  network needs many requests, and no primary source read quantifies how
+  exploitable it is. A membership test that compares element by element
+  applies the same equality to each stored secret, so it is reported with the
+  same trace: `in` on a list or tuple is defined as `is` or `==` on an
+  element.
 - **A timing-safe comparison undone.** The early return is quotable in the
   same function. Unlike Node's equivalent, `compare_digest` does not throw
   on inputs of different lengths, and its documentation says that it may
@@ -489,7 +516,10 @@ narrowed is below.
   interface, the case is unresolved rather than reported, since the
   consumption may sit there. A stored backup or recovery code is read the same
   way. No validity window ends its replay, so one left in the stored list
-  works for as long as the list does.
+  works for as long as the list does. A check against a used mark or a stored
+  step refuses nothing until something writes that record, so only the write
+  clears a path. A code checked at one step and consumed at a later one that
+  the grant depends on is cleared by that later write.
 - **XML external entities.** The scoped candidate named the standard
   library and `lxml`. The standard library's parsers rely on Expat, which
   does not load files or the network by default, so only an explicit

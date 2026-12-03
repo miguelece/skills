@@ -205,6 +205,21 @@ findings:
       entire JWT rejected if any of them fails to validate.
     confidence: strong
     sources: [rfc-8725]
+  - id: received-jwt-claims-may-choose-the-key
+    claim: >-
+      RFC 8725 treats values received in a JWT as inputs to choosing its
+      key: section 3.10 says the `kid` header is used to look the key up and
+      asks that it be validated or sanitized against injection, and that a
+      `jku` or `x5u` URL not be followed blindly; section 3.8, where the JWT
+      holds an `iss` claim, requires the keys that verify it to belong to
+      that issuer, and the JWT rejected if they do not, by a means of
+      binding keys to issuers it leaves to the application. Neither section
+      limits key selection to `kid` or `iss`, so a key chosen by another
+      claim, such as a per-user or per-application key, is the same use,
+      provided the token is rejected unless the verify with that key
+      succeeds.
+    confidence: strong
+    sources: [rfc-8725]
   - id: jwt-decode-functions-do-not-verify
     claim: >-
       `jsonwebtoken`'s `decode` returns the payload without verifying the
@@ -451,7 +466,9 @@ tolerance added to the expiry form, `jwt-simple` added to both
 forged-token checks, and `jwt-decode` and a hand-written decode added to
 the signature check. The one-time code check was later widened to stored
 backup and recovery codes, also approved before it was drafted, and the
-plain-equality check to membership tests, approved the same way. How each was
+plain-equality check to membership tests, approved the same way. The one-time
+code check was then corrected, also on its own approval, so that a check
+against a record no longer passes a path that never writes it. How each was
 narrowed is below.
 
 ## How each check was decided
@@ -471,19 +488,29 @@ narrowed is below.
   RFC 8725 still asks for each key to carry one algorithm; a module that
   reported every absent list would report the current libraries' documented
   safe default as a defect, so that is left to a reviewer.
-- **A JWT decoded and never verified.** `jsonwebtoken`'s `decode` and
-  `jose`'s `decodeJwt` are quotable calls, but reading a header's `kid` or
-  the `iss` claim to choose the key before a verify is legitimate, so the
-  `evidence` follows the claims to an identity or authorization decision
-  and requires no verify of the same token on the path. A service behind a
-  gateway that verified the token is the common legitimate case the code
-  cannot confirm, so it is named unresolved, as the Python module's check
-  of the same name does. **Severity `critical`**, matching that check and
-  `jwt-algorithm-not-pinned`: a token the attacker wrote is accepted with
-  any identity they chose, with no algorithm trick needed. The TypeScript
-  type-safety module's check on untrusted data reads a type given to
-  unchecked data, not whether a signature was checked, so the two may both
-  report the same decode, each for its own defect.
+- **A JWT decoded and never verified.** `jsonwebtoken`'s `decode` and `jose`'s
+  `decodeJwt` are quotable calls, but reading any claim or header value to
+  choose the key before a verify is legitimate, such as a user or client id
+  whose record holds a per-user or per-application key: once the verify with
+  that key succeeds, the claim that chose it is inside the signed payload, so
+  it is tied to the issuer, which is what the `rationale` says is missing. The
+  line the `evidence` draws is what happens before that verify: choosing the
+  key and refusing the token are allowed, while a looked-up user returned,
+  logged in, granted or written to before the verify succeeds, or on its
+  failure path, is reported. A claim that chooses among keys an attacker may
+  hold, such as a tenant that holds its own signing key, is RFC 8725 section
+  3.8's binding of key to issuer, which this check does not read for `iss`
+  either. A key the token's own header supplies is read by
+  `jwt-algorithm-not-pinned`. So the `evidence` follows the claims to an
+  identity or authorization decision and requires no verify of the same token
+  on the path. A service behind a gateway that verified the token is the
+  common legitimate case the code cannot confirm, so it is named unresolved,
+  as the Python module's check of the same name does. **Severity `critical`**,
+  matching that check and `jwt-algorithm-not-pinned`: a token the attacker
+  wrote is accepted with any identity they chose, with no algorithm trick
+  needed. The TypeScript type-safety module's check on untrusted data reads a
+  type given to unchecked data, not whether a signature was checked, so the
+  two may both report the same decode, each for its own defect.
 - **Which JWT libraries the two forged-token checks name.** CodeQL's JWT
   model, the basis of the query the signature check already cites, lists
   four libraries, and the checks name the same four: `jsonwebtoken` and
@@ -536,31 +563,34 @@ narrowed is below.
   user it names. The audience is `high` like the expiry, not lower,
   because the harm is the same, a validly issued token accepted where it
   was not meant to be; it is not `critical`, because the attacker still
-  needs a token the provider issued for that user. A token the
-  repository's own service issues and verifies is excluded, since there
-  the issuer serves only this one party. A key-set URL read from
-  configuration does not show whose provider it is, so it is unresolved.
-  An OpenID Connect `id_token_hint` verified at the provider's logout
-  endpoint with expiry off, by `ignoreExpiration` or a fixed clock, is
-  excluded when its signature, issuer and audience are still checked:
-  RP-Initiated Logout requires the provider to validate that it issued the
-  hint and has it accept one whose `exp` has passed, and the hint's claims
-  grant no identity or access, only choose the session to end. With its
-  audience or issuer unchecked as well, it is reported.
+  needs a token the provider issued for that user. A token the repository's
+  own service issues and verifies is excluded from the audience form only,
+  since there the issuer serves only this one party. Such a token's unchecked
+  expiry is still reported, because a leaked one then keeps working, but two
+  reads are passed, one whose time claims are compared by hand and one whose
+  claims only choose what to revoke or end, since neither lets a lapsed token
+  act as its user. A key-set URL read from configuration does not show whose
+  provider it is, so it is unresolved. An OpenID Connect `id_token_hint`
+  verified at the provider's logout endpoint with expiry off, by
+  `ignoreExpiration` or a fixed clock, is excluded when its signature, issuer
+  and audience are still checked: RP-Initiated Logout requires the provider
+  to validate that it issued the hint and has it accept one whose `exp` has
+  passed, and the hint's claims grant no identity or access, only choose the
+  session to end. With its audience or issuer unchecked as well, it is
+  reported.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
   password-hashing library's own verify. Its wording is shared with the Go
   and Python modules' checks of the same name, with the calls changed, so
-  the three read the defect the same way, except that Go's alone passes a
-  value read from a server-side session store.
-  **Severity `medium`**, matching `timing-safe-compare-undone` here and the
-  two siblings: a timing attack over a network needs many requests, and no
-  primary source read quantifies how exploitable a JavaScript string
-  comparison is. A membership test that compares element by element applies
-  the same equality to each stored secret, so it is reported with the same
-  trace: `indexOf` and `includes` compare as `===` does, `NaN` aside, and
-  `some` and `find` compare as their callback does.
+  the three read the defect the same way. **Severity `medium`**, matching
+  `timing-safe-compare-undone` here and the two siblings: a timing attack over
+  a network needs many requests, and no primary source read quantifies how
+  exploitable a JavaScript string comparison is. A membership test that
+  compares element by element applies the same equality to each stored secret,
+  so it is reported with the same trace: `indexOf` and `includes` compare as
+  `===` does, `NaN` aside, and `some` and `find` compare as their callback
+  does.
 - **A timing-safe comparison undone.** The early return is quotable in the
   same function. A length check before the call is common and Node's
   documentation explains why: the call throws on unequal lengths. It leaks
@@ -573,7 +603,10 @@ narrowed is below.
   interface, the case is unresolved rather than reported, since the
   consumption may sit there. A stored backup or recovery code is read the same
   way. No validity window ends its replay, so one left in the stored list
-  works for as long as the list does.
+  works for as long as the list does. A check against a used mark or a stored
+  step refuses nothing until something writes that record, so only the write
+  clears a path. A code checked at one step and consumed at a later one that
+  the grant depends on is cleared by that later write.
 - **XML external entities.** Of Node's XML parsers, the sources read name
   `libxmljs`, whose defaults are safe and whose options and flags turn
   substitution on, and its `libxmljs2` fork, whose source maps its options

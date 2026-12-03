@@ -118,6 +118,48 @@ def current_user(request: Request) -> User:
     return users.get(claims["sub"])
 ```
 
+**Bad.** The unverified `uid` claim finds the user whose own key then
+verifies the token, but a failed verify is only logged, so the function
+returns whoever a forged token names:
+
+```python
+import logging
+
+import jwt
+
+logger = logging.getLogger(__name__)
+
+
+def user_by_token(token: str) -> User | None:
+    claims = jwt.decode(token, options={"verify_signature": False})
+    user = users.get(claims.get("uid"))
+    if user is None:
+        return None
+    try:
+        jwt.decode(token, user.token_key, algorithms=["HS256"])
+    except jwt.InvalidTokenError as exc:
+        logger.warning("token not verified: %s", exc)
+    return user
+```
+
+**Good.** The same function returns nothing when the verify fails, so before
+it succeeds the claim and the user it finds only choose the key or refuse
+the token:
+
+```python
+def user_by_token(token: str) -> User | None:
+    claims = jwt.decode(token, options={"verify_signature": False})
+    user = users.get(claims.get("uid"))
+    if user is None:
+        return None
+    try:
+        jwt.decode(token, user.token_key, algorithms=["HS256"])
+    except jwt.InvalidTokenError as exc:
+        logger.warning("token not verified: %s", exc)
+        return None
+    return user
+```
+
 ## python-security-defaults/jwt-claims-not-validated
 
 **Bad.** Authlib verifies the signature, but the claims are used without

@@ -228,6 +228,10 @@ sources:
     title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
+  - id: oidc-rp-initiated-logout
+    title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
+    url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+    date: 2026-12-03
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -582,6 +586,15 @@ findings:
       checked only when `jwt.WithAudience` is given to that validation.
     confidence: evidenced
     sources: [jwx-v1-jwt-source, jwx-v1-jwt-options]
+  - id: logout-hint-is-accepted-after-expiry
+    claim: >-
+      An OpenID Connect `id_token_hint` is an ID Token the provider issued,
+      passed to its logout endpoint as a hint to the session to end; the
+      provider must validate that it was the issuer, and should accept the
+      hint even when its `exp` has passed, where the client its `aud` or
+      `sid` names has a current or recent session.
+    confidence: strong
+    sources: [oidc-rp-initiated-logout]
   - id: otp-must-be-refused-after-use
     claim: >-
       The TOTP verifier must not accept the second attempt of an OTP after
@@ -656,7 +669,9 @@ what a third-party function draws from, after the sources of `randstr`,
 `google/uuid` and `oklog/ulid` were read at the commits their titles name.
 The one-time code check was later widened to stored backup and recovery codes,
 also approved before it was drafted, and the plain-equality check to
-membership tests, approved the same way.
+membership tests, approved the same way. The one-time code check was then
+corrected, also on its own approval, so that a check against a record no
+longer passes a path that never writes it.
 
 ## How each check was decided
 
@@ -798,19 +813,30 @@ membership tests, approved the same way.
   requires the check only where an issuer serves more than one relying party,
   which one repository rarely shows, so the audience form is narrowed as the
   TypeScript module's is: to a key set from a third-party identity provider,
-  shown by its URL, with a token the repository issues itself excluded.
-  `golang-jwt/jwt` checks `exp` whenever the token carries it, so a call that
-  only omits `WithExpirationRequired` is not reported, as the Python module
-  rules for PyJWT's `require`. `jwx`'s page does not say whether a missing `exp`
-  is refused, so no form rests on it. `go-jose` v3 names its audience field
-  `Audience`, and v4 `AnyAudience`, so the `evidence` names both. A token
-  the server fetched itself from the token endpoint, over a validated TLS
-  channel, is exempt under every form by the trace the signature check
-  uses: the rationale is a token someone presents, and no one presents
-  that one, which was issued to this client at that moment. OpenID Connect
-  still asks the client to check its `aud` and `exp`, so the exemption
-  departs from the specification's letter where no attack is in reach,
-  and keeps the two checks from disagreeing about one token. No
+  shown by its URL, with a token the repository issues itself excluded from
+  that form only, since there the issuer serves only this one party. Such a
+  token's unchecked expiry is still reported, because a leaked one then keeps
+  working, but two reads are passed, one whose time claims are compared by
+  hand and one whose claims only choose what to revoke or end, since neither
+  lets a lapsed token act as its user. `golang-jwt/jwt` checks `exp` whenever
+  the token carries it, so a call that only omits `WithExpirationRequired` is
+  not reported, as the Python module rules for PyJWT's `require`. `jwx`'s
+  page does not say whether a missing `exp` is refused, so no form rests on
+  it. `go-jose` v3 names its audience field `Audience`, and v4 `AnyAudience`,
+  so the `evidence` names both. A token the server fetched itself from the
+  token endpoint, over a validated TLS channel, is exempt under every form by
+  the trace the signature check uses: the rationale is a token someone
+  presents, and no one presents that one, which was issued to this client at
+  that moment. OpenID Connect still asks the client to check its `aud` and
+  `exp`, so the exemption departs from the specification's letter where no
+  attack is in reach, and keeps the two checks from disagreeing about one
+  token. An OpenID Connect `id_token_hint` read at the provider's logout
+  endpoint with its expiry unchecked is exempt when its signature, issuer and
+  audience are still checked: RP-Initiated Logout requires the provider to
+  validate that it issued the hint and has it accept one whose `exp` has
+  passed, and the hint's claims grant no identity or access, only choose the
+  session to end. In Go the issuer and audience are usually compared by hand,
+  because `golang-jwt/jwt`'s switch turns every claim check off together. No
   scanner read covers the defect: `gosec` has no JWT rule, and no CodeQL Go
   query reads claims.
 - **bcrypt input past 72 bytes.** The candidate was input that can pass the
@@ -857,7 +883,12 @@ membership tests, approved the same way.
   `totp.Validate` takes only the passcode and the secret, so it cannot
   record a use. A stored backup or recovery code is read the same way. No
   validity window ends its replay, so one left in the stored list works for as
-  long as the list does.
+  long as the list does. A check against a used mark or a stored step refuses
+  nothing until something writes that record, so only the write clears a path.
+  A code checked at one step and consumed at a later one that the grant
+  depends on is cleared by that later write. A code that only confirms the
+  setup of a factor is read like any other: unless its use is recorded, the
+  factor's sign-in accepts it again within its window.
 - **XML external entities: dropped.** The hypothesis was that the standard
   `encoding/xml` resolves none, and the reading confirms it. The package
   documentation, read 2026-11-26 at
@@ -900,6 +931,12 @@ success path it rests on are read where they are.
   of the program the static phase reads and may differ between
   environments, so the random-secret checks read only the settings the code
   and `go.mod` or `go.work` hold.
+- **Whether a dependency is still maintained**, `lestrrat-go/jwx` v1 and
+  v2 included. A module's author marks it deprecated in its latest
+  release's `go.mod`, not in the release a project requires, so a reading
+  of the project cannot see it, and `go list -m -u all` reports it
+  ([Go modules reference](https://go.dev/ref/mod#go-mod-file-module-deprecation),
+  read 2026-12-03).
 - **Authorization**, which turns on how an application routes every
   request rather than on one call, and is the subject of a module of its
   own.

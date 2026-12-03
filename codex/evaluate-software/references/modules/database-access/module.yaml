@@ -1,0 +1,267 @@
+# How code in any language reads and writes a relational database: a change
+# based on a read that has gone out of date, related writes of which only some
+# happen, and a query run once per item of a list. Each check rests on a
+# finding in research.md beside this file, which also says which database
+# clients the triggers name. The checks judge no test file and no schema
+# migration. They read migrations only to learn what the schema enforces. A
+# database write and a message published beside it belong to a messaging
+# module. What a check reads for a diff follows the module contract's `diff`
+# input kind.
+#
+# Two terms used in the checks' evidence:
+#
+# - Two runs "can overlap" when the code can run twice at once, or beside other
+#   code that writes the same rows: a request handler, a queue worker, or a job
+#   that can start before its last run ends. A script run by hand, once, cannot.
+# - A read is "held" when the database stops other runs changing its answer
+#   before the write. The read and the write are then in one transaction, and
+#   one of these is true:
+#     - the read locks the rows it finds, as `SELECT ... FOR UPDATE` does;
+#     - the transaction first takes a lock that every run writing those rows
+#       also takes;
+#     - this run and every run that writes those rows are serializable;
+#     - the database is PostgreSQL, the transaction is repeatable read, and the
+#       row written is the row read;
+#     - the database is SQLite.
+#   A PostgreSQL or MySQL transaction at its default level holds nothing by
+#   itself. A lock on the rows found does not stop PostgreSQL adding new ones,
+#   so it does not hold a count, or a search that found nothing. Where the
+#   database, the isolation level or the schema decides a case and cannot be
+#   read, the case is unresolved.
+id: database-access
+languages: [language-neutral]
+concept: database-access
+triggers:
+  files:
+    - "**/schema.prisma"
+  manifests:
+    - "pyproject.toml:sqlalchemy"
+    - "pyproject.toml:SQLAlchemy"
+    - "pyproject.toml:sqlmodel"
+    - "pyproject.toml:django"
+    - "pyproject.toml:Django"
+    - "pyproject.toml:peewee"
+    - "pyproject.toml:tortoise-orm"
+    - "pyproject.toml:psycopg"
+    - "pyproject.toml:asyncpg"
+    - "pyproject.toml:pymysql"
+    - "pyproject.toml:PyMySQL"
+    - "pyproject.toml:mysqlclient"
+    - "pyproject.toml:aiosqlite"
+    - "pyproject.toml:supabase"
+    - "requirements.txt:sqlalchemy"
+    - "requirements.txt:SQLAlchemy"
+    - "requirements.txt:sqlmodel"
+    - "requirements.txt:django"
+    - "requirements.txt:Django"
+    - "requirements.txt:peewee"
+    - "requirements.txt:tortoise-orm"
+    - "requirements.txt:psycopg"
+    - "requirements.txt:asyncpg"
+    - "requirements.txt:pymysql"
+    - "requirements.txt:PyMySQL"
+    - "requirements.txt:mysqlclient"
+    - "requirements.txt:aiosqlite"
+    - "requirements.txt:supabase"
+    - 'package.json:"@prisma/client"'
+    - 'package.json:"@prisma/orm-'
+    - 'package.json:"@supabase/supabase-js"'
+    - 'package.json:"drizzle-orm"'
+    - 'package.json:"typeorm"'
+    - 'package.json:"sequelize"'
+    - 'package.json:"@mikro-orm/'
+    - 'package.json:"kysely"'
+    - 'package.json:"knex"'
+    - 'package.json:"pg"'
+    - 'package.json:"pg-promise"'
+    - 'package.json:"postgres"'
+    - 'package.json:"mysql2"'
+    - 'package.json:"better-sqlite3"'
+    - 'package.json:"sqlite3"'
+    - "go.mod:github.com/jackc/pgx"
+    - "go.mod:github.com/lib/pq"
+    - "go.mod:github.com/go-sql-driver/mysql"
+    - "go.mod:github.com/mattn/go-sqlite3"
+    - "go.mod:modernc.org/sqlite"
+    - "go.mod:github.com/jmoiron/sqlx"
+    - "go.mod:gorm.io/gorm"
+    - "go.mod:entgo.io/ent"
+    - "go.mod:github.com/uptrace/bun"
+  design-markers: []
+  design-headings: []
+  documented-commands: []
+inputs: [diff, repository]
+phases: [static]
+checks:
+  - id: database-access/stale-value-written-back
+    statement: >-
+      A value is read from the database, changed in code and written back,
+      with nothing to stop another run changing it in between, so that run's
+      change is lost.
+    evidence: >-
+      The read and the write quoted with their file and lines, the value
+      written shown to be worked out in code from the value read; and another
+      run, named, that can overlap and change the same value. Not this defect:
+      a read that is held; a change the database works out itself, such as
+      `SET stock = stock - 1`; and a write that applies only if the value or a
+      version column is still as read, with the code noticing when it did not
+      apply.
+    severity: high
+    rationale: >-
+      Two runs read the same balance and each writes its own result, so one
+      payment or stock change disappears with no error and no trace of it.
+    references:
+      - https://docs.djangoproject.com/en/stable/ref/models/expressions/#avoiding-race-conditions-using-f
+      - https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html
+    findings: [written-back-values-lose-updates, plain-reads-hold-nothing]
+  - id: database-access/condition-stale-at-write
+    statement: >-
+      Code reads the database to decide whether a change is allowed, then
+      makes the change without checking again, so two runs can both be
+      allowed.
+    evidence: >-
+      The read, the test of its result and the write quoted with their file
+      and lines; another run, named, that can overlap and make the condition
+      false after the read; and what is then wrong, such as stock below zero
+      or a refund paid twice. Not this defect: a read that is held; a write
+      that repeats the condition in its own `WHERE`, with the code noticing
+      when no row changed; and a constraint, read in the schema, that refuses
+      the second write. A value worked out from the read and written back is
+      judged by `stale-value-written-back`, and an insert made because no such
+      row was found by `duplicate-after-lookup`.
+    severity: high
+    rationale: >-
+      The rule the test was written to keep is broken exactly when the system
+      is busy: the last seat is sold twice, or a limit is passed, and each run
+      looks correct on its own.
+    references:
+      - https://www.postgresql.org/docs/current/applevel-consistency.html
+      - https://www.prisma.io/docs/orm/v7/prisma-client/queries/transactions
+    findings: [plain-reads-hold-nothing, conditional-writes-detect-change]
+  - id: database-access/duplicate-after-lookup
+    statement: >-
+      Code looks for a row and inserts one when it finds none, with no unique
+      constraint behind it, so two runs can both insert.
+    evidence: >-
+      The lookup and the insert quoted with their file and lines, or the one
+      call that does both, such as `get_or_create`; another run, named, that
+      can overlap and insert the same row; and the schema, named as read,
+      with no primary key, unique constraint or unique index that would refuse
+      the second row. An insert whose lookup is held is not this defect.
+    severity: medium
+    rationale: >-
+      One customer gets two accounts or two subscriptions, and later code that
+      expects a single row fails or picks one of them.
+    references:
+      - https://docs.djangoproject.com/en/stable/ref/models/querysets/#get-or-create
+      - https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS
+    findings: [only-a-constraint-stops-duplicates]
+  - id: database-access/related-writes-not-atomic
+    statement: >-
+      Writes that belong together are committed one at a time, so a failure
+      between them leaves only some of them done.
+    evidence: >-
+      Two writes to one database quoted with their file and lines; what shows
+      that each commits by itself, such as separate calls on a connection
+      pool, two requests to a database's HTTP API, or a commit between them;
+      and what is wrong with the stored data when only the first is done. Not
+      this defect: writes inside a transaction the client, the framework or a
+      caller opens; and a remainder that a later run, named, completes. Code
+      that undoes the first write when the second fails is still this defect,
+      since it does not run when the process stops.
+    severity: high
+    rationale: >-
+      A crash, a timeout or a refused second write leaves an order with no
+      items or money taken from one account and never added to the other, and
+      nothing puts it right.
+    references:
+      - https://www.postgresql.org/docs/current/tutorial-transactions.html
+      - https://docs.postgrest.org/en/stable/references/transactions.html
+    findings: [transactions-are-all-or-nothing, clients-differ-in-when-they-commit]
+  - id: database-access/write-outside-its-transaction
+    statement: >-
+      A write made inside a transaction goes through another connection, so it
+      is not undone when the transaction is.
+    evidence: >-
+      The start of the transaction quoted with its file and line; the write,
+      in the transaction's body or in a function called from it, quoted with
+      its own, and shown to use the connection pool or the shared client and
+      not the transaction's own; and what is wrong with the stored data when
+      one commits without the other. A `BEGIN` sent through a connection pool,
+      with the writes after it sent the same way, is this defect too. Not this
+      defect: a client that gives such a call the open transaction itself, as
+      Django does inside `atomic`; and a write meant to survive the rollback,
+      such as a record of the attempt.
+    severity: high
+    rationale: >-
+      The code looks safe, and the rollback that should clean up a failure
+      leaves this write behind.
+    references:
+      - https://node-postgres.com/features/transactions
+      - https://go.dev/doc/database/execute-transactions
+    findings: [a-transaction-belongs-to-one-connection]
+  - id: database-access/partial-work-committed
+    statement: >-
+      A step inside a transaction fails and the transaction commits anyway, so
+      the writes before it are kept without the rest.
+    evidence: >-
+      The write that is kept quoted with its file and line; the failure after
+      it, quoted with its own, that the code catches or answers with an early
+      return; the path from there to the commit; and what is wrong with the
+      stored data without the later steps. Not this defect: a path that rolls
+      the transaction back first; an earlier write that is right by itself;
+      and a SQL statement that fails in PostgreSQL outside a savepoint, after
+      which the commit saves nothing.
+    severity: high
+    rationale: >-
+      The transaction was there to keep these writes together, and the half
+      that was done is saved as if it were whole.
+    references:
+      - https://docs.djangoproject.com/en/stable/topics/db/transactions/#django.db.transaction.atomic
+      - https://www.prisma.io/docs/orm/v7/prisma-client/queries/transactions
+    findings: [a-normal-exit-commits]
+  - id: database-access/query-per-item
+    statement: >-
+      Code runs a query for each item of a list, where one query could serve
+      them all.
+    evidence: >-
+      The query quoted with its file and line, and what repeats it: a loop, a
+      callback run for each item, or a GraphQL field resolved for each object
+      of a list; what makes the list grow, such as a table's rows or a
+      request's contents; and the one query that would do the same work, such
+      as an `IN` list, a join or an insert of many rows. Not this defect: a
+      list with a small fixed limit; a step that needs the result of the one
+      before; items saved one by one so that each can fail alone; queries the
+      client sends together, such as a pgx `Batch` or a DataLoader; and a
+      SQLite database inside the program's own process. An ORM's loading of a
+      relation when it is first read is judged by `relation-loaded-per-item`.
+    severity: medium
+    rationale: >-
+      Each query waits for its own trip to the server, so a page that is quick
+      with ten test rows takes seconds with real data and keeps connections
+      from other requests.
+    references:
+      - https://docs.djangoproject.com/en/stable/topics/db/optimization/
+      - https://www.prisma.io/docs/orm/v7/prisma-client/queries/advanced/query-optimization-performance
+    findings: [queries-in-a-loop-cost-a-round-trip-each, some-queries-are-sent-together]
+  - id: database-access/relation-loaded-per-item
+    statement: >-
+      A loop reads a relation that the ORM loads only when it is first used,
+      so each item costs a query of its own.
+    evidence: >-
+      The query that loads the items and the line that reads the relation
+      quoted with their file and lines, the second in a loop, a template or a
+      serializer; the relation's definition, named as read, showing that it is
+      loaded on use, with nothing in the query loading it early; and what
+      makes the list grow. Not this defect: a list with a small fixed limit;
+      items that share a few related rows the ORM has already loaded; a
+      setting that loads the relation for all the items at once; and a SQLite
+      database inside the program's own process.
+    severity: medium
+    rationale: >-
+      Nothing in the loop looks like a query, so the page slows down as the
+      table grows and the cause does not show in the code.
+    references:
+      - https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html
+      - https://docs.djangoproject.com/en/stable/topics/db/fetch-modes/
+    findings: [relations-load-on-first-use]

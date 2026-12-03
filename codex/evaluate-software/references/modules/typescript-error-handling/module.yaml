@@ -1,0 +1,294 @@
+# Promises whose failure nobody handles, and errors caught and then lost, in
+# TypeScript production code, read from its source and never by running it or
+# a linter. Each check rests on a finding in research.md beside this file. The
+# checks read neither declaration files nor test files: one named `*.test.*`
+# or `*.spec.*`, or under a `__tests__` directory. The type of a caught value
+# is a type safety module's. What a check reads for a diff follows the module
+# contract's `diff` input kind: a called function's body, a declaration or a
+# lockfile is read where it lives, inside or outside the diff.
+#
+# "Can reject", in a check's evidence, means shown to: a called function's
+# body, opened, with a `throw` or an `await` that nothing in it guards, or a
+# library or platform call that does input or output, such as `fetch`, a query
+# or a file read, or that is documented to reject. A promise known only by its
+# type is not shown to reject, and is not reported.
+id: typescript-error-handling
+languages: [typescript]
+concept: error-handling
+triggers:
+  files:
+    - "**/*.ts"
+    - "**/*.tsx"
+    - "**/*.mts"
+    - "**/*.cts"
+  manifests: []
+  design-markers: []
+  design-headings: []
+  documented-commands: []
+inputs: [diff, repository]
+phases: [static]
+checks:
+  - id: typescript-error-handling/promise-left-unhandled
+    statement: >-
+      A promise that can reject is created and left with no rejection
+      handler, so its failure reaches no code that could answer it.
+    evidence: >-
+      The expression quoted with its file and line, its promise neither
+      awaited, returned, kept for code that handles it, nor ended with
+      `.catch(handler)` or a `.then` given two arguments; and what it calls,
+      named as read, shown to be able to reject. An array of promises, as
+      `map` with an async callback returns, that is passed to no
+      `Promise.all` or other combinator is this defect too. A `void` before
+      the call, a `.finally`, a comment, or a process-wide or window
+      listener for unhandled rejections does not clear it: none of them
+      handles the rejection, and the finding names such a listener where
+      there is one. Not this defect: a function that handles every failure
+      in its own body; a call its library documents as safe to leave
+      unhandled; and the call that starts a Node program, such as `main()`
+      closing its entry script, where an unhandled rejection ends the
+      process with the error, as a failed start should. A promise started
+      in one statement and awaited in a later one is judged by
+      `started-promises-awaited-in-turn`.
+    severity: high
+    rationale: >-
+      Under Node's default an unhandled rejection ends the whole process, so
+      one failed background call takes every other request down with it; in
+      a browser the work silently does not happen.
+    references:
+      - https://typescript-eslint.io/rules/no-floating-promises/
+      - https://nodejs.org/api/cli.html#--unhandled-rejectionsmode
+    findings: [floating-promises-are-unhandled, unhandled-rejection-ends-node]
+  - id: typescript-error-handling/async-callback-discarded
+    statement: >-
+      An async function is passed as a callback to code that ignores the
+      promise it returns, so its rejection is unhandled.
+    evidence: >-
+      The callback quoted with its file and line, and the `throw`, or the
+      `await` that can reject, in it, outside any `try` whose `catch`
+      handles it; and the receiving function or attribute named, with its
+      type or documentation read and showing that it ignores what the
+      callback returns: an array's `forEach`, `setTimeout`,
+      `addEventListener`, an `EventEmitter` listener, or an event handler
+      attribute typed to return `void`. A receiver documented to handle a
+      returned promise is not this defect whatever its type, such as an
+      `EventEmitter` made with `captureRejections`. An Express handler is
+      judged by `express-rejection-not-forwarded`, and a `new Promise`
+      executor by `executor-loses-error`.
+    severity: high
+    rationale: >-
+      A `try` around the receiving call cannot catch the failure, because
+      that call has already returned, so the rejection ends a Node process
+      or leaves a browser user with nothing shown.
+    references:
+      - https://typescript-eslint.io/rules/no-misused-promises/
+      - https://nodejs.org/api/events.html#capture-rejections-of-promises
+    findings: [void-callbacks-drop-the-promise, unhandled-rejection-ends-node]
+  - id: typescript-error-handling/express-rejection-not-forwarded
+    statement: >-
+      An async Express 4 route handler or middleware can reject with nothing
+      passing the error to `next`, so the error handler never sees it.
+    evidence: >-
+      The handler quoted with its file and line, and the `throw`, or the
+      `await` that can reject, in it, outside any `try` whose `catch`
+      answers the request or calls `next`; and the resolved `express`
+      version quoted from the lockfile, or from the manifest where there is
+      none, showing it below 5.0. Where the version cannot be read, the case
+      is unresolved. A handler registered through a wrapper that passes its
+      rejection to `next`, or in an application that loads a package
+      documented to do so for every route, is not this defect; the wrapper
+      is opened, or its documentation named.
+    severity: high
+    rationale: >-
+      The application's error handler never answers the request, and the
+      rejection ends the process under Node's default, so one client's
+      failing request drops every other client's.
+    references:
+      - https://expressjs.com/en/guide/migrating-5.html
+      - https://expressjs.com/en/guide/error-handling.html
+    findings: [express-forwards-rejections-from-5, unhandled-rejection-ends-node]
+  - id: typescript-error-handling/started-promises-awaited-in-turn
+    statement: >-
+      Promises started together are awaited one after another, so one that
+      rejects before its turn is unhandled, whatever the caller catches.
+    evidence: >-
+      The expression that starts the later promise quoted with its file and
+      line, what it calls shown to be able to reject, its own `await`, and
+      the other `await` that runs between the two; or the loop that awaits
+      an array of started promises one at a time. A promise given a
+      rejection handler when it is started, or passed to `Promise.all`,
+      `Promise.allSettled` or another combinator before anything else is
+      awaited, is not this defect, and neither are calls each made only when
+      the one before has been awaited.
+    severity: medium
+    rationale: >-
+      The `try` and the caller's handler both look as if they cover the
+      failure, and do when the earlier promise has succeeded first. When the
+      later one fails first, or the earlier one fails and the later is never
+      awaited, the rejection ends a Node process instead.
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function
+    findings: [late-await-leaves-rejection-unhandled, unhandled-rejection-ends-node]
+  - id: typescript-error-handling/returned-promise-escapes-catch
+    statement: >-
+      A promise is returned from a `try` block without `await`, so the
+      block's `catch` never runs when it rejects.
+    evidence: >-
+      The `return` quoted with its file and line, inside a `try` that has a
+      `catch`, its value a promise that is not awaited and can reject; and
+      what the `catch` would have done, quoted. A `try` with only a
+      `finally`, a `return` inside the `catch` itself, and a promise that
+      carries its own rejection handler are not this defect.
+    severity: medium
+    rationale: >-
+      The fallback, translation or log written for this failure never runs,
+      and the caller receives the raw rejection the function appears to
+      handle.
+    references:
+      - https://typescript-eslint.io/rules/return-await/
+    findings: [catch-needs-an-awaited-promise]
+  - id: typescript-error-handling/executor-loses-error
+    statement: >-
+      An error inside a `new Promise` executor does not reject the promise,
+      so whoever awaits it never learns of the failure.
+    evidence: >-
+      The executor quoted with its file and line, showing one of three
+      forms: an `async` executor with a `throw`, or an `await` that can
+      reject, outside any `try` whose `catch` rejects the promise; a `throw`
+      in a callback that runs after the executor has returned, outside such
+      a `try`; or an error-first callback that resolves the promise without
+      testing its error argument. A `throw` in the body of an executor that
+      is not `async` rejects the promise and is not this defect.
+    severity: high
+    rationale: >-
+      The promise stays pending for ever or resolves as if the work had
+      succeeded, so the caller hangs or uses a missing result, and the
+      `catch` written for the failure never runs.
+    references:
+      - https://eslint.org/docs/latest/rules/no-async-promise-executor
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/catch
+      - https://nodejs.org/api/errors.html#error-propagation-and-interception
+    findings: [executor-errors-reject-only-synchronously, callback-errors-must-be-read]
+  - id: typescript-error-handling/settled-rejections-ignored
+    statement: >-
+      The results of `Promise.allSettled` are used without reading the
+      rejected ones, so the operations that failed go unnoticed.
+    evidence: >-
+      The `Promise.allSettled` call quoted with its file and line, an
+      operation in it shown to be able to reject, and every use of its
+      result read: the result is discarded, or only fulfilled entries are
+      used and nothing reads a `reason` or acts on a rejected `status`. Code
+      that counts, reports or retries the rejected entries is not this
+      defect, and neither are promises that each record their own failure,
+      nor a call whose adjacent comment says why a failure cannot matter.
+    severity: medium
+    rationale: >-
+      The promise `allSettled` returns is fulfilled whatever happened, so no
+      `catch` runs, and a batch that failed in part or whole reads as
+      complete.
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/allSettled
+    findings: [all-settled-reports-failure-as-data]
+  - id: typescript-error-handling/caught-error-swallowed
+    statement: >-
+      A caught error is dropped by a handler that does nothing, so the
+      failure leaves no trace and the code carries on.
+    evidence: >-
+      The `catch` clause or rejection callback quoted with its file and
+      line, its body empty, only a comment, or only a bare `return`,
+      `continue` or `undefined`, as in `.catch(() => {})`, with no comment
+      that gives the reason the failure can be ignored; a comment that only
+      says it is ignored gives none. Cleaning up on a path that already
+      throws, returns or reports another error is not this defect. An empty
+      `catch` whose `try` returns on success, followed by code that then
+      runs only on failure, is judged by `every-error-taken-as-expected`.
+    severity: medium
+    rationale: >-
+      What the `try` was doing did not happen and nothing says so, so the
+      fault surfaces later as missing data, with no error left to trace it
+      by.
+    references:
+      - https://google.github.io/styleguide/tsguide.html#empty-catch-blocks
+      - https://eslint.org/docs/latest/rules/no-empty
+      - https://cwe.mitre.org/data/definitions/390.html
+    findings: [ignored-errors-need-a-reason]
+  - id: typescript-error-handling/every-error-taken-as-expected
+    statement: >-
+      A handler written for one expected failure answers every error the
+      same way, so an unexpected one is reported as a normal outcome.
+    evidence: >-
+      The `catch` clause or rejection callback quoted with its file and
+      line, giving a result that also means a normal outcome, such as `null`
+      for not found, `[]` for no rows or `false` for not taken, without
+      testing which error it caught, recording it or rethrowing it; and an
+      operation in the `try`, named, that can fail in another way, such as a
+      query or a request that can time out. Not this defect: a `try` whose
+      every failure means the same, such as one that only calls `JSON.parse`
+      or `new URL`; a result that tells the caller something failed; and a
+      function documented to give that result on any failure.
+    severity: medium
+    rationale: >-
+      An outage reads as an empty list or a missing record, so callers
+      create duplicates, overwrite data or tell users it is gone, and the
+      error that would explain it is lost.
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch
+    findings: [catch-takes-every-error]
+  - id: typescript-error-handling/finally-discards-error
+    statement: >-
+      A `return`, `throw`, `break` or `continue` in a `finally` block
+      replaces the error on its way out, so that error is lost.
+    evidence: >-
+      The statement quoted with its file and line, its control flow leaving
+      the `finally` block, and the operation in the `try` or `catch`, named,
+      whose error it would replace. A statement inside a function declared
+      in the block, or a `break` or `continue` of a loop within it, is not
+      this defect.
+    severity: high
+    rationale: >-
+      A `return` there makes a failed call look successful to every caller,
+      with no handler ever run, and a `throw` reports the cleanup's error in
+      place of the one that caused it.
+    references:
+      - https://eslint.org/docs/latest/rules/no-unsafe-finally
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch
+    findings: [finally-control-flow-overrides]
+  - id: typescript-error-handling/rethrow-drops-cause
+    statement: >-
+      A new error is thrown for a caught one without carrying it, so the
+      original's type, properties and stack are lost.
+    evidence: >-
+      The `throw` quoted with its file and line, inside a `catch` that binds
+      the caught error, its new error given neither a `cause` nor the caught
+      error in any other argument or property; copying only its message does
+      not carry it. The new error is a built-in one, or of a class whose
+      constructor, opened, can take the caught error. A handler that has
+      already logged or reported the caught error, and a `catch` that binds
+      no parameter, are not this defect.
+    severity: low
+    rationale: >-
+      The log shows where the error was translated and not where it arose,
+      and a caller can no longer test the cause to decide whether to retry.
+    references:
+      - https://eslint.org/docs/latest/rules/preserve-caught-error
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause
+    findings: [cause-keeps-the-original]
+  - id: typescript-error-handling/error-serialised-without-message
+    statement: >-
+      A caught error is reported through `JSON.stringify`, which leaves out
+      its message, so the report does not say what failed.
+    evidence: >-
+      The call quoted with its file and line, `JSON.stringify` or one
+      documented to serialise with it, given the caught value itself or an
+      object or array holding it; and nothing else in the handler recording
+      the error or its message. An error whose class, opened, defines
+      `toJSON` or an enumerable message, and a call whose replacer copies
+      the message, are not this defect.
+    severity: medium
+    rationale: >-
+      A plain `Error` serialises to `{}`, so the log line or the response
+      written to explain a failure is empty, and that is found out only when
+      the failure is being investigated.
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/message
+    findings: [error-message-is-not-enumerable]

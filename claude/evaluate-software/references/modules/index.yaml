@@ -6,13 +6,17 @@ modules:
   - architecture-design-document
   - architecture-design-from-code
   - authorization
+  - database-access
   - go-concurrency
   - go-error-handling
   - go-security-defaults
   - go-testing
   - messaging-delivery
+  - ml-evaluation-leakage
+  - python-error-handling
   - python-security-defaults
   - python-testing
   - test-rerun
+  - typescript-error-handling
   - typescript-security-defaults
   - typescript-type-safety

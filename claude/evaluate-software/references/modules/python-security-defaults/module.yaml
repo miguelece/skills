@@ -118,12 +118,22 @@ checks:
       or a session or permission granted. The PyJWT version is quoted from
       the lockfile, or from the manifest where it pins one exactly; when
       neither can be read, a `verify=False` call is named as unresolved,
-      since from 2.0.0 that argument does nothing. A header or `kid` read to
-      choose the key before a verifying decode of the same token is not
-      this defect, and neither are claims only logged or displayed. A
-      service that relies on a gateway or proxy in front of it to verify
-      the token is named as unresolved, since whether every route to it
-      passes that gateway is not in the code read.
+      since from 2.0.0 that argument does nothing. A claim or header value
+      read from the unverified decode, such as a header's `kid`, the `iss`
+      claim or a user or client id, and whatever is looked up by it, is not
+      this defect when, before a verifying decode of the same token, it is
+      used only to choose that decode's key or to refuse the token, and every
+      identity or authorization decision is made only after that decode
+      succeeds, on what it verified: a record found by a claim, whose own key
+      verifies the token and which is returned only once that decode succeeds,
+      is that case. A looked-up user or record that is returned, logged in,
+      granted or written to, such as a session, a counter or a last-seen time,
+      before the verify succeeds or on its failure path is still this defect,
+      as is a user looked up by `sub` with no verifying decode. Claims only
+      logged or displayed are not this defect either. A service that relies on
+      a gateway or proxy in front of it to verify the token is named as
+      unresolved, since whether every route to it passes that gateway is not
+      in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -132,9 +142,11 @@ checks:
       checks as well.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10
       - https://github.com/jpadilla/pyjwt/blob/master/jwt/api_jwt.py
       - https://github.com/mpdavis/python-jose/blob/master/jose/jwt.py
-    findings: [unverified-jwt-must-be-rejected, pyjwt-unverified-decode-skips-every-check, python-jose-decodes-unverified-when-asked]
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, pyjwt-unverified-decode-skips-every-check, python-jose-decodes-unverified-when-asked]
   - id: python-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry or audience is not
@@ -198,7 +210,11 @@ checks:
       request, such as a header, a query or form value, a cookie or the
       body. A membership test is the same comparison where it looks for the
       request's value in a collection traced to secrets the server holds and
-      compares element by element, by `in` on a list or tuple. And no
+      compares element by element, by `in` on a list or tuple. A value the
+      server reads from its own server-side session store, or computes from
+      one, is not the request's, though the request's cookie selects the
+      session; a value copied into that store from a request, or carried in a
+      client-side cookie session, is the request's. And no
       `hmac.compare_digest` or `secrets.compare_digest` call on the path from
       the request's value to the decision. A name alone, such as `token` or
       `secret`, is not the trace, and a side traced into a helper whose source
@@ -253,11 +269,13 @@ checks:
       texted or reset code or of a stored backup or recovery code; and the
       success path read to its return, showing no write that consumes the
       code, such as a delete, a used mark, a stored last accepted time code
-      or an advanced counter, and no check against such a record before
-      acceptance. For a backup or recovery code, the write that consumes it
-      removes the matched code from the stored list or marks it used. When
-      the success path calls code that cannot be read, where the consumption
-      may sit, the case is named as unresolved.
+      or an advanced counter. A check against such a record before
+      acceptance does not replace the write. The write counts in the
+      verifier, in the caller that accepts the code, or in a later step
+      without which the acceptance grants nothing. For a backup or recovery
+      code, the write that consumes it removes the matched code from the
+      stored list or marks it used. Where the write may sit in code that
+      cannot be read, the case is named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,

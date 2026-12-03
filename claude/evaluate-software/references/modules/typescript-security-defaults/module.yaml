@@ -106,14 +106,22 @@ checks:
       permission granted. And no `jsonwebtoken` `verify`, `jose`
       `jwtVerify` or `compactVerify`, or `jwt-simple` `decode` without
       `noVerify`, of the same token on the path before that decision. A
-      path through code whose source
-      cannot be read, where the verify may sit, is named as unresolved. A
-      decode read only for the header's `kid` or the `iss` claim, to choose
-      the key before a verify of the same token, is not this defect, and
-      neither are claims only logged or displayed. A service that relies on
-      a gateway or proxy in front of it to verify the token is named as
-      unresolved, since whether every route to it passes that gateway is
-      not in the code read.
+      path through code whose source cannot be read, where the verify may sit,
+      is named as unresolved. A claim or header value read from the unverified
+      decode, such as a header's `kid`, the `iss` claim or a user or client
+      id, and whatever is looked up by it, is not this defect when, before a
+      verify of the same token, it is used only to choose that verify's key or
+      to refuse the token, and every identity or authorization decision is
+      made only after that verify succeeds, on what it verified: a record
+      found by a claim, whose own key verifies the token and which is returned
+      only once that verify succeeds, is that case. A looked-up user or record
+      that is returned, logged in, granted or written to, such as a session, a
+      counter or a last-seen time, before the verify succeeds or on its
+      failure path is still this defect, as is a user looked up by `sub` with
+      no verify. Claims only logged or displayed are not this defect either. A
+      service that relies on a gateway or proxy in front of it to verify the
+      token is named as unresolved, since whether every route to it passes
+      that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -121,12 +129,14 @@ checks:
       user.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10
       - https://github.com/auth0/node-jsonwebtoken#jwtdecodetoken--options
       - https://github.com/panva/jose/blob/main/docs/util/decode_jwt/functions/decodeJwt.md
       - https://github.com/github/codeql/blob/main/javascript/ql/src/experimental/Security/CWE-347/decodeJwtWithoutVerification.qhelp
       - https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
       - https://github.com/auth0/jwt-decode/blob/v4.0.0/lib/index.ts
-    findings: [unverified-jwt-must-be-rejected, jwt-decode-functions-do-not-verify, jwt-simple-and-jwt-decode-skip-verification]
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, jwt-decode-functions-do-not-verify, jwt-simple-and-jwt-decode-skip-verification]
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -159,19 +169,23 @@ checks:
       cannot be read. Not this defect: a refresh flow that reads an expired
       token only to reissue one after a separate check, such as a stored
       refresh token or session looked up and found valid; a verify in a
-      test, in any of the forms above; a token the repository's own service
-      issues and verifies, with a key it holds or a key set it publishes;
-      an `aud`
-      compared, in the code read, with the application's own client id
-      before the claims are used; an OpenID Connect `id_token_hint`
-      verified at the provider's own logout endpoint with
-      `ignoreExpiration: true`, or with a fixed `currentDate` or
-      `clockTimestamp`, and its signature, issuer and audience still
-      checked, an `issuer` and an `audience` option given, since
-      RP-Initiated Logout lets the provider accept the hint after its `exp`
-      and its claims only choose the session to end, while a hint verified
-      with its audience or issuer unchecked as well is still reported; and a
-      decode with no verify, which
+      test, in any of the forms above; under the audience form, a token the
+      repository's own service issues and verifies, with a key it holds or a
+      key set it publishes; under an expiry form, such a token only where the
+      `exp` and `nbf` it carries are compared, in the code read, with the
+      current time and a token outside them is refused before its other
+      claims are used, or where its claims only choose the tokens or sessions
+      to revoke or end and it is not an `id_token_hint`, while any other such
+      token under an expiry form is still reported; an `aud` compared, in the
+      code read, with the application's own client id before the claims are
+      used; an OpenID Connect `id_token_hint` verified at the provider's own
+      logout endpoint with `ignoreExpiration: true`, or with a fixed
+      `currentDate` or `clockTimestamp`, and its signature, issuer and
+      audience still checked, an `issuer` and an `audience` option given,
+      since RP-Initiated Logout lets the provider accept the hint after its
+      `exp` and its claims only choose the session to end, while a hint
+      verified with its audience or issuer unchecked as well is still
+      reported; and a decode with no verify, which
       `typescript-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
@@ -203,15 +217,18 @@ checks:
       the body. A membership test is the same comparison where it looks for
       the request's value in a collection traced to secrets the server holds
       and compares element by element, by `includes`, `indexOf`, or `some` or
-      `find` with an equality callback. And no `crypto.timingSafeEqual` call
-      on the path from the request's value to the decision. A name alone, such
-      as `token` or `secret`, is not the trace, and a side traced into a
-      helper whose source cannot be read leaves the case unresolved. Not this
-      defect: a digest looked up by hash, where the request's value is hashed
-      and the hash used to find the stored record; a password checked by a
-      bcrypt or argon2 verify call, such as `bcrypt.compare` or
-      `argon2.verify`; and a value that is not a secret, such as a user name
-      or a public identifier.
+      `find` with an equality callback. A value the server reads from its own
+      server-side session store, or computes from one, is not the request's,
+      though the request's cookie selects the session; a value copied into
+      that store from a request, or carried in a client-side cookie session,
+      is the request's. And no `crypto.timingSafeEqual` call on the path from
+      the request's value to the decision. A name alone, such as `token` or
+      `secret`, is not the trace, and a side traced into a helper whose source
+      cannot be read leaves the case unresolved. Not this defect: a digest
+      looked up by hash, where the request's value is hashed and the hash used
+      to find the stored record; a password checked by a bcrypt or argon2
+      verify call, such as `bcrypt.compare` or `argon2.verify`; and a value
+      that is not a secret, such as a user name or a public identifier.
     severity: medium
     rationale: >-
       Plain equality is not documented as constant-time, so its running time
@@ -260,12 +277,14 @@ checks:
       emailed, texted or reset code or of a stored backup or recovery code;
       and the success path read to its return, showing no write that
       consumes the code, such as a delete, a used mark, a stored last time
-      step or an advanced counter, and no check against such a record before
-      acceptance, such as `otplib`'s `afterTimeStep`. For a backup or
-      recovery code, the write that consumes it removes the matched code
-      from the stored list or marks it used. When the success path calls
-      code that cannot be read, where the consumption may sit, the case is
-      named as unresolved.
+      step or an advanced counter. A check against such a record before
+      acceptance, such as `otplib`'s `afterTimeStep`, does not replace the
+      write. The write counts in the verifier, in the caller that accepts
+      the code, or in a later step without which the acceptance grants
+      nothing. For a backup or recovery code, the write that consumes it
+      removes the matched code from the stored list or marks it used. Where
+      the write may sit in code that cannot be read, the case is named as
+      unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,

@@ -16,6 +16,35 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — software-evaluation (four new modules, security checks aligned across languages)
+
+- **Behaviour change.** `evaluate-software` gains four modules: Python error
+  handling, TypeScript error handling, database access in any language, and test
+  data that leaks into a machine-learning model's training, preprocessing or
+  tuning.
+- **Behaviour change.** A repository's static finding is now split by the files
+  its checks read, with one fresh subagent per group, and a search stands in for
+  reading only when it matches the shape of the code.
+- **Behaviour change.** The TypeScript and Go JWT claims checks now report a
+  token the repository's own service issued when it is accepted after its
+  expiry. The Go check no longer counts an OpenID Connect `id_token_hint` read
+  at the provider's own logout endpoint with its expiry unchecked, when its
+  signature, issuer and audience are still checked.
+- **Behaviour change.** The Python and TypeScript `jwt-signature-not-verified`
+  checks no longer report a claim or header value read from an unverified decode
+  only to choose the verifying key or refuse the token, as the Go check already
+  does.
+- **Behaviour change.** The Go, Python and TypeScript
+  `one-time-code-accepted-twice` checks now also report a code checked against a
+  used mark or a stored time step that accepting it never writes. The Go check
+  again reports a code that confirms the setup of a factor, where nothing
+  records its use.
+- **Behaviour change.** The `secret-compared-by-plain-equality` checks for
+  Python, TypeScript and Go share one rule on session values: a value the server
+  reads from its own server-side session store is not the request's, unless it
+  was copied there from a request.
+- The Go security module's research notes the unmaintained jwx versions.
+
 ### 2026-12-03 — task-board-management (precedent register skills, operating values as defaults)
 
 - **Behaviour change.** New skill `precedent-register-init` creates a central

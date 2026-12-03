@@ -111,7 +111,25 @@ opened, so `searched` names no path, and neither does a glob in the
 `coverage` left every pair unexamined. A report whose `input.scope` names
 another target is not a prior report, and is not read.
 
+**Split the finding of a `repository` by file set.** One context may not hold
+a whole repository, and the checks left for last then go unread. Group the
+loaded static modules by the files their checks read, such as a test suite in
+one group and the production code in another, and start one fresh subagent
+per group to find its candidates. Give each its modules, the scope and what a
+prior report left unexamined. It runs every check of its modules by items 1
+and 5, and returns its candidates and its `coverage` entries. Item 2 starts
+once every finder has returned, and takes every group's candidates together.
+
+- **One group** starts no extra subagent: the running agent finds the
+  candidates itself.
+- **A `diff` or a design** is not split: the running agent finds the
+  candidates in a single pass.
+- **Where no subagent can be started**, the running agent takes the groups
+  in turn, one pass each.
+
 1. Look for each check's defect within the scope, by reading. Run nothing.
+   A search stands in for reading only when it matches the shape of the code
+   the check describes, not the names such code usually carries.
    For a `diff`, a finding sits in the changed lines, and what it rests on
    may be read anywhere in the repository at the new revision, unless the
    check narrows this in its own `evidence`. Each place a check's defect
@@ -355,7 +373,7 @@ each `unresolved` entry with its reason.
 
 ## Status
 
-The library holds fourteen modules, listed in `references/modules/index.yaml`;
+The library holds eighteen modules, listed in `references/modules/index.yaml`;
 each module's `module.yaml` header says which input kinds and phases it
 supports and what triggers it. Two are on architecture: one for a design
 document and one for the design read from a codebase. The static code
@@ -363,15 +381,21 @@ modules read a test suite, the type safety, the error handling or the
 concurrency of Python, TypeScript or Go code, or the security defaults of
 Python, TypeScript or Go code, in a `diff` or a `repository`. A `diff` or a
 `repository` whose contents trigger no static module ends at step 5's
-no-match case. Two static modules are in any language. One reads
-authorization: in a `diff` or a `repository`, a route outside the shared
-check its siblings pass through or a decision that allows when no rule
-matches, and in a `design-document`, a design that names no central
-authorization point. The other reads messaging delivery, loaded only where
-a broker client or a queue library appears: in a `diff` or a `repository`,
-a database write and a publish with no outbox joining them or a consumer
-with no idempotency, and in a `design-document`, a design that states no
-delivery guarantee or assumes exactly-once without saying how.
+no-match case. One more reads the evaluation of a machine-learning model in
+Python, loaded only where a library that trains models appears: in a `diff` or
+a `repository`, test data that reaches training, preprocessing or tuning.
+Three static modules are in any language. One reads authorization: in a `diff`
+or a `repository`, a route outside the shared check its siblings pass through or
+a decision that allows when no rule matches, and in a `design-document`, a
+design that names no central authorization point. One reads database access,
+loaded only where a relational database's client appears: in a `diff` or a
+`repository`, a write based on a read that has gone out of date, related writes
+that can half-finish, or a query run once per item of a list. The other reads
+messaging delivery, loaded only where a broker client or a queue library
+appears: in a `diff` or a `repository`, a database write and a publish with no
+outbox joining them or a consumer with no idempotency, and in a
+`design-document`, a design that states no delivery guarantee or assumes
+exactly-once without saying how.
 Two modules are dynamic, in any language: one starts an application whose
 manifest, or README for a toolchain with no manifest field for it, declares
 a start or serve command, and checks that it reports ready, answers a smoke

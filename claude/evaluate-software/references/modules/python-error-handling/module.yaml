@@ -1,0 +1,310 @@
+# Exceptions swallowed or caught too widely, causes lost when an exception is
+# replaced, and external commands whose failure goes unnoticed, in Python
+# production code, read from its source and never by running it or a linter.
+# Each check rests on a finding in research.md beside this file. The checks do
+# not read test files: one named `test_*.py`, `*_test.py` or `conftest.py`. A
+# test's own exception checks are a testing module's. What a check reads for a
+# diff follows the module contract's `diff` input kind: a called function's
+# body, an exception's class or a caller is read where it lives, inside or
+# outside the diff.
+#
+# "Can raise", in a check's evidence, means shown to: a called function's
+# body, opened, with a `raise` or a failing call that nothing in it guards, or
+# a library call that does input or output or is documented to raise.
+id: python-error-handling
+languages: [python]
+concept: error-handling
+triggers:
+  files:
+    - "**/*.py"
+  manifests: []
+  design-markers: []
+  design-headings: []
+  documented-commands: []
+inputs: [diff, repository]
+phases: [static]
+checks:
+  - id: python-error-handling/exception-swallowed
+    statement: >-
+      A caught exception is dropped by a handler that does nothing, so the
+      failure leaves no trace and the code carries on.
+    evidence: >-
+      The `except` clause or `contextlib.suppress` call quoted with its file
+      and line, the clause's body only `pass`, `...`, a bare `return`,
+      `continue`, `break` or a sleep before a retry; and the operation it
+      guards, named, with what is left undone when that operation fails. Not
+      this defect: an exception that, from the operation guarded, can only
+      mean there was nothing to do or that the thing looked for is absent,
+      such as `FileNotFoundError` from `os.remove`; clean-up on a path that
+      already raises, returns or reports another failure; a retry whose last
+      failure is raised or reported; and a handler with a comment giving the
+      reason the failure can be ignored, where one that only says it is
+      ignored gives none. A handler whose `try` returns on success, followed
+      by code that then runs only on failure, is judged by
+      `every-error-taken-as-expected`.
+    severity: medium
+    rationale: >-
+      What the `try` was doing did not happen and nothing says so, so the
+      fault surfaces later as missing data, with no exception left to trace
+      it by.
+    references:
+      - https://docs.python.org/3/library/contextlib.html#contextlib.suppress
+      - https://docs.astral.sh/ruff/rules/try-except-pass/
+    findings: [suppression-is-for-known-errors]
+  - id: python-error-handling/every-error-taken-as-expected
+    statement: >-
+      A handler written for one expected failure catches a wider class and
+      answers every error the same way, so an unexpected one is reported as
+      that outcome.
+    evidence: >-
+      The `except` clause quoted with its file and line, catching
+      `Exception` or wider, or a base class such as `OSError`; its answer,
+      which means one particular outcome, such as `None` for not found, `[]`
+      for no rows, or a new exception naming one cause; and a failure of
+      another kind, named, that the guarded code can raise and the clause
+      catches. Not this defect: a handler that tests which exception it
+      caught, records it or raises it again; an answer that only says
+      something failed; and a function documented to give that answer on any
+      failure.
+    severity: medium
+    rationale: >-
+      An outage or a programming mistake reads as an empty list or a missing
+      record, so callers create duplicates, overwrite data or tell users it
+      is gone, and the exception that would explain it is lost.
+    references:
+      - https://docs.python.org/3/tutorial/errors.html#handling-exceptions
+      - https://docs.astral.sh/ruff/rules/blind-except/
+    findings: [broad-clauses-catch-the-unexpected]
+  - id: python-error-handling/handler-guards-other-code
+    statement: >-
+      A handler for one operation's expected exception also guards other
+      code that can raise the same class, so a fault there is taken for the
+      expected failure.
+    evidence: >-
+      The `except` clause quoted with its file and line; the operation whose
+      failure its answer describes; and another operation in the same `try`
+      body, its source opened or its documentation named, that can raise the
+      class caught for a different reason. Not this defect: an answer that
+      is right for both operations, and a handler that raises the exception
+      again or records its traceback. A clause catching `Exception` or
+      wider, or a base class such as `OSError`, is judged by
+      `every-error-taken-as-expected`.
+    severity: medium
+    rationale: >-
+      A mistake in the other code, such as a `KeyError` from a missing
+      field, takes the branch written for an ordinary outcome, so the wrong
+      answer is given and the mistake never shows.
+    references:
+      - https://docs.python.org/3/tutorial/errors.html#handling-exceptions
+      - https://google.github.io/styleguide/pyguide.html#244-decision
+    findings: [try-bodies-hold-the-guarded-call]
+  - id: python-error-handling/specific-handler-unreachable
+    statement: >-
+      An `except` clause comes after one that already catches its class, so
+      the handling written for that exception never runs.
+    evidence: >-
+      Both clauses of the one `try` quoted with their file and lines, and
+      the definition or documentation of the classes, named as read, showing
+      that every class the later clause names is one the earlier names or
+      derives from one of them. Two clauses whose bodies do the same are not
+      this defect.
+    severity: medium
+    rationale: >-
+      The retry, message or recovery written for that failure looks present
+      and never happens; the general handler answers it instead.
+    references:
+      - https://docs.python.org/3/reference/compound_stmts.html#except-clause
+      - https://pylint.readthedocs.io/en/stable/user_guide/messages/error/bad-except-order.html
+    findings: [first-matching-clause-runs]
+  - id: python-error-handling/exit-request-swallowed
+    statement: >-
+      A handler that catches everything also catches the request to stop the
+      program, and the program carries on.
+    evidence: >-
+      The clause quoted with its file and line, a bare `except:` or one
+      naming `BaseException`, with a path through it that does not raise the
+      exception again; and the code that then goes on running, such as the
+      next turn of a loop or the caller's next step. Not this defect: a
+      handler after which the program ends; one that keeps the exception for
+      other code, named, to raise; and one that follows a clause raising
+      `KeyboardInterrupt` and `SystemExit` again. Around an `await`, it is
+      judged by `cancellation-swallowed`.
+    severity: medium
+    rationale: >-
+      Ctrl-C and `sys.exit` stop working, so the program has to be killed,
+      which skips the clean-up an orderly exit would have run.
+    references:
+      - https://docs.python.org/3/library/exceptions.html#KeyboardInterrupt
+      - https://docs.python.org/3/library/exceptions.html#SystemExit
+    findings: [exit-exceptions-should-propagate]
+  - id: python-error-handling/cancellation-swallowed
+    statement: >-
+      A coroutine catches its own cancellation and does not raise it again,
+      so the code that cancelled it is not obeyed.
+    evidence: >-
+      The clause or `contextlib.suppress` call quoted with its file and
+      line, catching `asyncio.CancelledError` by name, by `BaseException` or
+      by a bare `except:`, around an `await`, with a path that neither
+      raises it again nor calls the task's `uncancel`. Awaiting a task that
+      the same code has just cancelled is not this defect: the exception
+      expected there is that task's.
+    severity: medium
+    rationale: >-
+      Timeouts and task groups work by cancelling, so a timeout can expire
+      with no `TimeoutError` raised, and a worker told to stop at shutdown
+      keeps going or reports that it finished.
+    references:
+      - https://docs.python.org/3/library/asyncio-task.html#task-cancellation
+    findings: [cancellation-should-propagate]
+  - id: python-error-handling/finally-discards-exception
+    statement: >-
+      A `return`, `break` or `continue` in a `finally` block discards the
+      exception on its way out, so that exception is lost.
+    evidence: >-
+      The statement quoted with its file and line, its control flow leaving
+      the `finally` block, and the operation in the `try` or `except` body,
+      named, whose exception it would discard. Not this defect: a statement
+      inside a function defined in the block; a `break` or `continue` of a
+      loop within it; and a `raise`, which keeps the first exception as the
+      new one's context.
+    severity: high
+    rationale: >-
+      A failed call looks successful to every caller and no handler ever
+      runs, the requests to exit or cancel included.
+    references:
+      - https://docs.python.org/3/reference/compound_stmts.html#finally-clause
+      - https://peps.python.org/pep-0765/
+    findings: [finally-control-flow-discards]
+  - id: python-error-handling/background-exception-never-read
+    statement: >-
+      Work run by an executor or by `asyncio.gather` keeps its exception in
+      a result nobody reads, so its failure goes unnoticed.
+    evidence: >-
+      The call quoted with its file and line, what it runs shown to be able
+      to raise, and every use of its result read, showing one of: a future
+      from `submit` on which nothing calls `result` or `exception`; an
+      executor's `map` whose results are never iterated; or a `gather` with
+      `return_exceptions=True` whose results nothing tests for an exception.
+      Leaving the executor's `with` block, or waiting with
+      `concurrent.futures.wait`, reads no exception. A function that records
+      every failure in its own body, and a call whose adjacent comment says
+      why a failure cannot matter, are not this defect. A task from
+      `asyncio.create_task` that is never awaited is not judged here, since
+      the event loop logs its exception.
+    severity: medium
+    rationale: >-
+      The program waits for the work, sees nothing raised and reports
+      success, while some or all of it failed with no log line.
+    references:
+      - https://docs.python.org/3/library/concurrent.futures.html#future-objects
+      - https://docs.python.org/3/library/asyncio-task.html#asyncio.gather
+    findings: [executors-hold-exceptions, gather-returns-exceptions-as-results]
+  - id: python-error-handling/replaced-exception-hidden
+    statement: >-
+      A caught exception is replaced by one that does not show it, so the
+      report of the failure leaves out its cause.
+    evidence: >-
+      The replacement quoted with its file and line, in one of three forms:
+      a `raise` with `from None`; a `raise` that runs after the `except`
+      clause has ended, with no `from`; or a `sys.exit` or `SystemExit` in
+      the clause. Beside it, what the caught exception says that the new one
+      does not, such as which of several failures happened. Not this defect:
+      a new exception or exit message that includes the caught exception or
+      its text; a handler that has already recorded the caught one; and a
+      caught class that can mean only what the new message says, such as a
+      `KeyError` restated as an `AttributeError` for the same name. A
+      `raise` inside the clause with no `from` keeps the caught exception as
+      context, and is not this defect either.
+    severity: medium
+    rationale: >-
+      The traceback or message names the step that gave up and not what went
+      wrong in it, so the fault has to be reproduced before it can be
+      explained.
+    references:
+      - https://docs.python.org/3/library/exceptions.html#exception-context
+      - https://docs.python.org/3/tutorial/errors.html#exception-chaining
+    findings: [context-is-kept-unless-suppressed, exit-prints-no-traceback]
+  - id: python-error-handling/unexpected-error-logged-as-text
+    statement: >-
+      An unexpected exception is recorded by its message alone, without its
+      type or traceback, so the record does not say what failed.
+    evidence: >-
+      The log or print call quoted with its file and line, in a clause
+      catching `Exception` or wider, writing the exception through `str` or
+      plain formatting; and nothing else in the handler recording its type
+      or traceback, or raising it again. A record made with
+      `logger.exception`, `exc_info` or `repr` is not this defect, and
+      neither is a message written for a person beside such a record.
+    severity: low
+    rationale: >-
+      The message of an unexpected exception can be empty, or only the
+      missing key, and a broad handler gives no other sign of which line
+      raised it.
+    references:
+      - https://docs.python.org/3/library/exceptions.html#BaseException
+      - https://docs.python.org/3/library/logging.html#logging.Logger.exception
+    findings: [exception-text-can-be-empty]
+  - id: python-error-handling/command-failure-ignored
+    statement: >-
+      An external command is run and waited for without its exit status
+      being checked, so the code carries on as if it had succeeded.
+    evidence: >-
+      The call quoted with its file and line, and every use of its result
+      read, showing no test of the exit status: `subprocess.run` without
+      `check=True`, `subprocess.call`, `os.system`, or a `Popen` or asyncio
+      process that is waited for; and what the code then does that needs the
+      command to have worked. `check=False` does not clear it. Not this
+      defect: a failure the code detects in another way, such as by testing
+      for the file the command should have written; and a call whose
+      adjacent comment says why its failure cannot matter.
+    severity: medium
+    rationale: >-
+      The next step works on a missing, stale or partial result: a failed
+      backup is followed by deleting the old ones, and the run reports
+      success.
+    references:
+      - https://docs.python.org/3/library/subprocess.html#subprocess.run
+      - https://docs.astral.sh/ruff/rules/subprocess-run-without-check/
+    findings: [commands-do-not-raise-by-default]
+  - id: python-error-handling/pipeline-failure-hidden
+    statement: >-
+      Several commands are run as one and only the last one's exit status is
+      checked, so an earlier command can fail unnoticed.
+    evidence: >-
+      The call quoted with its file and line, its exit status checked, in
+      one of two forms: a string given to a POSIX shell that joins commands
+      with `|` without setting `pipefail`, or with `;` or a newline without
+      `set -e`; or `Popen` processes joined by a pipe where the status of an
+      earlier one is never read. Beside it, the earlier command, named, and
+      what is wrong with the result when it fails. Commands joined by `&&`,
+      and a last command that itself fails when the earlier one has, are not
+      this defect. A call whose status is not checked at all is judged by
+      `command-failure-ignored`.
+    severity: medium
+    rationale: >-
+      `check=True` looks as if it covers the whole line, so an empty or cut
+      short result is kept as a good one.
+    references:
+      - https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_09_02
+      - https://docs.python.org/3/library/subprocess.html#subprocess.Popen.returncode
+    findings: [shell-status-is-the-last-command]
+  - id: python-error-handling/command-error-output-lost
+    statement: >-
+      A failed command's error output is captured and never shown, so the
+      report gives its exit status and not the reason.
+    evidence: >-
+      The call quoted with its file and line, capturing standard error with
+      `capture_output=True`, `stderr=PIPE` or `stderr=STDOUT` and raising on
+      failure through `check=True`, `check_output` or `check_returncode`;
+      and no handler, in the function or in the callers that catch the
+      exception, reading its `stderr`, `output` or `stdout`. A command whose
+      standard error is not captured is not this defect: it reaches the
+      program's own.
+    severity: low
+    rationale: >-
+      The exception's text holds only the command and its exit status, so
+      the line explaining the failure is discarded and the command has to be
+      run again by hand.
+    references:
+      - https://docs.python.org/3/library/subprocess.html#subprocess.CalledProcessError
+    findings: [command-errors-carry-output-as-data]

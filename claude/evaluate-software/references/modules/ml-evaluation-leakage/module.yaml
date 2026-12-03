@@ -1,0 +1,232 @@
+# Test data that reaches the training, preprocessing or tuning of a model in
+# Python, so that its score looks better than it is. The code is read and never
+# run. Each check rests on a finding in research.md beside this file, which also
+# says which libraries the triggers name. Unit tests are not judged, but a
+# script that scores a model is, even one named `test.py`. A notebook's cells
+# are read in the order written. What a check reads for a diff follows the
+# module contract's `diff` input kind.
+#
+# Three terms used in the checks:
+#
+# - The "split" is whatever decides which rows train a model and which score
+#   it: a library's helper, or code written by hand, such as a slice, a mask,
+#   shuffled indices, a test on a column, or a folder for each set. It may be in
+#   another file. A case that turns on a split made outside the code read, such
+#   as data that arrives already divided, is unresolved.
+# - "Scored rows" are the rows a score is measured on: a test set, a validation
+#   set, or the fold that cross-validation holds out.
+# - A score is "reported" when the code prints, logs, saves or returns it as how
+#   well the model does.
+id: ml-evaluation-leakage
+languages: [python]
+concept: model-evaluation
+triggers:
+  files: []
+  manifests:
+    - "pyproject.toml:scikit-learn"
+    - "pyproject.toml:torch"
+    - "pyproject.toml:tensorflow"
+    - "pyproject.toml:keras"
+    - "pyproject.toml:optax"
+    - "pyproject.toml:xgboost"
+    - "pyproject.toml:lightgbm"
+    - "pyproject.toml:catboost"
+    - "requirements.txt:scikit-learn"
+    - "requirements.txt:torch"
+    - "requirements.txt:tensorflow"
+    - "requirements.txt:keras"
+    - "requirements.txt:optax"
+    - "requirements.txt:xgboost"
+    - "requirements.txt:lightgbm"
+    - "requirements.txt:catboost"
+    - "environment.yml:scikit-learn"
+    - "environment.yml:torch"
+    - "environment.yml:tensorflow"
+    - "environment.yml:keras"
+    - "environment.yml:optax"
+    - "environment.yml:xgboost"
+    - "environment.yml:lightgbm"
+    - "environment.yml:catboost"
+    - "setup.py:scikit-learn"
+    - "setup.py:torch"
+    - "setup.py:tensorflow"
+    - "setup.py:keras"
+    - "setup.py:optax"
+    - "setup.py:xgboost"
+    - "setup.py:lightgbm"
+    - "setup.py:catboost"
+  design-markers: []
+  design-headings: []
+  documented-commands: []
+inputs: [diff, repository]
+phases: [static]
+checks:
+  - id: ml-evaluation-leakage/trained-on-scored-rows
+    statement: >-
+      A model is scored on rows it was trained on, so the score shows what it
+      remembers and not how it does on new data.
+    evidence: >-
+      The line that trains the model and the line that scores it quoted with
+      their file and lines; the score shown to be reported; and the rows shown
+      to be shared, by following both back to the split: there is none, its
+      slices or masks overlap, all the data is passed where the training part
+      was meant, or a random split is drawn a second time with nothing to make
+      it match the first, as when the training and scoring scripts each
+      shuffle. Not this defect: a score labelled as the training score; and a
+      model trained again on all the rows after its score was taken. Copies of
+      a row are judged by `copies-made-before-split`.
+    severity: high
+    rationale: >-
+      A model that only memorised its data gets a near-perfect score, so it is
+      trusted and then fails on the first data it has not seen.
+    references:
+      - https://scikit-learn.org/stable/modules/cross_validation.html
+      - https://arxiv.org/abs/2209.03345
+    findings: [scored-rows-must-be-unseen, random-splits-differ-by-default]
+  - id: ml-evaluation-leakage/copies-made-before-split
+    statement: >-
+      Rows are repeated, altered into new ones or cut into overlapping pieces
+      before the split, so near copies of the scored rows are trained on.
+    evidence: >-
+      The step that makes the copies and the later split quoted with their file
+      and lines, such as oversampling, augmentation or windows that overlap;
+      the split, by a library or by hand, shown to let one original's copies
+      fall on both sides, as a random one does; and the score on those rows
+      shown to be reported. Not this defect: a split that keeps an original and
+      all its copies on one side; and windows split in time order, where only
+      those beside the cut overlap.
+    severity: high
+    rationale: >-
+      The model is tested on rows it has almost seen, so the score measures
+      memory, and it rises with the number of copies.
+    references:
+      - https://imbalanced-learn.org/stable/common_pitfalls.html
+      - https://arxiv.org/abs/2209.03345
+    findings: [copies-cross-a-later-split]
+  - id: ml-evaluation-leakage/sources-divided-by-split
+    statement: >-
+      Different rows from one source, such as a patient or a recording, fall on
+      both sides of the split, so a model meant for new sources is scored on
+      ones it knows.
+    evidence: >-
+      The split, by a library or by hand, quoted with its file and line, and
+      shown to ignore the source; what shows that several rows share one, such
+      as an id column or a loop that cuts each recording into pieces; what shows
+      that the model is meant for sources it has not seen, such as its
+      documentation or the code that uses it; and the score shown to be
+      reported. Where nothing says what the model is meant for, the case is
+      unresolved. Pieces that overlap are judged by `copies-made-before-split`.
+    severity: high
+    rationale: >-
+      The model can score well by recognising the patient or the recording, and
+      that is no help with the next one.
+    references:
+      - https://scikit-learn.org/stable/modules/cross_validation.html#group-cv
+      - https://arxiv.org/abs/2207.07048
+    findings: [rows-of-one-source-are-dependent]
+  - id: ml-evaluation-leakage/trained-on-later-rows
+    statement: >-
+      A model that predicts later values is trained on rows from after the ones
+      it is scored on.
+    evidence: >-
+      The split, by a library or by hand, quoted with its file and line, and
+      shown to put later rows in the training data, as a shuffle or ordinary
+      cross-validation does; what shows that the model predicts ahead in time,
+      such as a target taken from a later row; and the score shown to be
+      reported. A date column alone does not show it. Not this defect: a split
+      by date, or folds that each train only on earlier rows.
+    severity: high
+    rationale: >-
+      In use the model never has the future to learn from, so it does worse
+      than its score from the first day.
+    references:
+      - https://scikit-learn.org/stable/modules/cross_validation.html#timeseries-cv
+      - https://arxiv.org/abs/2207.07048
+    findings: [later-rows-reveal-the-future]
+  - id: ml-evaluation-leakage/labels-used-before-split
+    statement: >-
+      The labels of the scored rows help to choose or build the features the
+      model is trained on.
+    evidence: >-
+      The step that reads the labels quoted with its file and line, in a library
+      or by hand, such as keeping the columns that best match the label or
+      replacing a category with its average label; the rows it reads shown to
+      include the scored rows, by following both back to the split; and the
+      score of a model trained on those features shown to be reported. Not this
+      defect: a step fitted on the training rows alone, as a pipeline does in
+      each fold; and a feature made from labels already known when the
+      prediction is made, such as yesterday's sales.
+    severity: medium
+    rationale: >-
+      Features that match the scored labels by chance are kept, and with many
+      columns and few rows even random data then seems predictable.
+    references:
+      - https://scikit-learn.org/stable/common_pitfalls.html#data-leakage-during-pre-processing
+      - https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.TargetEncoder.html
+    findings: [label-based-steps-leak-labels]
+  - id: ml-evaluation-leakage/preprocessing-fitted-before-split
+    statement: >-
+      A preprocessing step learns from the scored rows as well as the training
+      rows, so the training data carries information about them.
+    evidence: >-
+      The step quoted with its file and line, in a library or by hand, such as
+      a scaler's `fit`, a column's mean used to scale or fill it, a PCA or a
+      vocabulary; what it learns from shown to include the scored rows, by
+      following both back to the split; and the score of a model trained on its
+      output shown to be reported. Not this defect: a step that treats each row
+      by itself, such as a logarithm; numbering the class labels; and a step
+      fitted on the training rows alone, as a pipeline does in each fold. A
+      step that reads the labels is judged by `labels-used-before-split`.
+    severity: low
+    rationale: >-
+      The effect on the score is often small, but nothing in the result shows
+      when it is not.
+    references:
+      - https://scikit-learn.org/stable/common_pitfalls.html#data-leakage
+      - https://arxiv.org/abs/2209.03345
+    findings: [preprocessing-learns-from-training-rows, scaling-leaks-are-often-small]
+  - id: ml-evaluation-leakage/chosen-by-reported-score
+    statement: >-
+      Several models, settings or random seeds are scored on the same rows, and
+      the best one's score there is reported as its result.
+    evidence: >-
+      The line that scores the candidates quoted with its file and line, and the
+      rows followed back to the split, by a library or by hand; what shows the
+      choice, such as code that keeps the best, a search's `best_score_`, or a
+      comment or document saying that a setting was picked by that score; the
+      chosen one's score on those rows shown to be reported; and no score for it
+      on rows kept out of the choice. The set's name does not matter. Not this
+      defect: a comparison that reports every candidate's score and picks none.
+      Where one model's settings are tried in turn on a test set and nothing
+      shows whether one was picked, or the final test is said to be elsewhere,
+      the case is unresolved. A choice between the epochs of one training run is
+      judged by `stopped-by-reported-score`.
+    severity: high
+    rationale: >-
+      The best of many scores is partly luck, so the reported result is higher
+      than the model will reach on new data.
+    references:
+      - https://scikit-learn.org/stable/modules/grid_search.html#model-selection-development-and-evaluation
+      - https://arxiv.org/abs/2209.03345
+    findings: [choosing-by-a-score-inflates-it]
+  - id: ml-evaluation-leakage/stopped-by-reported-score
+    statement: >-
+      Training stops, or keeps its best epoch, by the score on the same rows
+      that then give the reported result.
+    evidence: >-
+      The line that stops training or keeps the best epoch quoted with its file
+      and line, in a library's callback or by hand, such as
+      `best = max(best, accuracy)`; the rows it watches followed back to the
+      split, by a library or by hand; the score on those rows shown to be
+      reported; and no score for the kept model on other rows. Not this defect:
+      a score logged at every epoch while the number of epochs is fixed
+      beforehand and the last one is reported. Where the final test is said to
+      be elsewhere, the case is unresolved.
+    severity: medium
+    rationale: >-
+      The reported epoch is the one that happened to suit the test rows, so the
+      result is better than the model will do on others.
+    references:
+      - https://arxiv.org/abs/1911.07698
+      - https://lightning.ai/docs/pytorch/stable/common/evaluation_intermediate.html
+    findings: [stopping-on-test-rows-leaks]

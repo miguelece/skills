@@ -132,6 +132,47 @@ app.delete("/users/:id", async (req, res) => {
 });
 ```
 
+**Bad.** The unverified `uid` claim finds the user whose own key then
+verifies the token, but a failed verify is only logged, so the function
+returns whoever a forged token names:
+
+```typescript
+import jwt from "jsonwebtoken";
+
+async function userByToken(token: string): Promise<User | null> {
+  const claims = jwt.decode(token);
+  if (claims === null || typeof claims === "string") return null;
+  const user = await users.findById(claims.uid);
+  if (user === null) return null;
+  try {
+    jwt.verify(token, user.tokenKey, { algorithms: ["HS256"] });
+  } catch (error) {
+    logger.warn("token not verified", error);
+  }
+  return user;
+}
+```
+
+**Good.** The same function returns nothing when the verify fails, so before
+it succeeds the claim and the user it finds only choose the key or refuse
+the token:
+
+```typescript
+async function userByToken(token: string): Promise<User | null> {
+  const claims = jwt.decode(token);
+  if (claims === null || typeof claims === "string") return null;
+  const user = await users.findById(claims.uid);
+  if (user === null) return null;
+  try {
+    jwt.verify(token, user.tokenKey, { algorithms: ["HS256"] });
+  } catch (error) {
+    logger.warn("token not verified", error);
+    return null;
+  }
+  return user;
+}
+```
+
 **Bad.** `jwt-simple`'s `decode` is called with `noVerify` set to `true`,
 and the subject it returns is the account the request acts as:
 

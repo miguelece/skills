@@ -324,21 +324,34 @@ checks:
       issuer always sets it is not in the code; a refresh flow that reads an
       expired token only to reissue one after a separate check, such as a
       stored refresh token or session looked up and found valid; a verify in
-      a test; a token the repository's own service issues and verifies, with
-      a key it holds or a key set it publishes; an `aud` compared, in the
-      code read, with the application's own client id before the claims are
-      used; under any of the three forms, a token read from the response of
-      a token request the server itself sends to the identity provider's
-      token endpoint, a code exchange or a refresh, traced in the code read
-      to an `oauth2.Config` `Exchange` or `TokenSource` refresh, read by
-      `Extra("id_token")`, or to the body of a POST the code sends to the
-      token URL, over an HTTP client that does not set
-      `InsecureSkipVerify: true` and a token URL not written `http://`,
-      since the server fetched it for itself and no one presents it, while
-      a client or token URL whose source cannot be read leaves the case
-      unresolved; and a call with signature verification off, which
-      `go-security-defaults/jwt-signature-not-verified` reads. A call
-      through any other JWT library is named as unresolved.
+      a test; under the third form, a token the repository's own service
+      issues and verifies, with a key it holds or a key set it publishes;
+      under the first or second form, such a token only where the `exp` and
+      `nbf` it carries are compared, in the code read, with the current time
+      and a token outside them is refused before its other claims are used,
+      or where its claims only choose the tokens or sessions to revoke or end
+      and it is not an `id_token_hint`, while any other such token under
+      those two forms is still reported; an `aud` compared, in the code read,
+      with the application's own client id before the claims are used; an
+      OpenID Connect `id_token_hint` read at the provider's own logout
+      endpoint, under the first or second form, with its expiry unchecked and
+      its signature, issuer and audience still checked, `iss` compared, in
+      the code read, with the provider's own issuer and `aud` matched to a
+      client registered with it, since RP-Initiated Logout lets the provider
+      accept the hint after its `exp` and its claims only choose the session
+      to end, while a hint with its audience or issuer unchecked as well is
+      still reported; under any of the three forms, a token read from the
+      response of a token request the server itself sends to the identity
+      provider's token endpoint, a code exchange or a refresh, traced in the
+      code read to an `oauth2.Config` `Exchange` or `TokenSource` refresh,
+      read by `Extra("id_token")`, or to the body of a POST the code sends to
+      the token URL, over an HTTP client that does not set
+      `InsecureSkipVerify: true` and a token URL not written `http://`, since
+      the server fetched it for itself and no one presents it, while a client
+      or token URL whose source cannot be read leaves the case unresolved;
+      and a call with signature verification off, which
+      `go-security-defaults/jwt-signature-not-verified` reads. A call through
+      any other JWT library is named as unresolved.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -358,7 +371,8 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/jwt.go
       - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
-    findings: [jwt-audience-must-be-validated, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls]
+      - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+    findings: [jwt-audience-must-be-validated, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, logout-hint-is-accepted-after-expiry]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`
@@ -405,15 +419,16 @@ checks:
       `slices.Contains` or `slices.Index`. A value the server reads from its
       own server-side session store, or computes from one, is not the
       request's, though the request's cookie selects the session; a value
-      carried in a client-side cookie session is the request's. And no
-      `subtle.ConstantTimeCompare` or `hmac.Equal` call on the path from the
-      request's value to the decision. A name alone, such as `token` or
-      `secret`, is not the trace, and a side traced into a helper whose source
-      cannot be read leaves the case unresolved. Not this defect: a digest
-      looked up by hash, where the request's value is hashed and the hash used
-      to find the stored record; a password checked by a bcrypt or argon2
-      verify call, such as `bcrypt.CompareHashAndPassword`; and a value that
-      is not a secret, such as a user name or a public identifier.
+      copied into that store from a request, or carried in a client-side
+      cookie session, is the request's. And no `subtle.ConstantTimeCompare` or
+      `hmac.Equal` call on the path from the request's value to the decision.
+      A name alone, such as `token` or `secret`, is not the trace, and a side
+      traced into a helper whose source cannot be read leaves the case
+      unresolved. Not this defect: a digest looked up by hash, where the
+      request's value is hashed and the hash used to find the stored record; a
+      password checked by a bcrypt or argon2 verify call, such as
+      `bcrypt.CompareHashAndPassword`; and a value that is not a secret, such
+      as a user name or a public identifier.
     severity: medium
     rationale: >-
       Plain equality is not documented as constant-time, so its running time
@@ -460,19 +475,14 @@ checks:
       HOTP verification, or the lookup of an emailed, texted or reset code
       or of a stored backup or recovery code; and the success path read to
       its return, showing no write that consumes the code, such as a delete,
-      a used mark, a stored last accepted time step or an advanced counter,
-      and no check against such a record before acceptance. For a backup or
-      recovery code, the write that consumes it removes the matched code
-      from the stored list or marks it used. When the success path calls
-      code that cannot be read, where the consumption may sit, the case is
-      named as unresolved. Not this defect: a verification whose success, in
-      the code read, only confirms the setup of a factor not yet enabled for
-      the account the request is already authenticated as, and gates no
-      sign-in, reset, step-up or other authentication, since replaying it
-      opens nothing. A confirmation that proves control of an email address or
-      phone number, which a later step binds to the account or trusts, stays
-      this defect; where the flag or record that success sets is read by code
-      that cannot be read, the case is named as unresolved.
+      a used mark, a stored last accepted time step or an advanced counter.
+      A check against such a record before acceptance does not replace the
+      write. The write counts in the verifier, in the caller that accepts
+      the code, or in a later step without which the acceptance grants
+      nothing. For a backup or recovery code, the write that consumes it
+      removes the matched code from the stored list or marks it used. Where
+      the write may sit in code that cannot be read, the case is named as
+      unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,
