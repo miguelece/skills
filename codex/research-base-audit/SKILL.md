@@ -86,8 +86,8 @@ provenance, or a decision, is not a claim about the present and is not judged.
 A decision is an imperative or a recommendation addressed to the reader; a fact
 embedded in one is still judged, and a hypothesis or an argument the record
 states is judged as a claim. Provenance means the history of the record's own
-wording; a clause saying what this lab has or has not tested, or recounting a
-test the record ran, is a fact about the present and is judged.
+wording; a clause saying what the repository has or has not tested, or
+recounting a test the record ran, is a fact about the present and is judged.
 
 A dated note, one opening with a date and a verb such as *AMENDED*, *Updated*,
 *Rewritten*, *Restated* or *Added*, is judged together with the passage it

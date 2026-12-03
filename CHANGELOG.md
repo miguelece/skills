@@ -16,6 +16,18 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — research-tooling (synthesize-research in any research base)
+
+- **Behaviour change.** `synthesize-research` works in any repository's
+  research base: it reads the layers from `base.json`, and names where a
+  finding would be promoted only if the repository's instructions name a
+  target. Otherwise it reports the finding as ready and leaves the target to
+  you.
+- The research base model and the index script state their reasons without one
+  repository's history.
+- The report-form reference keeps each rule and its evidence mark, and drops
+  the measurements behind them.
+
 ### 2026-12-03 — quality-of-life (commit convention default, references)
 
 - **Behaviour change.** `commit` and `post-creation-audit` now follow a

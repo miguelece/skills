@@ -39,12 +39,10 @@ space; blank lines are skipped. An absent list is an empty one. A line that does
 not parse is reported with `decline-line-malformed`, naming the line, and the
 mode exits 2 and lists nothing rather than guess what was meant.
 
-**The base is an argument, not a location.** This script used to derive it from
-`__file__` and so only worked while it sat inside `research/` itself; it is
-bundled into a skill payload now, where no such directory exists at any depth.
-`validate_board.py --board` and `generate_index.py --board` take the directory
-they operate on for the same reason, and this matches them, as does
-`validate_base.py --base`.
+**The base is an argument, not a location.** This script is bundled into a skill
+payload, where no base exists at any depth, so deriving one from `__file__`
+would find nothing. `validate_base.py --base` takes the directory it operates on
+for the same reason.
 
 Standard library only. Frontmatter is read through `validate_base.py`, the base's
 one parser, which sits beside this script in every bundle that carries it.
@@ -63,9 +61,9 @@ import validate_base
 BEGIN = "<!-- BEGIN GENERATED INDEX -->"
 END = "<!-- END GENERATED INDEX -->"
 
-# Open work first, settled last — the same "actionable first" order the task
-# board uses. Anything unrecognized sorts after the known ones, and so does a
-# frozen record, which renders its regime in the status column.
+# Open work first, settled last, so what can still be acted on is read first.
+# Anything unrecognized sorts after the known ones, and so does a frozen record,
+# which renders its regime in the status column.
 STATUS_RANK = {"exploring": 0, "supported": 1, "promoted": 2}
 
 
@@ -73,8 +71,8 @@ def read_frontmatter(text: str) -> dict[str, str]:
     """Return the top-level scalar fields of a leading `--- ... ---` block.
 
     A view over `validate_base.read_frontmatter`, the base's one parser: list
-    values are irrelevant to the index and are dropped here, so this module's
-    contract is unchanged while nothing is parsed twice.
+    values are irrelevant to the index and are dropped here, so this function
+    returns scalars alone while nothing is parsed twice.
     """
     return {
         key: value

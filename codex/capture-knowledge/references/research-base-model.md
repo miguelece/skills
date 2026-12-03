@@ -28,17 +28,13 @@ error instead.
 **What that rule costs is file movement, and a research base cannot afford it.**
 A base's records are cited from across the repository, so moving one breaks
 every citation that named its old path, and repairing those links is what the
-maintenance actually consists of. The cost was measured first-hand in the
-repository this model was written for and is recorded in the finding
-*location-keyed-to-kind-not-state*: among that repository's closed records, the
-two most frequent reasons for a post-closure commit are both link repair caused
-by a move, and its research records are the most heavily cited class it holds.
+maintenance actually consists of. The more a base is cited, the more links each
+move breaks.
 
 **Read that as directional.** It is one repository, measured under one set of
-conventions, and the citation instrument counts occurrences of a filename stem
-rather than resolved links, which over-counts. The direction is not in doubt;
-the figures are not portable out of that corpus, and are quoted there with the
-counting rule that produced them rather than restated here.
+conventions, and the citation count read occurrences of a filename stem rather
+than resolved links, which over-counts. The direction is not in doubt; the
+figures are not portable to another repository, and are not restated here.
 
 **Frontmatter-as-truth and the generated index transfer without qualification.**
 Those are the board's genuinely portable half. What does not transfer is
@@ -339,15 +335,15 @@ Two things follow, and both are easy to get wrong:
 ## What this model deliberately does not carry
 
 **No trim role.** The intuition that a base must be pruned as it grows treats
-accumulation as the cost. In the corpus this model was measured against the cost
-is movement, and **trimming a citation-dense corpus creates movement** — every
+accumulation as the cost. Where records are cited densely the cost is
+movement, and **trimming a citation-dense corpus creates movement** — every
 removal breaks the citations that named what was removed. Frozen records that
 nothing re-verifies are cheap to keep and expensive to touch.
 
-**That is a conclusion about this corpus, not a prohibition.** A base that
-measures a genuine accumulation cost in its own repository has grounds this one
-does not. What is ruled out is carving the role out by analogy, on the
-assumption that because a board archives, a base must prune.
+**That is a directional conclusion, not a prohibition.** A base that measures
+a genuine accumulation cost in its own repository has grounds to add the role.
+What is ruled out is carving the role out by analogy, on the assumption that
+because a board archives, a base must prune.
 
 **No status-derived folders**, per *The rule*. This is worth restating as a
 non-feature, because it is the first thing anyone adapting a board will add
