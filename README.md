@@ -66,6 +66,9 @@ the rest operate on the board it creates.
 | `tranche-gate` | Analyse a closed tranche or any batch of agent commits, clean it up, and report |
 | `to-follow-on` | Carve work off an in-flight task into its own task |
 | `task-board-triage` | Reconcile board state with what the repo actually shows |
+| `precedent-register-init` | Create a register for the rulings you want agents to reuse |
+| `precedent-register-collect` | Carry rulings that apply elsewhere into one central register |
+| `precedent-register-digest` | Load a repository's standing rulings into every session |
 
 ### Diataxis documentation
 
