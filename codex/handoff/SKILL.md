@@ -54,10 +54,10 @@ Start from [assets/handoff.md](assets/handoff.md).
    It also carries a `### What is pending` subsection: the ranked shortlist of
    what could be picked up next, each candidate with its gate and its owner,
    and separately what is deliberately not a candidate. Write it **whether or
-   not** a directive was given. Its value does not depend on one — gating it on
-   a directive is what left three consecutive sessions rebuilding the list by
-   hand. For how to order those candidates, and for what a stopping point must
-   buy beyond context relief, follow
+   not** a directive was given. Its value does not depend on one — gated on a
+   directive, it is missing exactly when a session opens without one, and that
+   session rebuilds the list by hand. For how to order those candidates, and
+   for what a stopping point must buy beyond context relief, follow
    [references/session-queue.md](references/session-queue.md).
 2. **Orientation.** Where the work lives. A directory tree if the layout is not
    obvious. Which repository, which branch, whether anything is uncommitted.
@@ -107,8 +107,8 @@ not unresolved**. Its referent is the *What is pending* enumeration the section
 carries anyway, so record the clause verbatim and resolve it to that list. The
 directive means *enumerate what is pending, and ask*; the enumeration is the
 answer to it rather than a substitute for one. Recording it as an agenda you
-failed to resolve mislabels a satisfied directive, which is what happened three
-sessions running.
+failed to resolve mislabels a satisfied directive, and the next session then
+re-resolves an agenda that was already answered.
 
 Executing the directive instead is the failure this section exists to prevent,
 and it is expensive exactly when it happens: the invocation exists *because*

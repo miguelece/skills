@@ -107,7 +107,9 @@ tracked, name the rule.
 
 <Exact, copy-pasteable, each with the directory to run it from.>
 
-```powershell
+```text
+# <Write each command in the repository's own shell, and tag this fence
+# with that shell's name.>
 # <what this does>
 <command>
 ```

@@ -21,8 +21,10 @@ chore(docs): update environment variable reference
 
 ## Type — a deliberately small vocabulary
 
-Primarily four values. Keeping this list short is the point: a type that can
-mean anything sorts nothing.
+Follow the repository's own commit convention where it has one: its
+instruction file, its contributing guide, or the types its history already
+uses. Otherwise, use these four. Keeping this list short is the point: a type
+that can mean anything sorts nothing.
 
 | Type | Use for |
 | --- | --- |

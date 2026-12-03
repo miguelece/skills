@@ -110,11 +110,12 @@ rejected non-fast-forward is reconciled. One prompt per push was rejected as the
 fatigue the paragraph above warns about, and an approval that covered whatever
 followed it would be a blank cheque.
 
-A remote's visibility labels its entry and never decides whether to ask. Until
-2026-10-29 the rule asked only for a public remote, so a probe answering
-*private* removed the question — and authenticating `gh` on one host removed it
-silently, because the probe had started working. Keying the prompt on the
-operation alone has no such failure direction.
+A remote's visibility labels its entry and never decides whether to ask. A
+rule that asked only for a public remote would hang the question on a
+visibility probe: a probe answering *private* would remove it, and a probe that
+starts working where it used to fail, once a CLI is authenticated, would remove
+it silently. Keying the prompt on the operation alone has no such failure
+direction.
 
 Key the confirmation on the operation, never on who composed the invocation.
 Keying it on the invoker means keying it on the model's own account of who typed

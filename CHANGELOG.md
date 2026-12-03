@@ -16,6 +16,16 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — quality-of-life (commit convention default, references)
+
+- **Behaviour change.** `commit` and `post-creation-audit` now follow a
+  repository's own commit convention where it has one, and use their four
+  types only otherwise. The `handoff` template's commands are written in the
+  repository's own shell.
+- The report-form reference keeps each rule and its evidence mark, and drops
+  the measurements behind them. The session-queue reference speaks of the
+  skills' own scope.
+
 ### 2026-12-03 — diataxis-doc-migration (report-form reference)
 
 - The report-form reference keeps each rule and its evidence mark, and drops
