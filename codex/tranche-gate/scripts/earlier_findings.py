@@ -17,8 +17,8 @@ any other.
 Under each gate report it reads the `### Findings` subsection, up to the next
 heading. A table there opens with a header whose first two cells are *ID* and
 *Item*, and each row's first two cells are a finding id `F<n>` and a checklist
-item `D<n>`. Nothing else in a row is read: the task and citation cells have
-varied between reports, and the count needs neither. A subsection with no
+item `D<n>`. Nothing else in a row is read: the task and citation cells can
+vary between reports, and the count needs neither. A subsection with no
 table, such as "None.", holds no findings.
 
 Output is one JSON object on stdout:
@@ -31,9 +31,8 @@ by record, then finding number. Standard library only, and deterministic.
 
 A record's `status` is read by the board's own parser, `validate_board.py`,
 imported as a sibling module, so a value the board accepts, such as a quoted
-`"done"`, reads the same here. The script therefore runs from its bundle's
-`scripts/` directory, where the build places `validate_board.py` beside it,
-and not from `src/` alone.
+`"done"`, reads the same here. The script therefore runs from its own
+bundle's `scripts/` directory, where `validate_board.py` sits beside it.
 
 Exit 0 with the report. Exit 2, naming the record, when a gate report has no
 findings subsection, its table's header is not *ID* then *Item*, or a row's

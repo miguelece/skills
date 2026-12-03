@@ -16,6 +16,40 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — task-board-management (precedent register skills, operating values as defaults)
+
+- **Behaviour change.** New skill `precedent-register-init` creates a central
+  judgment register, at a location you name, or a repository's own
+  `precedents.md`.
+- **Behaviour change.** New skill `precedent-register-collect` carries a
+  repository's transferable rulings to the central register on your yes, and
+  can search records for rulings never recorded. An entry's *Scope* now opens
+  with `transferable:` or `this repository:`.
+- **Behaviour change.** New skill `precedent-register-digest` loads a
+  repository's standing rulings into every session through files you agree to.
+  It refuses an entry holding an HTML comment, and shows what changed at each
+  regeneration.
+- **Behaviour change.** `supervise-implementation` and `tranche-gate` state
+  the model, context window, running-time target, per-task cap and size limit
+  as defaults your repository's instructions override. The attempt accounting
+  counts only the checkers that ship, plus those declared through `--also` and
+  `--also-check`.
+- **Behaviour change.** `supervise-implementation` sends a transferable
+  guidance ruling to the repository's register and, by offer, to a central
+  one.
+- **Behaviour change.** `tranche-gate` checks a task id in prose only under
+  directories your repository declares through `--shipped-prose`, with
+  `--skip` and `--checklist` beside it, and reads the ids from `--board`. Its
+  text covers published behaviour of any kind, and workers follow the
+  repository's own task-id convention.
+- **Behaviour change.** The board validator resolves citations against the
+  whole repository wherever the board sits, and reads ignored directories from
+  the root `.gitignore` instead of a built-in list.
+- The board model, task schema, scripts and references explain their rules
+  without one repository's history.
+- The report-form reference keeps each rule and its evidence mark, and drops
+  the measurements behind them.
+
 ### 2026-12-03 — software-evaluation (security checks, Go error assertions)
 
 - **Behaviour change.** `go-security-defaults`: `jwt-signature-not-verified`

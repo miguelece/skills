@@ -1,0 +1,6 @@
+interface:
+  display_name: Load Precedent Digest
+  short_description: Load a repository's rulings into every session
+  default_prompt: Use $precedent-register-digest to load our rulings every session.
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: Initialize Precedent Register
+  short_description: Create a central or repository precedent register
+  default_prompt: Use $precedent-register-init to create a precedent register.
+policy:
+  allow_implicit_invocation: true

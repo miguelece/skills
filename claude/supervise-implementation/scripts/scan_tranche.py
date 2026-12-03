@@ -6,7 +6,8 @@ JSON report. Every list is a set of candidates, not of defects: the gate
 verifies each against the code before it acts on it.
 
     scripts/scan_tranche.py --repo . --base <tranche-base> --tip <tranche-tip> \\
-        [--record <board>/<tranche-record>.md] [--board <board>]
+        [--record <board>/<tranche-record>.md] [--board <board>] \\
+        [--shipped-prose <dir> ...] [--skip <path> ...] [--checklist <path> ...]
 
     scripts/scan_tranche.py --repo . --base <tranche-base> --tip <head> --size \\
         [--board <board>]
@@ -41,25 +42,27 @@ verifies each against the code before it acts on it.
   is missed; in any other file, after a `#`, `//` or `<!--` on the line.
 - **task_refs** (D13): task-board references on lines the tranche added. A
   `kind: id` is a whole-word match of a board id (the `id:` of each task file
-  under a `tasks/` directory) in anything but a doc. A doc is a prose file,
-  `.md`, `.rst`, `.txt` or `.adoc`, outside a project's shipped `src/` or
-  `shared/`: those are the formats a reader follows a task id from, while
-  code, configuration and data run or ship with the id in them. A `.txt`
-  that is really configuration, such as a requirements file, is read as a
-  doc too. A `kind: label` is an opaque label, one or two capitals and one
-  or two digits, in any file, unless the same file defines it by opening a
-  table row or list item with it; heading levels H1 to H6 and lint codes such
-  as MD024 are not labels. The tranche gate's own checklist ids, read at the
-  tip from the table of each tracked
-  `<project>/src/tranche-gate/references/checklist.md`, count as defined in
-  every file under that `<project>/` and nowhere else, since the gate's
-  files, scripts and tests cite them by design. Python is read in its
-  comments and docstrings only, YAML and TOML in their comments, from the
-  first `#` after a space that is not inside a single- or double-quoted
-  value on the same line, JSON not at all; anything under a `tasks/` or
-  `fixtures/` directory is not read, nor anything under `research/eval/runs/`
-  at the repository's root, an eval driver's printed report of data its
-  eval set defines.
+  under `--board`) in anything but a doc. A doc is a prose file, `.md`,
+  `.rst`, `.txt` or `.adoc`, outside the shipped prose the repository
+  declares with `--shipped-prose`: those are the formats a reader follows a
+  task id from, while code, configuration and data run or ship with the id
+  in them. A `.txt` that is really configuration, such as a requirements
+  file, is read as a doc too. A `kind: label` is an opaque label, one or two
+  capitals and one or two digits, in any file, unless the same file defines
+  it by opening a table row or list item with it; heading levels H1 to H6
+  and lint codes such as MD024 are not labels. The ids of each `--checklist`
+  table, read at the tip, count as defined in every file under the directory
+  holding the shipped prose directory the checklist sits in, or in every
+  file when it sits in none, since a checklist's own files, scripts and
+  tests cite its ids by design. Python is read in its comments and
+  docstrings only, YAML and TOML in their comments, from the first `#` after
+  a space that is not inside a single- or double-quoted value on the same
+  line, JSON not at all; nothing under `--board`, under a `fixtures/`
+  directory or under a `--skip` path is read. A declared directory with no
+  `/` inside it names a directory of that name at any depth, any other a
+  path from the repository's root. `task_refs_not_checked` names each half
+  that did not run, and why: no task id is checked without `--board`, and
+  none in prose without `--shipped-prose`.
 - **size**: changed lines, as `git diff --shortstat` counts them, raw and
   without generated regions, and `outside_board`: the second count less
   every file patch whose sides, old and new, all lie under `--board`, so a
@@ -812,29 +815,48 @@ DEFINES_LABEL = re.compile(
 TASK_ID = re.compile(r"^id:\s*(\S+)\s*$", re.MULTILINE)
 QUOTE_OPENS_AFTER = " \t:[{,="
 DOC_SUFFIXES = (".md", ".rst", ".txt", ".adoc")
-CHECKLIST = "src/tranche-gate/references/checklist.md"
 CHECKLIST_ROW = re.compile(r"^\|\s*([A-Z]{1,2}[0-9]{1,2})\s*\|", re.MULTILINE)
 DATA_SUFFIXES = (".json",)
 COMMENTED_SUFFIXES = (".yaml", ".yml", ".toml")
-NOT_SCANNED = {"tasks", "fixtures"}
-NOT_SCANNED_UNDER = ("research/eval/runs/",)
-SHIPPED = {"src", "shared"}
+NOT_SCANNED = {"fixtures"}
 
 
-def board_ids(files: dict[str, str]) -> list[str]:
-    """The `id:` of every task file under a `tasks/` directory, from its frontmatter."""
+def declared_dir(path: str, declared: str) -> str | None:
+    """The directory of `path` a declared directory names, or None.
+
+    A declaration holding no `/` but a trailing one names a directory of that
+    name at any depth; any other is a path from the repository's root.
+    """
+    declared = declared.strip("/")
+    if "/" in declared:
+        return declared if under(path, declared) else None
+    parts = path.split("/")[:-1]
+    return "/".join(parts[:parts.index(declared) + 1]) if declared in parts else None
+
+
+def board_ids(files: dict[str, str], board: str) -> list[str]:
+    """The `id:` of every task file under the board, from its frontmatter."""
     ids = set()
     for path, text in files.items():
-        if "tasks" in path.split("/")[:-1] and path.endswith(".md") and text.startswith("---\n"):
+        if under(path, board) and path.endswith(".md") and text.startswith("---\n"):
             front = text[4:].split("\n---", 1)[0]
             ids.update(TASK_ID.findall(front))
     return sorted(ids, key=lambda i: (-len(i), i))
 
 
-def checklist_ids(files: dict[str, str]) -> dict[str, set[str]]:
-    """Each project holding the tranche gate's checklist, as its path prefix, with the ids of its table."""
-    return {path[:-len(CHECKLIST)]: set(CHECKLIST_ROW.findall(text)) for path, text in files.items()
-            if path == CHECKLIST or path.endswith("/" + CHECKLIST)}
+def checklist_ids(files: dict[str, str], checklists: list[str], shipped: list[str]) -> dict[str, set[str]]:
+    """Each checklist's scope, as a path prefix, with the ids of its table.
+
+    A checklist under a shipped prose directory scopes to the directory that
+    holds it, the tree its skill, scripts and tests share; any other to the
+    whole repository.
+    """
+    scoped: dict[str, set[str]] = {}
+    for path in checklists:
+        holder = next(filter(None, (declared_dir(path, d) for d in shipped)), None)
+        scope = "" if holder is None or "/" not in holder else holder.rsplit("/", 1)[0] + "/"
+        scoped.setdefault(scope, set()).update(CHECKLIST_ROW.findall(files.get(path, "")))
+    return scoped
 
 
 def hash_comment(line: str) -> str:
@@ -880,16 +902,16 @@ def docstring_lines(text: str) -> set[int] | None:
     return spans
 
 
-def scanned_text(path: str, files: dict[str, str]) -> Callable[[int, str], str] | None:
+def scanned_text(path: str, files: dict[str, str], skipped: list[str] = ()) -> Callable[[int, str], str] | None:
     """How to read an added line of `path` for references, or None when the file is not scanned.
 
     Python is read in its comments and docstrings only, so string literals a
     test parses stay out; YAML and TOML in their comments; JSON not at all, as
-    data; anything else whole. Eval run output is skipped by its full path
-    prefix, so a `runs/` directory elsewhere and a `.txt` doc stay read.
+    data; anything else whole. A `fixtures/` directory is data at any depth;
+    each skipped path is matched as a declared directory.
     """
     if (NOT_SCANNED & set(path.split("/")[:-1]) or path.endswith(DATA_SUFFIXES)
-            or path.startswith(NOT_SCANNED_UNDER)):
+            or any(declared_dir(path, d) for d in skipped)):
         return None
     if path.endswith(".py"):
         text = files.get(path, "")
@@ -902,23 +924,32 @@ def scanned_text(path: str, files: dict[str, str]) -> Callable[[int, str], str] 
     return lambda _, line: line
 
 
-def ids_barred(path: str) -> bool:
-    """A task id is allowed only in a doc: a prose file outside a project's shipped `src/` or `shared/`."""
-    return not path.endswith(DOC_SUFFIXES) or bool(SHIPPED & set(path.split("/")[:-1]))
+def ids_barred(path: str, shipped: list[str] = ()) -> bool:
+    """A task id is allowed only in a doc: a prose file outside the shipped prose the repository declares."""
+    return not path.endswith(DOC_SUFFIXES) or any(declared_dir(path, d) for d in shipped)
 
 
-def task_refs(patches: list[FilePatch], files: dict[str, str]) -> list[dict]:
+def task_refs_not_checked(board: str | None, shipped: list[str]) -> list[str]:
+    """Each half of the task-id check that did not run, and why."""
+    if board is None:
+        return ["task ids: no board"]
+    return [] if shipped else ["task ids in prose: no shipped prose declared"]
+
+
+def task_refs(patches: list[FilePatch], files: dict[str, str], board: str | None = None,
+              shipped: list[str] = (), skipped: list[str] = (), checklists: list[str] = ()) -> list[dict]:
     """Over authored patches: task ids where they are barred, and labels a file does not define."""
-    ids = board_ids(files)
+    ids = board_ids(files, board) if board is not None else []
     id_pattern = re.compile(r"(?<![\w-])(?:" + "|".join(map(re.escape, ids)) + r")(?![\w-])") if ids else None
-    checklists = checklist_ids(files)
+    scoped = checklist_ids(files, list(checklists), list(shipped))
     found = []
     for fp in patches:
-        if fp.new is None or (read := scanned_text(fp.new, files)) is None:
+        if (fp.new is None or (board is not None and under(fp.new, board))
+                or (read := scanned_text(fp.new, files, skipped)) is None):
             continue
         defined = set(DEFINES_LABEL.findall(files.get(fp.new, "")))
-        defined.update(*(ids for project, ids in checklists.items() if fp.new.startswith(project)))
-        with_ids = id_pattern is not None and ids_barred(fp.new)
+        defined.update(*(ids for scope, ids in scoped.items() if fp.new.startswith(scope)))
+        with_ids = id_pattern is not None and ids_barred(fp.new, shipped)
         for line_no, text in fp.added:
             scanned = read(line_no, text)
             hits = {("id", m.group(0)) for m in id_pattern.finditer(scanned)} if with_ids else set()
@@ -981,7 +1012,8 @@ def unit_files(diffs: list[list[tuple[FilePatch, FilePatch]]]) -> dict[str, list
     return files
 
 
-def report(repo: Path, base: str, tip: str, record: Path | None, board: str | None = None) -> dict:
+def report(repo: Path, base: str, tip: str, record: Path | None, board: str | None = None,
+           shipped: list[str] = (), skipped: list[str] = (), checklists: list[str] = ()) -> dict:
     gen = Regions(repo)
     merges = record_merges(record.read_text(encoding="utf-8")) if record is not None else None
     units, ignored, attributed = build_units(repo, base, tip, merges)
@@ -1047,7 +1079,8 @@ def report(repo: Path, base: str, tip: str, record: Path | None, board: str | No
             "print_calls": print_calls(parsed, added),
         },
         "markers": markers([fp for _, fp in diff], files),
-        "task_refs": task_refs([fp for _, fp in diff], files),
+        "task_refs": task_refs([fp for _, fp in diff], files, board, shipped, skipped, checklists),
+        "task_refs_not_checked": task_refs_not_checked(board, shipped),
         "unparsed": sorted(unparsed),
     }
 
@@ -1060,7 +1093,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--record", type=Path, default=None, help="the tranche record, to attribute commits to tasks")
     parser.add_argument("--size", action="store_true", help="print only the changed-line count, generated regions left out")
     parser.add_argument("--board", type=Path, default=None,
-                        help="the board directory, whose files the size outside the board leaves out")
+                        help="the board directory: the task ids it holds, and the files the size outside the board leaves out")
+    parser.add_argument("--shipped-prose", action="append", default=[], metavar="DIR",
+                        help="a directory whose prose ships, so a task id there is barred; repeatable")
+    parser.add_argument("--skip", action="append", default=[], metavar="PATH",
+                        help="a directory the task-reference check does not read; repeatable")
+    parser.add_argument("--checklist", action="append", default=[], metavar="PATH",
+                        help="a repository file whose table's labels count as defined; repeatable")
     args = parser.parse_args(argv)
 
     try:
@@ -1072,7 +1111,7 @@ def main(argv: list[str] | None = None) -> int:
             counted = size_of(args.repo, base, tip, diff, board)
             sys.stdout.write(f"{counted['excluding_generated' if board is None else 'outside_board']}\n")
             return 0
-        result = report(args.repo, base, tip, args.record, board)
+        result = report(args.repo, base, tip, args.record, board, args.shipped_prose, args.skip, args.checklist)
     except (GitError, OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

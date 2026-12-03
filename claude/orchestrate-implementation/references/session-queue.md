@@ -5,9 +5,10 @@ the boundaries between them.
 
 A queue is reasoning that is otherwise spent once and discarded: which item
 decays fastest if deferred, which ordering keeps a downstream item from going
-stale, where a session should stop. Nothing else in this lab takes that as input
-or writes it down, so it gets rebuilt from scratch every time and two agents
-asked the same question on the same board place the boundaries differently.
+stale, where a session should stop. Nothing else in these skills takes that as
+input or writes it down, so it gets rebuilt from scratch every time and two
+agents asked the same question on the same board place the boundaries
+differently.
 
 This file is the rule they can disagree against.
 
@@ -55,8 +56,8 @@ the whole rule, and the rest of this section is what it means in practice.
 Stop where all of these hold:
 
 - Nothing is mid-edit. No half-applied change, no file written but unverified.
-- Whatever was done has been verified the way this repository verifies things,
-  and the result is recorded rather than remembered.
+- Whatever was done has been verified the way the project verifies things, and
+  the result is recorded rather than remembered.
 - Any decision reached is written into tracked material, not left in the
   conversation.
 - The next item can start from what is committed, without reconstructing state
@@ -103,8 +104,8 @@ whether the next item's premises were verified this session or an earlier one,
 and how many items have been taken to a verified close. Each of those an agent
 can actually check.
 
-A figure invented here would also be an unportable constant of exactly the kind
-this lab audits elsewhere — measured on nothing, carried everywhere.
+A figure invented here would also be an unportable constant — measured on
+nothing, carried everywhere.
 
 ## A recorded queue is not a pre-approved set
 
@@ -125,10 +126,10 @@ older than the board.
 
 ## What this does not do
 
-Nothing in this repository can observe whether an agent actually paced a session
-well, so nothing here is measured. These are arguments from the failure modes
-this lab has already paid for, not results — and the distinction is the same one
-the confidence markings on research findings exist to preserve.
+Nothing these skills can observe shows whether an agent actually paced a session
+well, so nothing here is measured. These are arguments from observed failure
+modes, not results — and the distinction is the same one a confidence marking on
+a research finding exists to preserve.
 
 Read this file as a rule to disagree against, which is what it was written to
 be.

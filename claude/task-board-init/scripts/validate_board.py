@@ -38,11 +38,10 @@ KINDS = ("ticket", "spec", "digest")
 DEFAULT_KIND = "ticket"
 UNFINISHED = ("draft", "scoped", "in-progress")
 
-# Every field `shared/schema/task.schema.yaml` declares under `fields:`. Held
-# equal to that block by a test rather than at runtime -- ALLOWED_IMPORTS admits
-# no YAML parser, and the schema sits at a different relative path in a bundle
-# (references/) than in source (../schema/), so a runtime read would have to
-# guess between two layouts.
+# Every field the frontmatter contract, `task.schema.yaml`, declares under
+# `fields:`. Restated here rather than read at runtime, because the standard
+# library has no YAML parser and the contract does not always sit at the same
+# path relative to this script. A test in the authoring repository pins the two.
 #
 # Seven of these are legitimately optional, which is the whole reason the check
 # below has to exist: absence carries no signal, so a misspelling of one of them
@@ -74,15 +73,15 @@ MAX_PART_OF_LEVELS = 3
 
 ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-# A question is a *top-level* item: no leading whitespace. The earlier pattern
-# began `^\s*`, which made every nested bullet its own question.
+# A question is a *top-level* item: no leading whitespace. Allowing any would
+# make every nested bullet its own question.
 TOP_LEVEL_ITEM = re.compile(r"^(?:[-*]|\d+[.)])\s+\S")
 FENCE = re.compile(r"^\s*(?:```|~~~)")
 HEADING = re.compile(r"^#{2,}\s+(.+?)\s*$")
 
 # A Markdown link target. The class is `[^)\s]+` and deliberately not `[^)#]+`:
 # the latter stops at '#', which silently skips every citation carrying a line
-# range -- a third of a mature board's links. The fragment is split off after
+# range -- often a large share of a board's links. The fragment is split off after
 # the match rather than excluded during it. Stopping at whitespace also ends the
 # target before an optional "title".
 LINK_TARGET = re.compile(r"\]\(\s*([^)\s]+)")
@@ -100,13 +99,13 @@ LINK_FULL = re.compile(r"\[([^\]]*)\]\(\s*([^)\s]+)")
 CITATION_TEXT = re.compile(r"^([\w.\-]+\.[A-Za-z0-9]+):(.+)$")
 
 # The historical form: the name as it was, plus the commit it was true at. It is
-# recognised and skipped, never resolved -- ALLOWED_IMPORTS admits no subprocess,
-# so a bundled script cannot ask git what a file held at a commit. The value is an
-# exemption that is written down and greppable rather than a citation that quietly
-# stops meaning anything.
+# recognised and skipped, never resolved -- this script starts no other process,
+# so it cannot ask git what a file held at a commit. The value is an exemption
+# that is written down and greppable rather than a citation that quietly stops
+# meaning anything.
 COMMIT_PIN = re.compile(r"^(.+)@([0-9a-f]{7,40})$")
 
-# What this rule abolishes. A range is in bounds and wrong in the same moment.
+# What a citation may not be. A range is in bounds and wrong in the same moment.
 LINE_RANGE = re.compile(r"^L\d+(?:-L\d+)?$")
 
 # A scheme (`https:`, `mailto:`) or a protocol-relative `//` means the target is
@@ -114,8 +113,8 @@ LINE_RANGE = re.compile(r"^L\d+(?:-L\d+)?$")
 EXTERNAL_TARGET = re.compile(r"^(?:[a-z][a-z0-9+.\-]*:|//)", re.IGNORECASE)
 
 # Inline code spans. Link syntax quoted inside backticks is documentation
-# *about* a link, not a link -- and this board carries exactly that, in a task
-# document about link checking.
+# *about* a link, not a link -- and a task document about link checking
+# carries exactly that.
 CODE_SPAN = re.compile(r"`+[^`]*`+")
 
 # A line range written as a bare code span, with no link around it. The two
@@ -159,8 +158,8 @@ PROSE_LINE_REF = re.compile(r"\blines?\s+\*{0,2}(\d+)", re.IGNORECASE)
 PROSE_LINE_SPAN = re.compile(r"^\*{0,2}\s*(?:to|and|[-–—]|->|→)\s*\d", re.IGNORECASE)
 
 # A line reference written as a bare path, a colon and digits: no link, no code
-# span and no "line" word, so the four rules above cannot reach it, and a gate
-# report cited seven lines this way while every check passed. The last segment
+# span and no "line" word, so the four rules above cannot reach it, and a
+# document citing lines this way would pass every check. The last segment
 # must be `name.ext`, which is what keeps times, ports and versions out by
 # construction. One shape after the digits is a permitted form, not rot: `@` is
 # a commit pin. A numbered list item's name has the shape a sentence ending on a
@@ -181,10 +180,10 @@ BARE_LINE_URL = re.compile(r"\b[a-z][a-z0-9+.\-]*://\S+", re.IGNORECASE)
 # length.
 BACKTICK_RUN = re.compile(r"`+")
 
-# Generated regions inside a hand-written file, per the repo-wide convention:
-# the generator owns what sits between the markers and nothing outside. Matched
-# by shape rather than by importing one generator's constants, so a region any
-# generator emits is covered -- including the slice rollup a spec carries.
+# Generated regions inside a hand-written file: the generator owns what sits
+# between the markers and nothing outside. Matched by shape rather than by
+# importing one generator's constants, so a region any generator emits is
+# covered -- including the slice rollup a spec carries.
 REGION_BEGIN = re.compile(r"^\s*<!--\s*BEGIN\b")
 REGION_END = re.compile(r"^\s*<!--\s*END\b")
 
@@ -219,10 +218,10 @@ REQUIRED_SECTIONS = ("why this exists", "plan", "open questions", "owner")
 # Directories the code-span resolution index never descends into. A code span
 # carries a basename with no path, so resolving one means searching the tree the
 # board sits in -- and a tree routinely holds generated copies of the very files
-# a citation means. Resolving against a copy is the one-canonical-copy rule
-# reappearing as a correctness bug: measured on this board, indexing generated
-# output put 60 citations on an ambiguous basename where excluding it puts 20,
-# and the difference was entirely installed duplicates of three bundled scripts.
+# a citation means. Resolving against a copy is a correctness bug: indexing
+# generated output makes a citation of a bundled script ambiguous between its
+# source and every installed or built copy of it, which excluding that output
+# removes.
 # Version-control and cache directories are skipped for cost rather than
 # correctness -- descending .git dominates the run and can resolve nothing.
 RESOLUTION_SKIP_DIRS = frozenset(
@@ -247,20 +246,20 @@ RESOLUTION_SKIP_DIRS = frozenset(
 
 # The generated indexes. Named here rather than in generate_index.py so the
 # script that writes one and the skip-set that must ignore it cannot disagree:
-# the generator imports these back. TREE.md was that disagreement -- the
-# generator learned to write it, the skip-set never learned its name, and every
-# run on a board with composition reported it as a task with no frontmatter.
+# the generator imports these back. An index the generator writes and the
+# skip-set does not name would be reported on every run as a task with no
+# frontmatter.
 README_NAME = "README.md"
 ARCHIVE_NAME = "ARCHIVE.md"
 TREE_NAME = "TREE.md"
 GENERATED_INDEXES = (README_NAME, ARCHIVE_NAME, TREE_NAME)
 
 # The blank task document task-board-init step 4 copies onto the board. Deliberately
-# not in GENERATED_INDEXES: no script writes it, an instruction does -- and the tests
-# that hold GENERATED_INDEXES to "files the generator writes" would be wrong about it.
-# Its placeholder frontmatter is not valid task frontmatter and is not meant to be;
-# the file is a form to fill in, not work to do. Following step 4 used to leave a
-# board reporting four errors on a file its own init skill had just created.
+# not in GENERATED_INDEXES, which holds only files the generator writes: no script
+# writes this one, an instruction does. Its placeholder frontmatter is not valid task
+# frontmatter and is not meant to be; the file is a form to fill in, not work to do.
+# Read as a task, it would leave a board reporting errors on a file its own init
+# skill had just created.
 TEMPLATE_NAME = "_template.md"
 
 # The board's precedent register: the owner's rulings, kept beside the board so
@@ -283,9 +282,9 @@ NON_TASK = {name.lower() for name in GENERATED_INDEXES} | {
 MIN_OUTCOME = 15
 
 # A title shorter than this is not readable out of context, which is the one job
-# a title has in a generated index. Named rather than inlined so the schema can
-# be asserted against it -- as a bare literal it was declared in two places with
-# nothing checking that they agreed.
+# a title has in a generated index. Named rather than inlined so the frontmatter
+# contract can be checked against it -- a bare literal would be declared in two
+# places with nothing checking that they agree.
 MIN_TITLE = 8
 
 
@@ -391,9 +390,9 @@ def parse_frontmatter(text: str) -> tuple[dict | None, str]:
     signature would break both other callers.
 
     Consuming these blocks explicitly is what stops a continuation line from
-    reaching the `key: value` branch below: prose containing a colon used to be
-    promoted to a real frontmatter key, silently, and could overwrite a genuine
-    field such as `status`.
+    reaching the `key: value` branch below, where prose containing a colon would
+    be promoted to a real frontmatter key, silently, and could overwrite a
+    genuine field such as `status`.
     """
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
@@ -464,17 +463,16 @@ def sections(body: str) -> dict[str, list[str]]:
 def body_links(body: str) -> list[tuple[str, str]]:
     """(link text, raw target) for every relative link in body prose, in order.
 
-    Three kinds of text are not prose and are skipped, each a false-positive
-    source that was observed before this rule existed rather than imagined:
-    fenced blocks, inline code spans, and generated regions. The code-span case
-    is the one that bites -- writing link syntax literally to document it mints
-    a phantom broken link, which is how a checker's own documentation degrades
-    the ratio it exists to protect.
+    Three kinds of text are not prose and are skipped, because each would be a
+    source of false positives: fenced blocks, inline code spans, and generated
+    regions. The code-span case is the one that bites -- writing link syntax
+    literally to document it mints a phantom broken link, which is how a
+    checker's own documentation degrades the ratio it exists to protect.
 
-    The fenced-block skip carries a second load now that citations are checked:
-    a document illustrating what a citation *looks like* writes the old form
-    inside a fence on purpose, and a pass that read it would rewrite the record
-    of what the convention replaced.
+    The fenced-block skip carries a second load for the citation rules: a
+    document illustrating what a citation must *not* look like writes the
+    refused form inside a fence on purpose, and a pass that read it would force
+    the illustration to be rewritten.
 
     The target is returned raw, fragment included, because the two rules that
     read this need different halves of it.
@@ -525,12 +523,12 @@ def code_span_line_ranges(body: str) -> list[str]:
     Deliberately its own traversal rather than a relaxation of `body_links`.
     That function strips code spans before extracting links, because quoting
     link syntax in prose would otherwise mint a phantom broken link -- a strip
-    this board needs and that has to stay. Reading the same pass for both
+    a board needs and that has to stay. Reading the same pass for both
     purposes would mean one contract answering two questions about what counts
     as prose, which is the drift its docstring says it exists to prevent.
 
     Fences and generated regions are skipped for the reasons they always are: a
-    document illustrating the retired form writes it inside a fence on purpose,
+    document illustrating the refused form writes it inside a fence on purpose,
     and a generated region is repaired by regeneration rather than by hand.
     """
     found: list[str] = []
@@ -568,8 +566,9 @@ def code_span_name_citations(body: str) -> list[tuple[str, str, str]]:
     double-count a single defect.
 
     Fences and generated regions are skipped as everywhere else: a document
-    illustrating a retired citation writes it inside a fence on purpose, which
-    is the exemption this rule's own specifying task needed.
+    illustrating a citation that no longer resolves writes it inside a fence on
+    purpose, and without the exemption no task could describe this rule by
+    example.
     """
     found: list[tuple[str, str, str]] = []
     in_fence = False
@@ -641,17 +640,16 @@ def basename_index(root: Path) -> dict[str, list[Path]]:
 class NameResolver:
     """Resolves a code-span citation permissively: any file of that basename.
 
-    Permissive rather than strict, decided on the measured population. Strict
-    resolution -- check only a basename unique in the tree -- is blind to
-    `conftest.py` and `project.yaml`, which are the files this kind of board
-    cites most often after the scripts themselves, so the population it fails to
-    cover is not a random tail.
+    Permissive rather than strict, because strict resolution -- check only a
+    basename unique in the tree -- leaves every repeated basename unchecked, and
+    some kinds of file repeat theirs across a repository by convention, such as
+    a test configuration or a package manifest.
 
     The weakening is bounded and visible: where a basename repeats, a name from
     the wrong copy can satisfy a citation aimed at another. That is accepted
-    because the alternative in the same measurement was worse, and because
-    requiring a path does not fix it -- every project here has a
-    `tests/conftest.py`, so only a full project-relative path disambiguates.
+    because checking no repeated basename at all is worse, and because requiring
+    a path does not fix it -- such files often sit at the same path inside each
+    package, so only a path from the repository's root disambiguates.
 
     Contents are cached because one file is a candidate for many citations, and
     a board cites the same handful of scripts repeatedly.
@@ -762,10 +760,10 @@ def bare_line_references(body: str) -> list[str]:
 
     Its own traversal, and the only one that tracks a code span wrapped onto the
     next line: read per line, as every other traversal here is, the span's
-    second half looks like prose, and every false hit measured on the live board
-    was that shape. The tracking is this rule's alone so the existing rules'
-    behaviour does not move with it. A span does not cross a blank line, which
-    is also where an unclosed run stops hiding prose.
+    second half looks like prose, and that is the shape a false hit takes. The
+    tracking is this rule's alone, so no other rule's behaviour depends on it. A
+    span does not cross a blank line, which is also where an unclosed run stops
+    hiding prose.
 
     Fences and generated regions are skipped as everywhere else; links and URLs
     are read around (see `BARE_LINE_LINK`).
@@ -798,45 +796,109 @@ def bare_line_references(body: str) -> list[str]:
     return found
 
 
-# A script path in a scratch directory, a session scratchpad, or gitignored
-# private material. All of them sit outside every repository this board lives in,
-# so nothing versions them, nothing backs them up and no test reads them.
+# A script path in a scratch directory or a session scratchpad. Both sit outside
+# every repository the board lives in, so nothing versions them, nothing backs
+# them up and no test reads them. They are the only anchors built in, because
+# they are where the board skills themselves put scratch work; a repository's
+# private material is named by that repository, in its `.gitignore`, and
+# `instrument_pattern` adds it.
 #
 # The lookbehind is load-bearing rather than defensive. This pattern opens with a
-# run of path characters, so an anchor is reached THROUGH it: spelled `refs`, and
-# equally when tightened to `refs/`, that run swallows `cross` and
-# `crossrefs/build.py` matches. Requiring each anchor to begin a path segment is
-# what separates private material from an ordinary word ending in an anchor name.
+# run of path characters, so an anchor is reached THROUGH it: an anchor `cache/`
+# would be reached by the run swallowing `page`, and `pagecache/build.py` would
+# match. Requiring each anchor to begin a path segment is what separates an
+# ignored directory from an ordinary word ending in its name.
 #
-# The extension list is wider than the three it began with because nothing in
+# The extension list is wide because nothing in
 # this rule's reasoning distinguishes a Python instrument from a JavaScript one;
 # what makes a recorded figure irreproducible is that the file is unheld.
 #
 # What this still CANNOT see is an instrument cited by basename alone, carrying
 # no directory to anchor on. By text that is indistinguishable from a citation of
-# a committed file, and the alternatives were measured and declined rather than
-# overlooked -- see test_an_instrument_cited_without_its_directory_is_not_reported,
-# which pins the gap deliberately.
-UNVERSIONED_SCRIPT = re.compile(
-    r"[\w./\\-]*(?<![\w-])(?:\.scratch|scratchpad|refs/|_private|research/sources)"
-    r"[\w./\\-]*\.(?:py|sh|ps1|js|mjs|cjs|ts|rb|pl|lua|bat|cmd|psm1|awk|zsh|fish)\b"
-)
+# a committed file, so the gap is accepted rather than overlooked, and a test in
+# the authoring repository pins it deliberately. `board-model.md` says why
+# resolving the name against the filesystem does not close it.
+SCRATCH_ANCHORS = (r"\.scratch", "scratchpad")
 
 
-def unversioned_scripts(body: str) -> list[str]:
+def _script_under(anchors: list[str]) -> re.Pattern[str]:
+    return re.compile(
+        r"[\w./\\-]*(?<![\w-])(?:" + "|".join(anchors) + ")"
+        r"[\w./\\-]*\.(?:py|sh|ps1|js|mjs|cjs|ts|rb|pl|lua|bat|cmd|psm1|awk|zsh|fish)\b"
+    )
+
+
+UNVERSIONED_SCRIPT = _script_under(list(SCRATCH_ANCHORS))
+
+GITIGNORE_GLOB = re.compile(r"[*?\[\\]")
+
+
+def ignored_directories(root: Path) -> list[str]:
+    """The directory entries of the `.gitignore` at the repository root.
+
+    The rule reports gitignored private material, so the repository's own
+    ignore file is the authority it reads, and no caller has to remember to
+    pass the roots. Git itself cannot be asked: this script starts no other
+    process. So this approximates gitignore semantics, and the
+    approximation is the contract: a directory entry is a line ending in `/`
+    with no negation and no glob character, read from the root `.gitignore`
+    alone -- no nested `.gitignore`, no `.git/info/exclude`, no global
+    excludes. A private root declared only in one of those is not seen. And
+    every ignored directory counts, a build directory included, so a built
+    copy of a committed script is reported too; citing its source clears it.
+    """
+    try:
+        text = (root / ".gitignore").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    found: list[str] = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line.endswith("/") or line.startswith(("#", "!")):
+            continue
+        if GITIGNORE_GLOB.search(line):
+            continue
+        entry = line.lstrip("/")
+        if entry.strip("/"):
+            found.append(entry)
+    return sorted(set(found))
+
+
+def instrument_pattern(root: Path) -> re.Pattern[str]:
+    """The scratch anchors plus the directories the repository ignores."""
+    ignored = [re.escape(entry) for entry in ignored_directories(root)]
+    return _script_under([*SCRATCH_ANCHORS, *ignored]) if ignored else UNVERSIONED_SCRIPT
+
+
+def repository_root(board: Path) -> Path:
+    """The nearest directory, from the board up, holding a `.git` entry.
+
+    `.git` is a directory in a main checkout and a file in a linked worktree,
+    so either counts. Where none exists the board's parent stands in, which
+    is the repository root wherever a board sits one level down.
+    """
+    board = board.resolve()
+    for candidate in (board, *board.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return board.parent
+
+
+def unversioned_scripts(
+    body: str, pattern: re.Pattern[str] = UNVERSIONED_SCRIPT
+) -> list[str]:
     """Script paths a task names that sit outside version control.
 
     A task that records a scan, a probe or a measurement is recording a number
     somebody may need to reproduce, and it can only be reproduced through the
-    instrument that produced it. An instrument in a scratch directory or in
-    gitignored private material is not recoverable: this board has one case
-    where two implementations of one recorded anchor disagreed by a figure and
-    the original had already been lost, so nothing could say which reading was
-    intended.
+    instrument that produced it. An instrument in a scratch directory or in a
+    directory `pattern` names as ignored is not recoverable: once the original is lost,
+    two implementations of one recorded anchor can disagree by a figure with
+    nothing left to say which reading was intended.
 
     Code spans are read rather than stripped, unlike `prose_line_references`.
     The path form this looks for is almost always written as a code span, so
-    stripping them would make the rule blind to its only real instance.
+    stripping them would make the rule blind to nearly every instance.
 
     Fences and generated regions are skipped as everywhere else in this file.
     The accepted cost is that a command block invoking an uncommitted script is
@@ -860,7 +922,7 @@ def unversioned_scripts(body: str) -> list[str]:
             continue
         if in_region:
             continue
-        for match in UNVERSIONED_SCRIPT.finditer(line):
+        for match in pattern.finditer(line):
             found.append(match.group(0))
     return found
 
@@ -874,10 +936,10 @@ def question_counts(lines: list[str]) -> tuple[int, int]:
 
     The unit is the block rather than the line because a decision that records
     why the alternatives lost is naturally written as a paragraph under its
-    question. Counting per line reported those as unresolved and forced authors
-    to flatten real reasoning onto one line, and counted each nested bullet as
-    an extra unresolved question. Lines inside a fenced code block are skipped
-    so that a sample containing a bullet cannot register as a question.
+    question. Counting per line would report those as unresolved and force
+    authors to flatten real reasoning onto one line, and would count each nested
+    bullet as an extra unresolved question. Lines inside a fenced code block are
+    skipped so that a sample containing a bullet cannot register as a question.
     """
     blocks: list[list[str]] = []
     in_fence = False
@@ -977,10 +1039,9 @@ def derive_folder(front: dict) -> str:
 def derive_group(front: dict, resolved_ids: frozenset[str] = frozenset()) -> str:
     """What an unfinished task waits on, for the index to group the root by.
 
-    The order is the one the folders used to encode. Human gates outrank
-    `blocked-by`: a task waiting on both a sibling and a person is still
-    un-startable once the sibling closes, so it groups by the person. A task
-    that has closed groups by its folder.
+    Human gates outrank `blocked-by`: a task waiting on both a sibling and a
+    person is still un-startable once the sibling closes, so it groups by the
+    person. A task that has closed groups by its folder.
     """
     folder = derive_folder(front)
     if folder:
@@ -1033,6 +1094,7 @@ def validate_one(
     statuses: dict[str, str],
     resolved_ids: frozenset[str],
     resolver: NameResolver,
+    unheld: re.Pattern[str] = UNVERSIONED_SCRIPT,
 ) -> list[Finding]:
     rel = path.relative_to(board).as_posix()
     findings: list[Finding] = []
@@ -1068,7 +1130,8 @@ def validate_one(
     # the parser's own out-of-band channel, so a check placed higher would report
     # it as an unknown field on exactly the documents that already have a real
     # problem, naming the wrong cause. The exclusion costs nothing but is
-    # load-bearing on statement order, so a test pins the ordering.
+    # load-bearing on statement order, so a test in the authoring repository
+    # pins the ordering.
     #
     # `error`, not `warning`, unlike link-target-missing: that rule is a warning
     # because there is a legitimate window between a `git mv` and repairing the
@@ -1292,22 +1355,21 @@ def validate_one(
     #
     # A warning rather than an error, because the window between `git mv` and
     # repairing the links is ordinary and nobody mid-close wants a red board.
-    # The cost is recorded rather than argued away -- a warning nobody must act
-    # on is how a set of broken links survived a whole session unnoticed. What
-    # makes it acceptable is that the alternative was silence, not a discipline
-    # that already worked.
+    # The cost is stated rather than argued away -- a warning nobody must act
+    # on lets a set of broken links go unnoticed for a whole session. What
+    # makes it acceptable is that the alternative is silence.
     #
     # TRANSIENT, in the two-category sense of references/board-model.md, and the
     # only rule in that category: unlike the two advisory warnings, this one
-    # reports a real defect. It warns because the repository's own prescribed
-    # two-pass close produces it and repairs it in the same session, so failing
-    # the run would make a recommended practice illegal. That is a category test
+    # reports a real defect. It warns because the two-pass close the board model
+    # prescribes produces it and repairs it in the same session, so failing the
+    # run would make a prescribed practice illegal. That is a category test
     # anyone can apply, rather than an appeal to not wanting a red board -- and
     # it is why one still standing next session is a miss, not a decision.
     #
     # The route to promoting this to `error` is not a severity change: resolving
     # a target against the pre-move path would remove the transient window
-    # entirely. That is a feature nobody has needed enough to build.
+    # entirely, and this script does not do that.
     for target in body_link_targets(body):
         if not (path.parent / target).exists():
             report(
@@ -1325,9 +1387,9 @@ def validate_one(
     # edited in one pass by one person, and where they are not, the citation is
     # a false statement in the record for as long as nobody looks.
     #
-    # Simpler than the range form it replaces: no bounds arithmetic, no fragment
-    # parsing, no range splitting. The convention, with all four written forms,
-    # is in references/board-model.md.
+    # A name is also simpler to check than a range: no bounds arithmetic, no
+    # fragment parsing, no range splitting. The convention, with all four
+    # written forms, is in references/board-model.md.
     for text, target in body_links(body):
         path_part, _, fragment = target.partition("#")
         if LINE_RANGE.match(fragment):
@@ -1364,14 +1426,11 @@ def validate_one(
     # --- line ranges the two rules above cannot reach ------------------------
     # Both rules above read links. This one reads the form that is not a link,
     # and is therefore invisible to them by construction rather than by
-    # oversight -- which is why the convention in references/board-model.md used
-    # to promise more than anything enforced.
+    # oversight -- without it, the convention in references/board-model.md would
+    # promise more than anything enforces.
     #
-    # `error`, matching the two rules above rather than link-target-missing. It
-    # shipped at `warning` for exactly as long as it took to clear the instances
-    # it found -- a landing posture, so the rule and the migration did not have
-    # to be one commit or a knowingly-red pair. The steady state is `error`
-    # under the two-category principle: a warning is for a rule that is advisory
+    # `error`, matching the two rules above rather than link-target-missing.
+    # Under the two-category principle a warning is for a rule that is advisory
     # or transient, and this is neither. No workflow produces a code-span line
     # range, so there is no window to tolerate.
     for span in code_span_line_ranges(body):
@@ -1388,8 +1447,8 @@ def validate_one(
     # rule reads link text; this one reads the same citation written as a bare
     # code span, which is the ordinary way to mention one in prose. Nothing
     # about the citation differs between the two -- only whether someone wrapped
-    # it in link syntax -- so the gap was invisible to a reader by construction,
-    # which is how an instance survived a full audit in which every check passed.
+    # it in link syntax -- so the gap is invisible to a reader by construction,
+    # and an instance passes an audit in which every check passes.
     #
     # A basename that exists in no file at all is skipped rather than reported,
     # mirroring the link rule's decision that a missing path is
@@ -1420,17 +1479,12 @@ def validate_one(
     # --- the form that is not a link, a name, or a span ----------------------
     # The three rules above read link targets, link text and code spans. A
     # sentence claiming a symbol sits at a numbered line is none of those, so it
-    # was invisible to all three by construction -- and instances survived on
-    # this board while every check passed, missed by three deliberate hand
-    # sweeps in a row, including one performed by the task written to describe
-    # the undercounting.
+    # is invisible to all three by construction, and a hand sweep misses it as
+    # easily as they do.
     #
-    # `error`, landing directly rather than at `warning` first. The
-    # warn-then-promote posture its neighbour used existed to absorb a large
-    # population; this one is cleared before the rule lands. It is also the only
-    # classification the two-category principle permits: a rotted line reference
-    # is neither advisory nor transient, because no prescribed workflow produces
-    # one.
+    # `error`, the only classification the two-category principle permits: a
+    # rotted line reference is neither advisory nor transient, because no
+    # prescribed workflow produces one.
     for reference in prose_line_references(body):
         report(
             "citation-prose-line-reference",
@@ -1442,10 +1496,9 @@ def validate_one(
 
     # --- a path, a colon and a line number, outside any span or link --------
     # The fifth form, and the one the rule above misses because it carries no
-    # "line" word: the first tranche gate report cited seven lines this way, in
-    # table cells, and validated clean. `error`, landing directly on the same
-    # reasoning as its neighbour: its population was repaired before it landed,
-    # and a rotted line number is neither advisory nor transient.
+    # "line" word, so a table cell citing lines this way validates clean
+    # without it. `error` for the same reason as the rule above: a rotted line
+    # number is neither advisory nor transient.
     for reference in bare_line_references(body):
         report(
             "citation-bare-line-reference",
@@ -1455,14 +1508,13 @@ def validate_one(
             "edited, and this form is invisible to the other citation rules",
         )
 
-    # --- an instrument this board depends on must be recoverable ------------
+    # --- an instrument the board depends on must be recoverable -------------
     # A recorded measurement is reproducible only through the instrument that
-    # produced it. This board has already paid for the alternative: an anchored
-    # scan was resolved by running a probe, the anchor was written down in prose,
-    # the probe was not kept, and a later re-implementation of the same recorded
-    # anchor returned a different count. Three separate one-off rule differences
-    # each reproduce the rival figure, so nothing can say which reading was
-    # intended, and the evidence that would decide it no longer exists.
+    # produced it. When an anchored scan is resolved by running a probe, the
+    # anchor is written down in prose and the probe is not kept, a later
+    # re-implementation of the same recorded anchor can return a different
+    # count, and with the original gone nothing can say which reading was
+    # intended.
     #
     # `error`, not `warning`, and the classification is forced rather than
     # chosen. Under the two-category principle in references/board-model.md a
@@ -1470,22 +1522,21 @@ def validate_one(
     # valid in this state, because a figure it records cannot be reproduced. It
     # is not transient either: the repair is committing a file, which is not
     # something a prescribed workflow does and undoes within one session. A rule
-    # fitting neither category is an error, and the single live instance was
-    # cleared before this landed rather than tolerated behind a warning.
+    # fitting neither category is an error, and instances are cleared rather
+    # than tolerated behind a warning.
     #
     # THE REACH IS PARTIAL AND THE MESSAGE SAYS SO. This validator reads the
-    # board it is given and nothing else, so a scan recorded in
-    # research/findings/ is invisible to it -- and that directory has no test
-    # surface at all. A check that swept the board and reported nothing would be
-    # reporting a compliance it never measured, which is the exact failure this
-    # research line exists to catch.
-    for script in unversioned_scripts(body):
+    # board it is given and nothing else, so a scan recorded outside the board
+    # is invisible to it. A check that swept the board and reported nothing
+    # would be reporting a compliance it never measured, which is the exact
+    # failure this rule exists to catch.
+    for script in unversioned_scripts(body, unheld):
         report(
             "instrument-outside-the-repository",
             f"{script!r} names a script no repository holds, so a figure this "
             "task records cannot be reproduced once the file is gone -- commit "
             "the instrument and cite the committed path. This rule reads the "
-            "board only; a scan recorded in research/findings/ is outside its "
+            "board only; a scan recorded outside the board is outside its "
             "reach and is not covered by it passing, and neither is an "
             "instrument cited by basename alone, which carries no directory "
             "this rule can anchor on",
@@ -1621,16 +1672,21 @@ def validate_board(board: Path) -> list[Finding]:
     # files from dozens of documents, so a per-task index would walk the tree
     # once per task and re-read every candidate.
     #
-    # Rooted at the board's *parent*, because every file a board cites sits
-    # outside the board -- a board-rooted index would resolve nothing and report
-    # every code-span citation as unchecked, which reads identically to the rule
-    # being broken.
-    resolver = NameResolver(board.parent)
+    # Rooted at the repository, because every file a board cites sits outside
+    # the board, and not necessarily beside it: a board under a scratch
+    # directory rooted at its parent would index only that directory, resolve
+    # nothing and report every code-span citation as unchecked, which reads
+    # identically to the rule being broken.
+    root = repository_root(board)
+    resolver = NameResolver(root)
+    unheld = instrument_pattern(root)
 
     findings: list[Finding] = []
     for path in paths:
         findings.extend(
-            validate_one(path, board, known_ids, statuses, resolved_ids, resolver)
+            validate_one(
+                path, board, known_ids, statuses, resolved_ids, resolver, unheld
+            )
         )
     return findings + structural
 

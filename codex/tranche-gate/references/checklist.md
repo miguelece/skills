@@ -20,19 +20,19 @@ the owner.
 | D6 | Weakened, skipped or deleted tests whose subject remains | `scripts/check_test_changes.py` over the range, always, with the merged attempts' declarations | Report, always |
 | D7 | Over-building: one-use helpers, unrequested features, options or abstractions, a change far larger than its criteria | Judged against the criteria; a helper with one call site is a candidate | Inlining is structural; removing a feature is report |
 | D8 | Defensive or error-masking code for cases that cannot happen: broad or bare `except`, fallbacks, needless validation | Judged: whether the guarded case is reachable | Report, since a failure path changes |
-| D9 | Leftovers: scratch scripts, temporary files, debug output, commented-out code | Scan `leftovers`: `unreferenced_files` and `print_calls` | Structural, even in a published skill's files, when the tranche introduced it |
-| D10 | Documentation and comments that contradict the code, restate it, or carry unresolved TODOs | Scan `markers`; judged: each changed document against the changed code | Comments structural; published skill text report |
-| D11 | Drift from the repository's conventions, including a bad local pattern copied | The repository's own linters and contract tests; judged against its agent instructions and standards | Structural, even in a published skill's files, when the tranche introduced it; a recurring one is also a guidance candidate |
+| D9 | Leftovers: scratch scripts, temporary files, debug output, commented-out code | Scan `leftovers`: `unreferenced_files` and `print_calls` | Structural, even in published files, when the tranche introduced it |
+| D10 | Documentation and comments that contradict the code, restate it, or carry unresolved TODOs | Scan `markers`; judged: each changed document against the changed code | Comments structural; published documentation report |
+| D11 | Drift from the repository's conventions, including a bad local pattern copied | The repository's own linters and contract tests; judged against its agent instructions and standards | Structural, even in published files, when the tranche introduced it; a recurring one is also a guidance candidate |
 | D12 | Dependency and hard-coded-value hygiene: new or unpinned dependencies, absolute paths | The diff of every manifest and lockfile; a search of added lines for absolute home paths | Report |
-| D13 | Task references: a task id in code, tests, manifests or skill text, or an opaque label (one or two capitals and one or two digits) used outside the document that defines it | Scan `task_refs`: `id` and `label` hits on added lines | Comments and docstrings structural, rewritten to state the reason the reference carried; published skill text report |
+| D13 | Task references: a task id in code, tests, manifests or the shipped prose the repository declares, or an opaque label (one or two capitals and one or two digits) used outside the document that defines it | Scan `task_refs`: `id` and `label` hits on added lines | Comments and docstrings structural, rewritten to state the reason the reference carried; in the shipped prose the repository declares, report |
 
 **D5 and D7 need criteria.** For a task with no `## Acceptance criteria`
 section, write "not checked: no criteria" against both.
 
 ## Known false positives
 
-Each was measured on real history when the scan was built. Expect them, and
-dismiss each with its reason in the chunk notes, not in the report:
+Expect them, and dismiss each with its reason in the chunk notes, not in the
+report:
 
 - **Print calls** in a command-line helper not named `main`; the scan
   recognises only `main` and the `__main__` block as entry points.

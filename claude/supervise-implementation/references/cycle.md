@@ -8,9 +8,12 @@ in the design this skill implements, not here.
 
 | Role | At once | Model, effort | Counts against |
 | --- | --- | --- | --- |
-| Worker | 3 | `opus`, `medium` | the task's cap |
-| Integrator | 1 | `opus`, `high` | the task's cap |
-| Analyst | 1 per cycle | `opus`, `high` | overhead, not the task |
+| Worker | 3 | the session's, `medium` | the task's cap |
+| Integrator | 1 | the session's, `high` | the task's cap |
+| Analyst | 1 per cycle | the session's, `high` | overhead, not the task |
+
+The model is the session's by default, passed by its alias, unless the
+repository's instructions name another.
 
 A cycle launches at most three leases and one integration, then ends its turn.
 
@@ -29,6 +32,13 @@ Nothing enforces a grant. After each attempt, account for it:
 scripts/account_attempt.py <transcript.jsonl> --grant "<size>: <n> calls" --justification "<why>"
 ```
 
+On every accounting call, pass the checkers the repository's instructions
+declare: `--also NAME` for one that checks whatever its arguments, and
+`--also-check NAME` for a script that checks only when run with `--check`.
+The script counts only the validators that ship with the board and
+research-base skills and common test runners and linters, so a repository's
+own checkers go uncounted without them.
+
 The transcript is the subagent's own, under the session's project directory.
 Write its figures into the allocation log: model and effort, API calls, the
 four token counts, the list-price cost, the raw verification share, the
@@ -40,17 +50,19 @@ reading files is invisible to it.
 
 ## The per-task cap
 
-**$20 at list price**, across all of a task's attempts and integrations.
+**$20 at list price** by default, unless the repository's or the user's
+instructions set another, across all of a task's attempts and integrations.
 Check it at admission, before granting: if the spend so far plus the next
-grant's estimate would pass $20, escalate instead. Estimate a standard grant
-at about $2.4 and a large one at about $9, integration included. An overshoot
-by the attempt already running is accepted.
+grant's estimate would pass the cap, escalate instead. Estimate a standard
+grant at about $2.4 and a large one at about $9, integration included; these
+are estimates for the default model, and another model's prices move them.
+An overshoot by the attempt already running is accepted.
 
 The spend is what each attempt's transcript prices, not scaled to the bill.
-The harness bills calls no transcript holds, so the priced figure reads about
-4% under the bill and the cap acts nearer $20.80. Those calls belong to the
-session, not to any one attempt, and the session's ratio is known only once
-it ends, after the cap was checked.
+The harness bills calls no transcript holds, so the priced figure reads a few
+percent under the bill and the cap acts a little above its stated figure.
+Those calls belong to the session, not to any one attempt, and the session's
+ratio is known only once it ends, after the cap was checked.
 
 ## Stuck attempts
 
@@ -65,8 +77,8 @@ The script reads it from the transcript and lists each episode under
 "The same" is the command text and the result with its timings stripped,
 and a changed result clears the pattern. A healthy attempt checks often;
 only repetition without change marks one stuck. The thresholds are the
-OpenHands SDK's defaults, borrowed: no supervised attempt here has been
-stuck yet to calibrate them on.
+OpenHands SDK's defaults, borrowed and not yet calibrated against
+supervised attempts.
 
 Progress stays the integrator's confirmed criteria, and the per-task cap
 stays the backstop. A stuck attempt can still have moved a criterion; the
@@ -88,21 +100,18 @@ a second stuck attempt still escalates.
 | The fix changes the criteria or scope, or another stream's files | Escalate (judgement: analyst) |
 | The first stuck attempt on a task | Re-grant from a clean worktree with the stuck episodes in the brief, at one effort level above the attempt it replaces (`medium` to `high`), logged in the allocation log, no ask |
 | The second stuck attempt on the same task | Escalate (mechanical) |
-| The next grant would take the task past $20 | Escalate before granting (mechanical) |
+| The next grant would take the task past the cap | Escalate before granting (mechanical) |
 | Never started, or cut off by a harness limit before any work | Not a stall: re-launch |
 | A draft or gated piece of a tranche item | Routine entry, one line |
-| A model other than Opus 5.5 in the accounting | Log it for the gate's report |
+| A model other than the one the tranche opened with in the accounting | Log it for the gate's report |
 
 ## The size limit
 
-**8,000 changed lines**, declared by the gate, from the owner's ruling of
-2026-11-22: tranches closed on the earlier 4,000 well short of the
-running-time target, and no study sized either value. A seeded replay
-measured it once: 22 of 26 plants found at about 8,300 lines, every chunk
-read, and kept by the owner on 2026-11-26. One replay at the keep threshold
-licenses no higher limit. Each gate keeps checking it, by its findings per
-changed line and by whether it read every chunk or sampled. Count it every
-cycle, at step 6 before leasing:
+**8,000 changed lines** by default, the limit the gate declares, and
+measured once by a seeded replay: no study sizes it, and one replay that only
+just passed licenses no higher limit. Each gate keeps checking it, by its
+findings per changed line and by whether it read every chunk or sampled.
+Count it every cycle, at step 6 before leasing:
 
 ```text
 scripts/scan_tranche.py --repo <path> --base <tranche base> --tip HEAD --size --board <board>

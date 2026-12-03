@@ -56,11 +56,11 @@ turn.
 When nothing is in flight and nothing can be leased, close the tranche.
 
 **Model and effort are set on every call**, through the subagent call's model
-and effort parameters. Every role runs on Opus 5.5: pass `opus`, which runs
-on the session's own version when the family matches. Workers run at
-`medium`; the integrator, the analyst and the gate at `high`. Record the model
-each attempt actually ran on; any other model is logged for the gate's
-report.
+and effort parameters. Every role runs on the session's model by default,
+passed by its alias, unless the repository's instructions name another.
+Workers run at `medium`; the integrator, the analyst and the gate at `high`.
+Record the model each attempt actually ran on; any other model is logged for
+the gate's report.
 
 **Platform.** On Claude Code, a subagent is a fresh `Agent` call in the
 background, never a fork; the heartbeat is `CronCreate`; a push is
@@ -72,14 +72,15 @@ platform lacks background subagents, do not run a tranche: say so and offer
 
 Only on the owner's word. Then:
 
-1. **Check the session.** It runs on Opus 5.5. When the context-occupancy
-   tool is installed, read its `autoCompactThreshold`. It is the threshold,
-   not the setting: the harness holds back about 33k for compaction (observed,
-   not documented), so a 300k setting reads about 267k and the 1M default
-   about 967k. Only when the threshold reads outside 250k to 300k, recommend
-   that the owner set the window to 300k for this session only (a saved
-   environment holding `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300k`, or
-   `--autocompact 300k` in a terminal). Never write a setting yourself.
+1. **Check the session.** The window is 300k by default, unless the
+   repository's or the user's instructions set another. When the
+   context-occupancy tool is installed, read its `autoCompactThreshold`. It
+   is the threshold, not the setting: the harness holds back about 33k for
+   compaction (observed, not documented), so a 300k setting reads about 267k
+   and the 1M default about 967k. Only when the threshold reads outside 250k
+   to 300k, recommend that the owner set the window to 300k for this session
+   only (a saved environment holding `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300k`,
+   or `--autocompact 300k` in a terminal). Never write a setting yourself.
 2. **Check the worktree base.** Read `worktree.baseRef`. Unless it is
    `"head"`, a worker's worktree starts from the remote's default branch and
    misses everything integrated in this tranche. Recommend that the owner set
@@ -87,13 +88,14 @@ Only on the owner's word. Then:
    then lease one worker at a time, on a lease branch in the main checkout.
 3. **Select** with [references/task-selection.md](references/task-selection.md)
    over the whole board, not a sample of it, and size the pool against the
-   target: **6 to 8 hours of running time**, from the opening to the last
-   integration, net of what the record's `Running time:` line nets out, by
-   the rule [references/run-state.md](references/run-state.md) gives.
-   Estimate the pool as
-   its ticket count times the median hours per ticket of the earlier tranche
-   records: each record's `Running time:` over the tickets it integrated, or
-   its base-to-tip wall time where it has no such line. **A tranche leases
+   target: **6 to 8 hours of running time** by default, unless the
+   repository's or the user's instructions set another, from the opening to
+   the last integration, net of what the record's `Running time:` line nets
+   out, by the rule [references/run-state.md](references/run-state.md) gives.
+   Estimate the pool as its ticket count times the median hours per ticket
+   of the earlier tranche records: each record's `Running time:` over the
+   tickets it integrated, or its base-to-tip wall time where it has no such
+   line. **A tranche leases
    digest tickets only, or no digest ticket**, read from each leased ticket's
    `kind: digest`, so digest work neither crowds out nor is crowded out by
    other tickets; the budget, the target and the precedent register apply
@@ -316,19 +318,24 @@ are applied: the session that applies them sets `status: done` and its
 `outcome`, moves the record to `completed/` with the link repair, and commits
 it with those decisions. The same session adds each candidate precedent the
 owner's decisions confirm to the precedent register, in the same commit, in
-the format the board model gives. A candidate the owner ruled *transferable*
-is also added to the central judgment register in the same pass, its *Source*
-naming the board entry in the cross-repository form: one commit in each
-repository, each push asked of the owner. That register's location is read
-from the user's own instructions; with none, ask the owner.
+the format the board model gives, its *Scope* opening with the word the owner
+ruled, `transferable:` or `this repository:`. A candidate the owner ruled
+*transferable* is also added to the central judgment register in the same
+pass, its *Source* naming the board entry in the cross-repository form: one
+commit in each repository, each push asked of the owner. That register's
+location is read from the user's own instructions; with none, ask the owner.
 
 A guidance candidate the owner rules in goes where its ruled scope says:
 *this repository* into that repository's `CLAUDE.md`, its rules or a check;
-*transferable* as a reference file and a table line in the
-`working-conventions` skill's own source, filed as a lab ticket when this
-board is not the lab's, and shipped by an ordinary publish. A
-convention already written down stays where it is until the owner rules
-otherwise.
+*transferable* into the repository's own precedent register, in the format
+the board model gives, and copied to the central judgment register in the
+same pass as a transferable candidate precedent is. When the user's
+instructions name no central judgment register, ask the owner once whether
+one may be created and the ruling copied there. On a yes, create it with the
+`precedent-register-init` skill, at the location the owner gives, then copy
+the ruling. On a no, the ruling stays in the repository's
+register and the tranche record says so. A convention already written down
+stays where it is until the owner rules otherwise.
 
 Afterwards run `scripts/validate_board.py --board <board>` and
 `scripts/generate_index.py --board <board>`.

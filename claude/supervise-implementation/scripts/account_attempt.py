@@ -15,7 +15,8 @@ one JSON record with the figures the supervisor's allocation log needs:
 
     scripts/account_attempt.py <transcript.jsonl>
     scripts/account_attempt.py <transcript.jsonl> --grant "standard: 40 calls" \\
-        --justification "first attempt" --also qa-suite --reconcile
+        --justification "first attempt" --also qa-suite --also-check build.py \\
+        --reconcile
     scripts/account_attempt.py --match-rate ~/.claude/projects/<project> --last 20
     scripts/account_attempt.py --sessions <run-dir>/leases.md \\
         --project ~/.claude/projects/<project> [--json]
@@ -28,10 +29,13 @@ Counting rules:
 - **A verification call is a shell call that invokes a checker** in at least
   one of its command segments. A mention, such as `grep pytest`, does not
   count, a heredoc's body is data, and a compound command counts once.
-  Reviewing a change (`git diff`, `git show` of a commit) counts, because the
-  measurement behind the share's earlier ceiling counted it, and the share is
-  kept as a data series on that basis. `--also NAME` adds a checker for one
-  run: an executable or a script's file name.
+  Reviewing a change (`git diff`, `git show` of a commit) always counts, so that
+  the share stays one comparable data series. Built in are common test runners
+  and linters, and the validators that ship with the board and research-base
+  skills. `--also NAME` adds a checker for one run, an executable or a
+  script's file name, whatever its arguments; `--also-check NAME` adds a
+  script that is a checker only when run with `--check`. Both repeat, and a
+  repository's own checkers are passed this way.
 - **A stuck episode is a check repeated without getting anywhere**: the same
   check failing the same way 3 times; the same result 4 times with no edit
   between; or 6 steps alternating an edit and a check whose result does not
@@ -49,23 +53,22 @@ under `subagents/workflows/<run>/`) and compares it, per model, with the last
 `cost-state` entry Claude Code wrote to the main transcript, its own record of
 the session's cost. It reports both figures and their ratio, priced over
 recorded, per model and for the session, and judges nothing: an exact match is
-not the normal reading. The harness bills calls no transcript holds (Haiku
-calls no transcript shows at all, and a few percent more Opus), so a
-correct table prices a session a few percent under its record, and an
-attempt's priced cost reads about 4% under what it was billed. Costs are
-reported beside the record, never scaled to it.
+not the normal reading. The harness bills calls no transcript holds (a
+built-in subagent's calls no transcript shows at all, and a few percent more
+of the main model), so a correct table prices a session a few percent under
+its record, and an attempt's priced cost reads a few percent under what it was
+billed. Costs are reported beside the record, never scaled to it.
 
 The record can also miss a span of a long or resumed session. Spend after the
 last `cost-state` entry a harness process wrote, in a process that then wrote
 no other, never reaches it: a resumed session's record carries on from that
 entry, and a session whose process wrote its one entry late lacks what came
-before. Such a session reads far above 1, about 5 in the worst measured
-(2026-11-27, on one session whose two workflow runs fell before its record
-began), with the table and the counting both right, and the medians absorb
-it. This was
-measured on the lab's own sessions, not documented; why the harness writes no
-closing entry is not known. One form is marked: when the last two entries hold
-the same counters, every field but `totalDuration`, while a call falls after
+before. Such a session reads far above 1, several times over when a
+workflow run fell before its record began, with the table and the counting
+both right, and the medians absorb it. This was measured on real sessions,
+not documented; why the harness writes no closing entry is not known. One
+form is marked: when the last two entries hold the same counters, every field
+but `totalDuration`, while a call falls after
 the earlier one, the session reports `resumed`. An entry carries no write
 time, so "after" is read by position: a main-transcript call on a later line,
 or an agent's call later than the last timestamp before the entry. A
@@ -81,9 +84,8 @@ which one outlier does not move. Claude Code writes the record when a session
 ends, so a running supervisor's own session has none yet: `--match-rate
 PROJECT_DIR` reads the project's most recent finished sessions instead, and
 the supervisor's gate report shows the medians. **`table_flagged` is true
-when a model's median leaves 0.90 to 1.02**, a band fitted on 2026-11-18 to
-the lab's 17 sessions with a recorded Opus cost (median 0.960, 16 of them
-between 0.916 and 0.985); a change in what the harness bills outside
+when a model's median leaves 0.90 to 1.02**, a band fitted to measured
+sessions, not derived; a change in what the harness bills outside
 transcripts would move it. A billed model no transcript called is listed
 under `uncalled`, by name and recorded cost, and never flags the table. A
 called model is listed under `side_called`, with its priced and recorded cost,
@@ -127,46 +129,38 @@ from pathlib import Path
 PRICES = Path(__file__).with_name("prices.json")
 
 # The band a called model's median ratio of priced over recorded cost must sit
-# in, or the price table is flagged. Fitted, not derived: on 2026-11-18 the
-# lab's 17 sessions with a recorded Opus cost had a median of 0.960, 16 of them
-# between 0.916 and 0.985, because the harness bills calls no transcript holds.
-# A change in what it bills that way would move the band.
+# in, or the price table is flagged. Fitted, not derived: measured sessions
+# with a recorded cost read a few percent under 1, because the harness bills
+# calls no transcript holds. A change in what it bills that way would move the
+# band.
 BAND = (0.90, 1.02)
 
 # A called model priced under this share of what the harness billed for it is
 # set apart from the medians: the transcript holds a sliver of what the bill
 # carries, so its ratio measures that share, not the price table. Fitted, not
-# derived: on 2026-11-24 two Haiku rows read 0.020 and 0.054, and no other
-# called row of the lab's 69 compared sessions read under 0.264. A price would
-# have to be wrong by a factor of ten to hide behind it, and a set-apart row is
-# still listed.
+# derived: the rows it sets apart read a few hundredths, and no other called
+# row of the measured sessions read near it. A price would have to be wrong by
+# a factor of ten to hide behind it, and a set-apart row is still listed.
 #
-# The cut alone let Haiku flag the table at 0.161 and 0.653, so a second rule
-# sets apart every called row, at any ratio, of a model a compared session of
-# the window that called some model bills with no transcript call. Such a
-# model's called rows are a subagent's use priced against a bill that also
-# holds calls no transcript has, so they test nothing at any count. Every
-# called Haiku row on disk on
-# 2026-11-27 was a built-in subagent that runs on Haiku (`web-fetch`, or
-# `claude-code-guide` for the 0.653 row), and no main transcript called it. A
-# count of called against uncalled sessions, the rule before, tied in a short
-# window, or one where subagents called Haiku often, and returned those rows to
-# the medians. Fitted, not derived: on 2026-11-27 the lab's 74 compared sessions
-# billed Haiku in 34 with no call and called it in five, at 0.020, 0.054,
-# 0.161, 0.331 and 0.653, while Opus and Sonnet were called in every session
-# billing them, so the rule sets apart Haiku alone. Its cost: a model the lab
-# calls that the harness also bills off-transcript, even once in the window,
-# no longer shows a 2x price error.
+# The cut alone would let such a model flag the table, so a second rule sets
+# apart every called row, at any ratio, of a model a compared session of the
+# window that called some model bills with no transcript call. Such a model's
+# called rows are a subagent's use priced against a bill that also holds calls
+# no transcript has, so they test nothing at any count: a built-in subagent
+# that runs on a smaller model is the common case, called by no main
+# transcript. A count of called against uncalled sessions ties in a short
+# window, or one where subagents call that model often, and returns those rows
+# to the medians. Fitted, not derived, on measured sessions in which the models
+# main transcripts call were called in every session billing them. Its cost: a
+# model a repository calls that the harness also bills off-transcript, even
+# once in the window, no longer shows a 2x price error.
 #
 # A session that called no model is left out of that second rule, though it
 # is still compared and its bill still listed under `uncalled`. A first turn
 # interrupted before its response was written bills the main model with no
-# call in the transcript, which set Opus itself apart and left the window with
-# no Opus median. Measured on 2026-11-30 over the lab's 79 main transcripts,
-# 77 compared: one session called no model, and it was the only one billing
-# Opus with no call; every one of the 36 billing Haiku with no call called
-# Opus. With it left out, Opus read 0.966 over 17 sessions at the default
-# window, in band, and Haiku stayed set apart as before.
+# call in the transcript, which would set the main model itself apart and
+# leave the window with no median for it. Measured, not derived: such a
+# session was the only one billing the main model with no call.
 SIDE_CALLED_BELOW = 0.10
 
 TOKEN_CLASSES = ("input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
@@ -217,11 +211,13 @@ PYTHON_MODULES = {
     "pytest", "unittest", "mypy", "ruff", "pyright", "flake8", "pylint",
     "py_compile", "compileall",
 }
-# Scripts that are checkers whatever their arguments: the board and research
-# base validators that ship with the published skills.
-CHECK_SCRIPTS = {"validate_board.py", "validate_base.py", "linkscan.py", "bytecode_guard.py"}
-# Scripts that are checkers only when run with --check.
-CHECK_FLAG_SCRIPTS = {"build.py", "index.py", "generate_index.py", "relink.py"}
+# Scripts that ship with the board and research-base skills. A repository's
+# own checkers are not built in: its instructions declare them, and each
+# accounting call passes them with `--also` and `--also-check`.
+# Checkers whatever their arguments:
+CHECK_SCRIPTS = {"validate_board.py", "validate_base.py"}
+# Checkers only when run with --check:
+CHECK_FLAG_SCRIPTS = {"index.py", "generate_index.py"}
 # Any other script whose name says it checks.
 CHECKING_SCRIPT_NAME = re.compile(r"(check|verif|validat|mutat)", re.IGNORECASE)
 
@@ -238,16 +234,20 @@ def _is_python(name: str) -> bool:
     return name == "py" or re.fullmatch(r"python[\d.]*", name) is not None
 
 
-def _script_is_checker(script: str, args: list[str], also: set[str]) -> bool:
+def _script_is_checker(
+    script: str, args: list[str], also: set[str], also_check: frozenset[str] = frozenset()
+) -> bool:
     name = script.replace("\\", "/").rsplit("/", 1)[-1]
     if name in also or name in CHECK_SCRIPTS:
         return True
-    if name in CHECK_FLAG_SCRIPTS:
+    if name in CHECK_FLAG_SCRIPTS or name in also_check:
         return "--check" in args
     return CHECKING_SCRIPT_NAME.search(Path(name).stem) is not None
 
 
-def _tokens_are_checker(tokens: list[str], also: set[str]) -> bool:
+def _tokens_are_checker(
+    tokens: list[str], also: set[str], also_check: frozenset[str] = frozenset()
+) -> bool:
     if not tokens:
         return False
     exe, args = _executable(tokens[0]), tokens[1:]
@@ -257,9 +257,9 @@ def _tokens_are_checker(tokens: list[str], also: set[str]) -> bool:
     if exe in CHECKERS:
         return True
     if exe in PACKAGE_RUNNERS:
-        return _tokens_are_checker(_without_flags(args), also)
+        return _tokens_are_checker(_without_flags(args), also, also_check)
     if exe in RUNNER_SUBCOMMANDS and args and args[0] in RUNNER_SUBCOMMANDS[exe]:
-        return _tokens_are_checker(_without_flags(args[1:]), also)
+        return _tokens_are_checker(_without_flags(args[1:]), also, also_check)
     if exe in {"npm", "pnpm", "yarn", "bun"} and len(args) >= 2 and args[0] == "run":
         return args[1] in RUN_SCRIPT_NAMES or args[1] in also
     if exe in CHECKER_SUBCOMMANDS:
@@ -275,7 +275,7 @@ def _tokens_are_checker(tokens: list[str], also: set[str]) -> bool:
             if arg.startswith("-"):
                 i += 2 if arg in ("-X", "-W") else 1
                 continue
-            return _script_is_checker(arg, args[i + 1 :], also)
+            return _script_is_checker(arg, args[i + 1 :], also, also_check)
         return False
     if exe == "git":
         return _git_reviews(args)
@@ -284,7 +284,7 @@ def _tokens_are_checker(tokens: list[str], also: set[str]) -> bool:
     if "=" in tokens[0]:  # an assignment, not a command
         return False
     if raw.endswith(".py") or raw.endswith(".sh") or raw.endswith(".ps1"):
-        return _script_is_checker(raw, args, also)
+        return _script_is_checker(raw, args, also, also_check)
     return False
 
 
@@ -309,9 +309,8 @@ def _without_flags(args: list[str]) -> list[str]:
 def _git_reviews(args: list[str]) -> bool:
     """`git diff`, and `git show` of a commit: reviewing a change.
 
-    Counted because the measurement behind the share's earlier ceiling counted
-    them, so the logged series keeps one basis. `git show <rev>:<path>` reads a
-    file and is not counted.
+    Always counted, so that the logged series keeps one basis.
+    `git show <rev>:<path>` reads a file and is not counted.
     """
     i = 0
     while i < len(args) and args[i].startswith("-"):
@@ -329,7 +328,9 @@ def _git_reviews(args: list[str]) -> bool:
 HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?\n.*?\n\1\b", re.DOTALL)
 
 
-def is_verification(command: str, also: set[str]) -> bool:
+def is_verification(
+    command: str, also: set[str], also_check: frozenset[str] = frozenset()
+) -> bool:
     """True when any segment of a shell command invokes a checker.
 
     A heredoc's body is data written to a file or a stdin, not commands, so it
@@ -340,7 +341,7 @@ def is_verification(command: str, also: set[str]) -> bool:
         segment = re.sub(r"[(){}]", " ", segment)
         segment = LEADING_NOISE.sub("", segment.strip())
         tokens = segment.replace('"', " ").replace("'", " ").split()
-        if _tokens_are_checker(tokens, also):
+        if _tokens_are_checker(tokens, also, also_check):
             return True
     return False
 
@@ -781,8 +782,8 @@ def session_markdown(rows: list[dict]) -> str:
 # --- the stuck detector ------------------------------------------------------------
 
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
-# The thresholds are the OpenHands SDK's stuck-detector defaults, borrowed: the
-# lab's supervised attempts held no stuck case to calibrate them on.
+# The thresholds are the OpenHands SDK's stuck-detector defaults, borrowed and
+# not yet calibrated against supervised attempts.
 REPEATED_FAILURE = 3
 REPEATED_RESULT = 4
 ALTERNATION_STEPS = 6
@@ -817,7 +818,9 @@ def _same_result(text: str) -> str:
     return TIMING.sub("<t>", text).strip()
 
 
-def stuck_episodes(tools: dict, results: dict, also: set[str]) -> list[dict]:
+def stuck_episodes(
+    tools: dict, results: dict, also: set[str], also_check: frozenset[str] = frozenset()
+) -> list[dict]:
     """The episodes in which an attempt repeated a check without getting anywhere.
 
     A check is a verification call; "the same" is its command text and its
@@ -855,7 +858,7 @@ def stuck_episodes(tools: dict, results: dict, also: set[str]) -> list[dict]:
             last_kind = "edit"
             continue
         command = str((block.get("input") or {}).get("command") or "")
-        if name not in SHELL_TOOLS or not is_verification(command, also):
+        if name not in SHELL_TOOLS or not is_verification(command, also, also_check):
             continue
         text, failed = results.get(str(tool_id), ("", False))
         key = (command, _same_result(text))
@@ -901,7 +904,9 @@ def stuck_episodes(tools: dict, results: dict, also: set[str]) -> list[dict]:
     return episodes
 
 
-def account(transcript: Path, also: set[str], table: dict) -> dict:
+def account(
+    transcript: Path, also: set[str], table: dict, also_check: frozenset[str] = frozenset()
+) -> dict:
     calls, tools, efforts, _ = collect([transcript])
     models, unpriced, incomplete = tally(calls, table)
     priced = round(sum(row["cost_usd"] for row in models.values()), 9)
@@ -909,9 +914,9 @@ def account(transcript: Path, also: set[str], table: dict) -> dict:
         1
         for block in tools.values()
         if block.get("name") in SHELL_TOOLS
-        and is_verification(str((block.get("input") or {}).get("command") or ""), also)
+        and is_verification(str((block.get("input") or {}).get("command") or ""), also, also_check)
     )
-    episodes = stuck_episodes(tools, collect_results([transcript]), also)
+    episodes = stuck_episodes(tools, collect_results([transcript]), also, also_check)
     return {
         "transcript": transcript.name,
         "api_calls": len(calls),
@@ -957,6 +962,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--also", action="append", default=[], metavar="NAME",
         help="count this executable or script name as a checker for this run (repeatable)",
+    )
+    parser.add_argument(
+        "--also-check", action="append", default=[], metavar="NAME",
+        help="count this script name as a checker for this run when it is run with "
+        "--check (repeatable)",
     )
     parser.add_argument(
         "--reconcile", action="store_true",
@@ -1006,7 +1016,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.transcript.is_file():
         print(f"error: no transcript at {args.transcript}", file=sys.stderr)
         return 2
-    record = account(args.transcript, set(args.also), table)
+    record = account(args.transcript, set(args.also), table, frozenset(args.also_check))
     record["grant"] = args.grant
     record["justification"] = args.justification
     if args.reconcile:

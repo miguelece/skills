@@ -14,10 +14,10 @@ in is a pure function of that frontmatter, and so is the board index. Both are
 derived, both are checked, and neither is ever edited by hand to mean something
 the frontmatter does not already say.
 
-This exists because the obvious alternative fails in a specific, observed way.
-When state is carried in three places at once — a prose `Status:` line, the
-folder the file sits in, and a hand-maintained index — they drift apart, and the
-drift is invisible until someone reads all three and notices they disagree.
+This exists because the obvious alternative fails in a specific way. When state
+is carried in three places at once — a prose `Status:` line, the folder the file
+sits in, and a hand-maintained index — they drift apart, and the drift is
+invisible until someone reads all three and notices they disagree.
 Reconciling them becomes a reading exercise over the whole board. Deriving two
 of the three from the first makes the disagreement a validation error instead.
 
@@ -146,12 +146,11 @@ The two clear differently: a `manual` gate closes when someone *does* the thing;
 an `owner` gate closes when someone *answers*. That is why they are separate
 values rather than one "blocked on a human" bucket.
 
-`manual` deliberately covers more than testing. An earlier version of this model
-called it `qa`, which read as "quality assurance" and consistently drifted in
-practice toward the broader meaning anyway — real boards filled that folder with
-deployments, migrations, server reconciles, and "awaiting input material",
-almost none of which are acceptance testing. The name now matches what the
-bucket does.
+`manual` deliberately covers more than testing, and is not called `qa`: that
+name reads as "quality assurance", while what a manual gate waits on is mostly
+deployments, migrations, server reconciles and "awaiting input material",
+almost none of which are acceptance testing. The name matches what the bucket
+does.
 
 A gated task is **not finished**, so `gate` may only be non-`none` while
 `status` is `draft`, `scoped`, or `in-progress`. If the remaining step of an
@@ -267,15 +266,14 @@ match wins:
 | any `blocked-by` not yet `done` | *Task-blocked*: another task |
 | otherwise | *Active*: an agent can start it now |
 
-**Why a gate or a blocker moves nothing.** An earlier layout filed each of
-those three groups in a folder of its name, so the root held only what could
-start. Every gate set, blocker added or blocker cleared then moved the file,
-and every move broke the relative links into it and out of it. Measured over
-this model's own board, 53 of 330 renames were those mid-work moves; the other
-277 were a close, which happens once and where a repair is already a step. So
-the folder now records only whether a task is still in play, and *Generated
-views* is the one place that tells a startable task from a waiting one. A task
-found in a retired folder (`manual-blocked/`, `owner-deferred/`,
+**Why a gate or a blocker moves nothing.** Filing each of those three groups in
+a folder of its name would leave the root holding only what could start, but
+every gate set, blocker added or blocker cleared would then move the file, and
+every move breaks the relative links into it and out of it. Those moves happen
+mid-work and repeatedly, where a close moves a file once and a repair is already
+a step. So the folder records only whether a task is still in play, and
+*Generated views* is the one place that tells a startable task from a waiting
+one. A task found in a retired folder (`manual-blocked/`, `owner-deferred/`,
 `task-blocked/`) is reported as misfiled, with its fix: a move to the board
 root, which `task-board-triage` makes.
 
@@ -344,10 +342,9 @@ about a link, not a link, and a generated region is repaired by regeneration.
 
 ### Repairing the links a move breaks
 
-Only a close moves a task file now, but a close does move it, and so does a
-refile out of a retired folder. The move and the repair are two passes and the
-second is not optional. The scripts report a broken link; **nothing in them
-repairs one.**
+A close moves a task file, and so does a refile out of a retired folder. The
+move and the repair are two passes and the second is not optional. The scripts
+report a broken link; **nothing in them repairs one.**
 
 **One rule covers both directions.** A link is a path from a directory to a
 target, so when either endpoint moves, re-express the target **relative to the
@@ -362,12 +359,11 @@ sweep written alongside it. Run it and read what it prints until it reports
 **no findings**. Warnings included: `link-target-missing` is a warning, so the
 run exits 0 across the whole breakage and an exit code alone reports success.
 
-**A sweep must not share a filter with the check that verifies it.** In one
-recorded instance a rewrite scoped to a file **extension** reported every link
-clean while four links to `.py` files were broken — the verification carried the
-same filter and so confirmed the bug rather than catching it. The validator
-resolves every relative link whatever it points at, which is what makes it the
-authority above.
+**A sweep must not share a filter with the check that verifies it.** A rewrite
+scoped to a file **extension**, verified under the same filter, reports every
+link clean while links to other kinds of file stay broken: the verification
+confirms the bug rather than catching it. The validator resolves every relative
+link whatever it points at, which is what makes it the authority above.
 
 **Links from outside the board need their own pass, because no board check can
 see them.** The validator walks the board and nothing else, so a document
@@ -407,9 +403,9 @@ Four forms, and nothing else:
 | bare file | `install.py` | where no single name encloses the target — an import block, a comment region, a span crossing several top-level names |
 | commit-pinned | `validate_board.py:LIST_ITEM@8c43768` | a closed task that deliberately describes superseded code |
 
-The **commit-pinned form is recognised and skipped, not resolved.** A bundled
-script may import only the standard library, so it cannot ask git what a file
-looked like at a commit. What the form buys is an exemption that is written
+The **commit-pinned form is recognised and skipped, not resolved.** The
+validator starts no other process, so it cannot ask git what a file looked like
+at a commit. What the form buys is an exemption that is written
 down, greppable and auditable, instead of a citation that quietly fails to mean
 anything — and an exemption you have to type a commit hash into is not one
 anybody reaches for by accident. Use it only where naming today's symbol would
@@ -418,10 +414,10 @@ make a closed document describe a bug that never existed.
 **The reach is narrower than "reported as an error" makes it sound, and the
 limit is the one stated just above.** The first two citation rules read the same
 link traversal as `link-target-missing`, so both inherit its skips. Fenced
-blocks and generated regions are meant to be skipped. The code-span skip left a
-real gap: a line range written as a bare code span, with no link around it, is
-not a link at all, so neither rule could ever see it — and instances survived on
-this board while every check passed. `citation-code-span-range` closes that gap
+blocks and generated regions are meant to be skipped. The code-span skip leaves
+a real gap: a line range written as a bare code span, with no link around it, is
+not a link at all, so neither rule can ever see it, and an instance would pass
+while every check passes. `citation-code-span-range` closes that gap
 with a separate scan over raw lines, matching a code span that holds a filename,
 a colon and digits. Requiring the digits is what keeps it off the four forms
 above.
@@ -430,72 +426,72 @@ above.
 alone is part of its design rather than an oversight.** A line reference written
 as ordinary prose — a sentence claiming a symbol sits at a numbered line, with
 no link and no backticks — is none of the three things the rules above read, so
-it was invisible to all of them by construction. It rots exactly as a range
+it is invisible to all of them by construction. It rots exactly as a range
 does. `citation-prose-line-reference` scans raw lines for the word followed by a
 single number, and it is an `error` like its neighbours.
 
-**That paragraph used to say "the last of the gap", and the overstatement is
-what kept the next one invisible.** Three rules read line *references*; only one
-read a citation in the prescribed **name** form, and it reached it solely
-through link text. The same citation, naming the same thing, was checked when
-someone wrapped it in link syntax and unchecked when they wrote it as a bare
-code span — which is the ordinary way to mention one in prose. Nothing about
-the citation differed, so a reader had no way to tell the two apart, and an
-instance survived a full audit in which every check passed.
+**The fourth rule does not close the whole gap, and calling it closed is what
+would hide the rest.** Three rules read line *references*; only one reads a
+citation in the prescribed **name** form, and it reaches it solely through link
+text. The same citation, naming the same thing, would be checked when someone
+wrapped it in link syntax and unchecked when they wrote it as a bare code span
+— which is the ordinary way to mention one in prose. Nothing about the citation
+differs, so a reader has no way to tell the two apart, and such an instance
+passes an audit in which every check passes.
 `citation-code-span-name-missing` closes it, as a fifth rule and an `error`.
 
 **A sixth rule reads the form with no link, no span and no word.** A path, a
 colon and a line number written bare, in a table cell or a sentence, carries
-no "line" for the prose rule to key on, so a tranche gate report cited seven
-lines that way and validated clean. `citation-bare-line-reference` matches a
+no "line" for the prose rule to key on, so a document citing lines that way
+would validate clean. `citation-bare-line-reference` matches a
 last path segment `name.ext`, a colon and digits with an optional range, which
 keeps times, ports and versions out by construction. One shape after the
 digits is a permitted form and skipped: `@` (a commit pin). A numbered list
 item's name, digits then a full stop and a space, has the shape of a sentence
 that ends on a bare line number, so it is written in a code span. The rule reads
 around links, URLs, fences and generated regions, and it is the one traversal
-that follows a code span wrapped onto the next line, which was the source of
-every false hit measured before it landed. It is an `error` like its
-neighbours.
+that follows a code span wrapped onto the next line, because a span's second
+half, read as a line of its own, looks like prose and is the shape a false hit
+takes. It is an `error` like its neighbours.
 
-**Its resolution is permissive, and the reason is the population rather than
-taste.** A link carries a path; a code span carries a basename. Strict
-resolution — check only a basename unique in the tree — is blind to
-`conftest.py` and `project.yaml`, which are the files a mature board cites most
-often after the scripts themselves, so what it fails to cover is not a random
-tail. The citation is therefore satisfied when the cited name appears in **at
-least one** file of that basename, searched from the board's parent directory
-and skipping generated output. Skipping generated output is load-bearing: a
-tree routinely holds a built copy of the file a citation means, and resolving
-against the copy is the one-canonical-copy rule reappearing as a correctness
-bug.
+**Its resolution is permissive, and the reason is coverage rather than taste.**
+A link carries a path; a code span carries a basename. Strict resolution — check
+only a basename unique in the tree — leaves every repeated basename unchecked,
+and some kinds of file repeat theirs across a repository by convention, such as
+a test configuration or a package manifest. The citation is therefore satisfied
+when the cited name appears in **at least one** file of that basename, searched
+from the nearest directory holding `.git`, from the board upward, or from the
+board's parent where none does, and skipping generated output. Skipping
+generated output is load-bearing: a tree routinely holds a built copy of the
+file a citation means, and a stale copy could satisfy a citation its source no
+longer does.
 
-**Three things it does not cover, written down here so the wording does not
-overstate again by exactly the mechanism this rule exists to fix.**
+**Three things it does not cover, written down here so that the rule is not
+trusted for more than it checks.**
 
 - **A basename matching no file at all is skipped, not reported.** This mirrors
   the link rule, which leaves a missing path to `link-target-missing` rather
   than answering two questions at once. A bare basename has no such companion
   rule, and that is a known gap rather than a covered case.
 - **Where a basename repeats, the wrong copy can satisfy a citation.** A name
-  from one project's `conftest.py` resolves a citation aimed at another's.
-  Requiring a path does not fix it — every project has a `tests/conftest.py`, so
-  only a full project-relative path disambiguates, which is a convention change
-  rather than a checker change.
+  from one package's test configuration resolves a citation aimed at another's.
+  Requiring a path does not fix it — such files often sit at the same path
+  inside each package, so only a path from the repository's root disambiguates,
+  which is a convention change rather than a checker change.
 - **The prose form is still unreachable.** A sentence naming a symbol with no
   backticks and no link is not syntactically a citation, and no rule here reads
   it. Unlike the four forms above, there is nothing to key on.
 
 **It skips a reference carrying a second number, and that exclusion is
 load-bearing.** A citation points at one line; a sentence *about* how a range
-rotted carries two by its nature — a span, a before-and-after, or a pair. This
-board keeps a population of such sentences on purpose, as the record of how
-citations rot, and counting numbers drops every one of them without an allowlist
-and without anything written down about them. **Do not "tighten" the rule to
-catch them.** A before-and-after joined by a word rather than an arrow is the
-one shape this misses; the safe harbour for it is a code span, which is
-invisible to `citation-code-span-range` too because that rule needs a colon
-before its digits and a prose reference has none.
+rotted carries two by its nature — a span, a before-and-after, or a pair. Such a
+sentence records how a citation rotted and is not itself a citation, and
+counting numbers drops every one of them without an allowlist and without
+anything written down about them. **Do not "tighten" the rule to catch them.** A
+before-and-after joined by a word rather than an arrow is the one shape this
+misses; the safe harbour for it is a code span, which is invisible to
+`citation-code-span-range` too because that rule needs a colon before its digits
+and a prose reference has none.
 
 **This rule is an error while `link-target-missing` beside it is only a warning,
 and the asymmetry is deliberate.** A moved file leaves a legitimate window
@@ -514,18 +510,17 @@ one of exactly two things:**
 | Category | Meaning | Rules in it |
 | --- | --- | --- |
 | **Advisory** | The finding indicates **no defect**. The board is valid in this state; the rule is a policy nudge or a triage note, and a reader may legitimately decide to do nothing. | `part-of-too-deep`, `spec-done-open-tickets` |
-| **Transient** | A **real defect** that a prescribed workflow produces and repairs in the same session. Failing the run would make a practice this repository recommends illegal. | `link-target-missing` |
+| **Transient** | A **real defect** that a prescribed workflow produces and repairs in the same session. Failing the run would make a practice this model prescribes illegal. | `link-target-missing` |
 
 **Every other rule is an error, and the test is whether a legitimate workflow
 produces the state.** If none does, there is no window to tolerate and no reason
 to exit 0 on it.
 
 This is a description of the rules as they stand, not a preference imposed on
-them — it was derived by reading all of them and finding that the warnings fell
-into exactly these two groups. That is the evidence for it, and it is also the
-reason it is worth pinning: a rule added at `warning` without fitting either
-category is either a miscategorised error or a new category that has to be
-argued for explicitly.
+them: every warning falls into exactly one of these two groups. That is the
+evidence for it, and it is also the reason it is worth pinning: a rule added at
+`warning` without fitting either category is either a miscategorised error or a
+new category that has to be argued for explicitly.
 
 **The two clear differently, which is why they are not one bucket.** An advisory
 finding may stand forever without anything being wrong. A transient one is
@@ -549,11 +544,10 @@ the channel being measured. The principle above does not depend on the answer.
   writing.
 
 **Every rule the validator reports is named here, and the enumeration is the
-point.** A summary that describes the checking without naming the checks is how
-the whole citation family went unmentioned across two separate rule additions
-while three of its five rules were being explained at length four sections
-above. The ids sit inside the prose rather than replacing it; what is pinned is
-that each one appears, not where.
+point.** A summary that describes the checking without naming the checks can
+leave out a whole family of rules, even one explained at length elsewhere, and
+nothing shows the omission. The ids sit inside the prose rather than replacing
+it; what is pinned is that each one appears, not where.
 
 **Frontmatter.** That the block is there at all (`frontmatter-missing`) and that
 no value spans more than one line (`frontmatter-multiline`), then each field in
@@ -592,14 +586,14 @@ cites (`link-target-missing`), and the six citation rules described above:
 `citation-prose-line-reference`, `citation-code-span-name-missing` and
 `citation-bare-line-reference`.
 
-**Whether an instrument this board depends on can be recovered**
+**Whether an instrument the board depends on can be recovered**
 (`instrument-outside-the-repository`). A task naming a script path in a scratch
 directory, a session scratchpad, or gitignored private material is naming
 something no repository holds, so a figure it records stops being reproducible
-the moment that file is gone. This board has paid for it once: an anchored scan
-was resolved by running a probe, the anchor was written down in prose, the probe
-was not kept, and a later re-implementation of the same recorded anchor returned
-a different count with nothing left to say which reading was intended.
+the moment that file is gone. When an anchored scan is resolved by running a
+probe, the anchor is written down in prose and the probe is not kept, a later
+re-implementation of the same recorded anchor can return a different count with
+nothing left to say which reading was intended.
 
 It reports at `error` because the two categories below admit it nowhere else.
 It is not advisory — the board is not valid in a state where a recorded figure
@@ -611,27 +605,32 @@ swept the board and reported nothing would otherwise be read as covering a
 population it never saw.
 
 **What it matches is a pattern over the board's text, and that is narrower than
-the paragraph above.** The distinction is written down here because the document
-once described the general idea while the implementation carried a closed list,
-and a reader who trusted the document was the person the gap caught. The rule
+the paragraph above.** It is stated here because a reader who took the general
+idea for the implementation would trust a pass the rule cannot give. The rule
 sees a path carrying a script extension, anchored on a directory it recognises
-as unheld — the scratch locations and the gitignored private-material roots.
-Both halves widened on 2026-09-16, the extension list because nothing in the
-reasoning above distinguishes a Python instrument from a JavaScript one, and the
-anchor list because private material is as unheld as a scratch directory.
+as unheld: the scratch locations, and the directories the repository's own
+`.gitignore` lists. The private roots are read from that file because the rule
+is about gitignored material, so the repository's ignore file is its authority,
+and no caller has to pass them. Git cannot be asked, so the reading is an
+approximation: a directory entry is a line in the root `.gitignore` ending in
+`/`, with no negation and no glob character; nested `.gitignore` files and
+global excludes are not read. Both halves are deliberately broad: the extension
+list because nothing in the reasoning above distinguishes a Python instrument
+from a JavaScript one, and the anchor list because every ignored directory is
+as unheld as a scratch directory, a build directory included.
 
 **It cannot express "an instrument no repository holds" in general, and this is
 a bound rather than a defect to be fixed later.** An instrument cited by
 basename alone carries no directory to anchor on, and by text that is
 indistinguishable from a citation of a committed file. The alternatives were
-measured on this board rather than argued about: resolving the cited name
+measured rather than argued about: resolving the cited name
 against the filesystem is *anti-correlated* with the intent, because the
 instruments that are genuinely unheld exist on disk while the names that do not
 resolve are mostly external tooling or designs deliberately never built; and the
 predicate that would be right — exists, and no repository tracks it — has to ask
-git, which the bundled-script import contract forbids. So a citation that elides
-its directory is outside this rule's reach by construction. Write the directory
-into the citation if you want the rule to see it.
+git, which the validator cannot do. So a citation that elides its directory is
+outside this rule's reach by construction. Write the directory into the citation
+if you want the rule to see it.
 
 **Three of those rules report at `warning` rather than failing the run**, not
 one: `link-target-missing` as transient, `part-of-too-deep` and
@@ -756,8 +755,10 @@ Under the heading, one list item per field, each filled:
 - **When:** the shape of the question, stated as the condition a later
   question must meet for the ruling to apply.
 - **Ruling:** what is done when it applies.
-- **Scope:** where it holds: which skill, which kind of decision, which
-  repository.
+- **Scope:** where it holds. It opens with the scope the owner ruled,
+  `transferable:` for any repository or `this repository:`, then says which
+  skill and which kind of decision. An entry that opens with neither word still
+  holds in its own repository; only the owner can say that it reaches further.
 - **Source:** the record and the entry it came from, with the date and the
   owner's words. A record in another repository is named in the
   cross-repository form the research base model defines under *Citations*.
@@ -781,8 +782,16 @@ the other in the same pass. An agent the owner directs to import an entry from
 the central register copies it whole into the board's register: *When*,
 *Ruling*, *Scope* and *Status* verbatim, *Source* naming the central entry in
 the cross-repository form with the date of the owner's direction, and
-*Applied* reading "None yet". This is the one way an entry is added other than
-from a report, and it is still the owner's ruling.
+*Applied* reading "None yet".
+
+An entry is added other than from a report in two ways only: this import, and
+a collection the owner asks for, which finds rulings that missed a register
+and adds each on the owner's yes. Either way it is still the owner's ruling.
+
+A repository can load its `standing` rulings into every session from a
+generated digest, which the `precedent-register-digest` skill installs. Where
+it has one, whoever adds an entry, or changes an entry's *When*, *Ruling* or
+*Status*, regenerates the digest with that skill in the same pass.
 
 **Who reads.** Any agent about to put a question to the owner reads the
 register first. When a `standing` entry's *When* fits, the agent applies the

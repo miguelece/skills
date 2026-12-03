@@ -242,15 +242,16 @@ rules:
       the thing a citation names still exists, when the citation is written as a
       bare code span rather than as a link; resolution is permissive (the name
       must appear in at least one file of that basename, searched from the
-      board's parent and skipping generated output), and a basename matching no
-      file is skipped as the link rule skips a missing path
+      nearest directory holding `.git`, from the board upward, or from the
+      board's parent where none does, and skipping generated output), and a
+      basename matching no file is skipped as the link rule skips a missing path
   - id: instrument-outside-the-repository
     check: >-
       no task names a script path in a scratch directory, a session scratchpad
       or gitignored private material; a figure produced by an instrument no
-      repository holds cannot be reproduced once the file is gone, which this
-      board has already paid for once when two implementations of one recorded
-      anchor disagreed and the original had been lost. Reads the board only, so
+      repository holds cannot be reproduced once the file is gone, and two
+      implementations of one recorded anchor can disagree with nothing left to
+      say which reading was intended. Reads the board only, so
       a scan recorded outside it is beyond this rule's reach and is not covered
       by it passing -- and neither is an instrument cited by basename alone,
       which carries no directory for the rule to anchor on
@@ -259,8 +260,7 @@ rules:
 # expresses them. Declared anyway so the classification is exhaustive: `rules:`
 # and `implied_rules:` together must equal every id the validator reports, which
 # is what makes adding a rule without documenting it a test failure rather than
-# a silent gap. `link-target-missing` sat undeclared for three days on exactly
-# that gap, and two citation rules repeated it.
+# a silent gap.
 implied_rules:
   - id: id-missing
     expressed_by: fields

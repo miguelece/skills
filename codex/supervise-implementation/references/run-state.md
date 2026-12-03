@@ -62,10 +62,11 @@ these, in this order:
 ## Tranche
 
 - Opened: <date>, on the owner's word; base commit <sha>.
-- Size limit: 8,000 changed lines outside the board, the gate's, measured
-  once and kept.
-- Target: 6 to 8 hours of running time, net of what the `Running time:`
-  line nets out; pool estimate <hours> from <n> tickets at opening.
+- Size limit: 8,000 changed lines by default, outside the board, the
+  gate's, measured once by a seeded replay.
+- Target: 6 to 8 hours of running time by default, net of what the
+  `Running time:` line nets out; pool estimate <hours> from <n> tickets at
+  opening.
 - Running time: <hours, opening to last integration, net of owner waits,
   slept intervals and awake gaps, written at the close; then each excluded
   stretch with its evidence, as the rule below says>.
@@ -116,8 +117,8 @@ stays absent, with no estimate.>
 
 `Event` is `grant`, `re-grant`, `top-up`, `stall: <diagnosis>`, `escalated
 E<n>` or `released`. The execution log stays last, as in every task.
-`Date` is the time to the minute with its UTC offset, such as
-`2026-11-27 08:19 +01:00`, so a gap can be read from the rows that bound it.
+`Date` is the time to the minute with its UTC offset, in the form
+`YYYY-MM-DD HH:MM +01:00`, so a gap can be read from the rows that bound it.
 The time is read from the clock when the row is written, never estimated or
 carried from an earlier row.
 

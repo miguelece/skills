@@ -15,9 +15,10 @@ checkout instead; first create your branch with
 
 - Task file, in the main checkout (your worktree's copy is stale):
   <absolute path to the task file>
-- Ignored inputs, in the main checkout: your worktree holds no gitignored
-  file, so it has no `refs/`, `_private/` or `research/sources/`, no
-  installed dependencies and no `.env`. Read each input the task needs at
+- Ignored inputs, in the main checkout: your worktree holds tracked files
+  only, so none of the repository's gitignored inputs are present, such as
+  private source material, installed dependencies or local settings. Read
+  each input the task needs at
   <absolute path in the main checkout of each ignored input the task file
   names, or "none">; never write them or copy them into your worktree.
 - Authoritative files for its rules, preferred wherever this brief disagrees:
@@ -45,12 +46,13 @@ files, and do not push, publish or merge. Work that the task should not
 absorb, new verification tooling included, goes in your return as a
 follow-on, not into your diff.
 
-Keep the board's names out of what you commit. An opaque label is never used
-outside the document that defines it, in any committed file, and a task id
-never appears in code, tests, manifests or skill text; project docs and
-research findings may cite one. Fixture data a test parses is exempt. Where
-a reference explains something, rewrite it to state the reason it carried;
-provenance goes in the commit message.
+Keep the board's names out of what you commit, unless the repository's own
+convention says otherwise. An opaque label is never used outside the
+document that defines it, in any committed file, and a task id stays out of
+code, tests and the shipped prose the repository declares; docs may cite
+one. Fixture data a test parses is exempt. Where a reference explains
+something, rewrite it to state the reason it carried; provenance goes in the
+commit message.
 
 ## Declare every test change
 

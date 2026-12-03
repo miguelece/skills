@@ -13,7 +13,8 @@ block the next tranche; the rest is reviewed at leisure.
 
 - Gated: <date>; base <sha>, tip <sha>; gate commits <sha>..<sha>, or none.
 - Size: <n> changed lines outside the board, <m> in all, against a declared limit
-  of 8,000 (measured once by a seeded replay and kept).
+  of 8,000, or the one the repository's or the user's instructions set (8,000
+  was measured once by a seeded replay).
 - Record: <the supervisor's | filed by the gate | none, uncommitted>.
 
 ### Open escalation entries
@@ -28,6 +29,7 @@ block the next tranche; the rest is reviewed at leisure.
   Each candidate ends `Scope: this repository` or `Scope: transferable`, the
   gate's proposal, for the owner to rule with it: transferable holds in any
   repository on any machine and names nothing machine- or person-specific.
+  The ruled word opens the register entry's *Scope*.
 
 ### Match rate
 
@@ -79,6 +81,8 @@ any other batch.
 - Not checked: <linter> not run, <why: its advisory check flagged it or could
   not be made>; D11 not checked for the rules it owns, never judged by reading
   in its place. Or "none".
+- Not checked: D13 <each `task_refs_not_checked` entry of the scan>, or
+  "none".
 - D6 declared: <test>, <change>, declared by <task>: <reason>; or "none".
 - D6 declared, nothing matched: <each `declared_unmatched` entry>, or "none".
 
@@ -94,6 +98,7 @@ any other batch.
   Each candidate ends `Scope: this repository` or `Scope: transferable`, the
   gate's proposal, for the owner to rule with it: transferable holds in any
   repository on any machine and names nothing machine- or person-specific.
+  The ruled word opens the register entry's *Scope*.
 
 ### Proposals
 

@@ -56,18 +56,18 @@ Read [references/board-model.md](references/board-model.md).
 - **Without criteria**, D5 and D7 are marked "not checked: no criteria" for
   each task that has none. They are never judged against a guessed standard.
 
-**The size limit the gate declares is 8,000 changed lines**, as
+**The size limit the gate declares is 8,000 changed lines** by default,
+unless the repository's or the user's instructions set another, as
 `scripts/scan_tranche.py --size --board <board>` counts them over base..tip,
 without generated regions and leaving out the board's files, which are
 bookkeeping the gate reads for detector candidates only. A batch with no
 board counts everything. No study gives a size at which an agent reviewer
-fails, so 8,000, raised from 4,000 by the owner's ruling of 2026-11-22, was
-measured once by a seeded replay: 22 of 26 plants found at about 8,300 lines,
-every chunk read, and kept by the owner on 2026-11-26. One replay at the keep
-threshold licenses no higher limit. Each report keeps checking it by its
-findings per changed line and its `Chunks read:` line. A supervisor closes its
-tranche on it. Run alone over a larger batch, say so in the report and read it
-all the same; the chunks stay small.
+fails, so the default was measured once by a seeded replay, every chunk
+read, and kept. One replay that only just passed licenses no higher limit.
+Each report keeps checking it by its findings per changed line and its
+`Chunks read:` line. A supervisor closes its tranche on it. Run alone over a
+larger batch, say so in the report and read it all the same; the chunks stay
+small.
 
 **Effort is `high`, not `max`**, set by the caller. At `max` a reviewer
 overthinks and makes more choices on its own.
@@ -86,8 +86,17 @@ validator reads every `.md` there. `git clean -x` deletes it.
 
    ```text
    scripts/scan_tranche.py --repo <path> --base <base> --tip <tip> [--record <record>] \
-       [--board <board>]
+       --board <board> [--shipped-prose <dir> ...] [--skip <path> ...] \
+       [--checklist <path> ...]
    ```
+
+   Always pass `--board <board>` where the batch has a board: the task ids
+   come from it, and without it no id is checked. Read the rest from the
+   repository's instructions: the directories whose prose ships, the paths
+   the task-reference check skips, and any checklist whose ids its own files
+   cite. Pass none that the instructions do not declare; the scan's
+   `task_refs_not_checked` then names what did not run, for the report's
+   `Not checked:` line.
 
    With `--record`, a verdict bullet that names `merged` but yields no task
    and sha exits 2, naming the bullet: mend the verdict and re-run, rather
@@ -157,10 +166,11 @@ validator reads every `.md` there. `git clean -x` deletes it.
 - Do not report a finding without its `path:name` and checklist item, and do
   not act on one that was not verified against the code.
 - Do not commit anything but behaviour-preserving cleanup of code the batch
-  introduced. Published behaviour older than the batch (a skill's text, a
-  bundled script's flags or output), a test whose subject remains, and any
-  behaviour change are reported; a leftover or convention break the batch
-  added to a published skill's files is cleaned up.
+  introduced. Published behaviour older than the batch (a released
+  interface, a shipped file, a documented output, a bundled script's flags
+  or output), a test whose subject remains, and any behaviour change are
+  reported; a leftover or convention break the batch added to published
+  files is cleaned up.
 - Do not fix a failing remediation commit forward. Revert it and report it.
 - Do not apply a surplus-verification removal. Prepare it and report it.
 - Do not hunt for style or correctness bugs, and do not grow the checklist

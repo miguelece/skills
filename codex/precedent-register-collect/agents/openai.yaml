@@ -1,0 +1,6 @@
+interface:
+  display_name: Collect Precedent Registers
+  short_description: Collect transferable rulings into a central register
+  default_prompt: Use $precedent-register-collect to collect transferable rulings.
+policy:
+  allow_implicit_invocation: true
