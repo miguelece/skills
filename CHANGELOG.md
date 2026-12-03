@@ -16,6 +16,11 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — diataxis-doc-migration (report-form reference)
+
+- The report-form reference keeps each rule and its evidence mark, and drops
+  the measurements behind them.
+
 ### 2026-12-02 — task-board-management (allocation-log times)
 
 - supervise-implementation: an allocation-log row's Date is now read from
