@@ -146,7 +146,12 @@ checks:
       The assertion or switch quoted with its file and line, and a path by
       which the error can be wrapped before it, as for the sentinel
       comparison: a `%w` wrap, an `Unwrap` method, `errors.Join`, or a
-      callee documented to wrap. An assertion inside an `Is`, `As` or
+      callee documented to wrap. An error returned through an exported
+      interface that callers implement is such a path where the
+      interface's contract or the error type's doc expects implementations
+      to return an error of that type, or the package's own implementation
+      of the interface returns one, and neither says it comes back
+      unwrapped. An assertion inside an `Is`, `As` or
       `Unwrap` method, or on an error the code constructed itself in the
       same function, is not this defect. An assertion or switch carrying a
       comment that states why the value itself is tested rather than an

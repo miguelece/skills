@@ -16,6 +16,53 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — software-evaluation (security checks, Go error assertions)
+
+- **Behaviour change.** `go-security-defaults`: `jwt-signature-not-verified`
+  and `jwt-claims-not-validated` no longer report an ID token the server
+  fetches itself from the token endpoint over validated TLS.
+- **Behaviour change.** `go-security-defaults/jwt-signature-not-verified` no
+  longer reports a claim or header read before verification when it only
+  chooses the verifying parse's key or refuses the token.
+- **Behaviour change.** `go-security-defaults`' JWT checks read
+  `lestrrat-go/jwx` v1 and v2: a v1 parse given no key option, or with no
+  validation, is now reported.
+- **Behaviour change.** `go-security-defaults`' random-secret checks judge a
+  third-party function by what its source or documentation shows it drawing
+  from: `crypto/rand` is not a defect, and a seeded `math/rand` generator is
+  reported as predictable.
+- **Behaviour change.** `go-security-defaults/one-time-code-accepted-twice` no
+  longer reports a code that only confirms the setup of a factor not yet
+  enabled for the signed-in account and gates no sign-in, reset or step-up.
+- **Behaviour change.**
+  `go-security-defaults/secret-compared-by-plain-equality` no longer treats a
+  value read from the server's own session store as the request's. A
+  client-side cookie session's value still is.
+- **Behaviour change.** The Go, Python and TypeScript
+  `one-time-code-accepted-twice` checks now also report a stored backup or
+  recovery code accepted without being removed or marked used.
+- **Behaviour change.** The Go, Python and TypeScript
+  `secret-compared-by-plain-equality` checks now also report a request value
+  tested for membership in a collection of stored secrets element by element,
+  such as by `includes`, `in` on a list, or `slices.Contains`.
+- **Behaviour change.** `python-security-defaults/jwt-algorithm-not-pinned` no
+  longer reports a PyJWT 2 decode whose key is a `cryptography` key object or
+  the key a `PyJWK` loads from a JWK. A key passed as text is still read.
+- **Behaviour change.** `python-security-defaults/jwt-claims-not-validated` no
+  longer reports a refresh flow, a test, an `aud` compared with the app's own
+  client id, an own-issued token's audience where the accepted parties are
+  fixed, or a logout `id_token_hint` decoded with only expiry off. The
+  TypeScript check no longer reports that logout hint either.
+- **Behaviour change.** The TypeScript JWT checks now read `jwt-simple`,
+  `jwt-decode` and a hand-written split-and-decode whose claims reach an
+  identity decision unverified.
+- **Behaviour change.** The Go error type-assertion check now counts an error
+  returned through an exported interface that callers implement as a path by
+  which it can arrive wrapped, within the same bound as the sentinel
+  comparison check.
+- The modules' research and prior-art notes state each threshold and choice as
+  the module's own judgement, with its reason. No check changes with them.
+
 ### 2026-12-03 — research-tooling (synthesize-research in any research base)
 
 - **Behaviour change.** `synthesize-research` works in any repository's

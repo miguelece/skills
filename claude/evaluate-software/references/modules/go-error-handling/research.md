@@ -355,15 +355,14 @@ the detail is meant to be API is the author's decision.
 ## In-band values every caller tests
 
 Both sources report the in-band shape whether or not a doc comment explains
-the value, so the check departs from them by the lab's judgement, not a
+the value, so the check departs from them by the module's judgement, not a
 source's: a value whose doc comment says what it means, and that every
 caller in the repository, at least one, tests before using it, is exempt,
 while a caller using the value unchecked is evidence on its own, documented
-or not, and overrides the `Index` exemption too. A real-code reading of
-2026-11-30 found the shape-only rule reported three documented values every
-caller tested, in `labstack/echo` and one private project, and missed two
-undocumented `-1` positions in `hashicorp/raft` that every caller used as a
-slice index unchecked, so a miss panics.
+or not, and overrides the `Index` exemption too. A rule that judged the
+shape alone would report a documented value every caller tests, and miss an
+undocumented `-1` position that every caller uses as a slice index
+unchecked, so a miss panics.
 
 ## Recovering per request and around formatting
 
@@ -381,9 +380,9 @@ abort. A worker loop's recover outside `net/http`, Effective Go's
 stays reported. A recover guarding only a call into a caller-supplied
 `Error` or `String` method is exempt on `fmt`'s own example, when it
 reports the panic in the output or the error: the method belongs to the
-caller, and nothing is hidden. A real-code reading of 2026-11-30 judged a
-per-request recovery middleware in `labstack/echo` and two formatter guards
-in `uber-go/zap` false positives under the earlier, end-the-process rule.
+caller, and nothing is hidden. A rule exempting only a recover that ends the
+process would report both the per-request recovery middleware and the
+formatter guard, and the module judges both to be false positives.
 
 ## What this does not cover
 

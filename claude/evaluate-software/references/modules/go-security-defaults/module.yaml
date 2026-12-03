@@ -33,10 +33,13 @@ checks:
       set as a session or authentication cookie, sent in a reset or
       verification link or message, or returned as an API key or one-time
       code. A name alone, such as `token`, is not the use. The call shows
-      one of four forms: a method of a generator the code builds from a
+      one of five forms: a method of a generator the code builds from a
       seed, in any Go version, as `rand.New(rand.NewSource(seed))` in
       `math/rand`, `rand.New(rand.NewPCG(a, b))` in `math/rand/v2`, or
       `rand.NewChaCha8(seed)` with a seed not read from `crypto/rand`; a
+      third-party function whose source, at the version `go.mod` requires,
+      shows it drawing from a seeded `math/rand` generator, such as
+      `github.com/oklog/ulid/v2`'s `Make`, at any `go` line; a
       top-level `math/rand` function, such as `rand.Intn`, `rand.Int63` or
       `rand.Read`, while the `go` line of `go.mod` is below 1.22; a
       top-level `math/rand` function in a program that calls `rand.Seed`,
@@ -58,10 +61,16 @@ checks:
       `rand.Seed` or calls it while that `go` line is 1.24 or later and no
       such `randseednop=0` setting and no such `default` key is read, so
       that the call to `rand.Seed` does nothing, draw from the runtime's
-      ChaCha8 generator and are not this defect. A helper
-      whose source cannot be read is named as
-      unresolved, and a value used only for display, sampling, jitter, test
-      data or a non-secret identifier is not this defect.
+      ChaCha8 generator and are not this defect. A third-party function
+      whose source at the version `go.mod` requires, or whose documentation
+      at that version, shows it drawing from `crypto/rand` is not this
+      defect, such as `github.com/thanhpk/randstr`'s functions, or
+      `github.com/google/uuid`'s version 4 constructors `New`, `NewString`
+      and `NewRandom` in a program with no `uuid.SetRand` to another reader.
+      A helper whose source cannot be read, and whose documentation does not
+      show this, is named as unresolved, and a value used only for display,
+      sampling, jitter, test data or a non-secret identifier is not this
+      defect.
     severity: high
     rationale: >-
       A seeded `math/rand` generator is deterministic, and before Go 1.20,
@@ -79,7 +88,10 @@ checks:
       - https://go.dev/doc/godebug
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
       - https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
-    findings: [math-rand-is-not-for-secrets, seeded-generators-are-predictable, top-level-math-rand-is-chacha8-from-1-22, rand-seed-is-a-no-op-unless-randseednop-is-zero, randautoseed-zero-seeds-math-rand-with-one, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
+      - https://github.com/thanhpk/randstr/blob/6e89fe9/randstr.go
+      - https://github.com/google/uuid/blob/0f11ee6/version4.go
+      - https://github.com/oklog/ulid/blob/96c4edf/ulid.go
+    findings: [math-rand-is-not-for-secrets, seeded-generators-are-predictable, third-party-generators-differ-by-function, top-level-math-rand-is-chacha8-from-1-22, rand-seed-is-a-no-op-unless-randseednop-is-zero, randautoseed-zero-seeds-math-rand-with-one, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
   - id: go-security-defaults/chacha8-random-secret
     statement: >-
       A token, session id, reset code, one-time code or other secret is
@@ -107,11 +119,18 @@ checks:
       `go` line is quoted from `go.mod`; when it cannot be read, a top-level
       `math/rand` call is named as unresolved, since it may be the
       predictable generator that check reports. A call that check reports,
-      a method of a generator the code seeds or a top-level call it reads as
-      predictable, is reported there and not here. A helper whose source
-      cannot be read is named as unresolved, and a value used only for
-      display, sampling, jitter, test data or a non-secret identifier is not
-      this defect.
+      a method of a generator the code seeds, a third-party function drawing
+      from a seeded one or a top-level call it reads as predictable, is
+      reported there and not here. A third-party function whose source at
+      the version `go.mod` requires, or whose documentation at that version,
+      shows it drawing from `crypto/rand` is not this defect, such as
+      `github.com/thanhpk/randstr`'s functions, or
+      `github.com/google/uuid`'s version 4 constructors `New`, `NewString`
+      and `NewRandom` in a program with no `uuid.SetRand` to another reader.
+      A helper whose source cannot be read, and whose documentation does not
+      show this, is named as unresolved, and a value used only for display,
+      sampling, jitter, test data or a non-secret identifier is not this
+      defect.
     severity: low
     rationale: >-
       ChaCha8 makes the value hard to predict today, but `crypto/rand` is
@@ -131,7 +150,9 @@ checks:
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
       - https://github.com/securego/gosec/blob/master/rules/rand.go
       - https://codeql.github.com/codeql-query-help/go/go-insecure-randomness/
-    findings: [math-rand-is-not-for-secrets, top-level-math-rand-is-chacha8-from-1-22, rand-seed-is-a-no-op-unless-randseednop-is-zero, chacha8-is-weaker-than-crypto-rand, scanners-report-math-rand-at-any-version, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
+      - https://github.com/thanhpk/randstr/blob/6e89fe9/randstr.go
+      - https://github.com/google/uuid/blob/0f11ee6/version4.go
+    findings: [math-rand-is-not-for-secrets, third-party-generators-differ-by-function, top-level-math-rand-is-chacha8-from-1-22, rand-seed-is-a-no-op-unless-randseednop-is-zero, chacha8-is-weaker-than-crypto-rand, scanners-report-math-rand-at-any-version, go-line-is-the-minimum-toolchain, secrets-need-a-csprng]
   - id: go-security-defaults/jwt-algorithm-not-pinned
     statement: >-
       JWT verification lets the token's own unverified header choose the
@@ -155,12 +176,17 @@ checks:
       one key of one Go type, such as an `*rsa.PublicKey`, is not this
       defect, since each method's `Verify` refuses a key of another type. A
       `go-jose/v4` `ParseSigned`, which takes a non-empty list of allowed
-      algorithms, and a `lestrrat-go/jwx` call, whose `WithKey(alg, key)`
-      names the algorithm with each key, are not this defect. A call through
-      any other JWT library, `gopkg.in/square/go-jose.v2` included, is named
-      as unresolved, as is a key function whose source cannot be read. A
-      call that turns signature verification off, such as `ParseUnverified`,
-      is not read by this check;
+      algorithms, and a `lestrrat-go/jwx` v2 or v3 call, whose
+      `WithKey(alg, key)` names the algorithm with each key, are not this
+      defect. Nor is a `jwx` v1 `jwt.Parse` given `jwt.WithVerify(alg, key)`,
+      whose verifier is built from the caller's algorithm, or given
+      `jwt.WithKeySet`, whose algorithm comes from the matched key's own
+      `alg` or, under `jwt.InferAlgorithmFromKey(true)`, from the algorithms
+      of that key's type, so the header cannot turn a public key into an
+      HMAC secret. A call through any other JWT library,
+      `gopkg.in/square/go-jose.v2` included, is named as unresolved, as is a key
+      function whose source cannot be read. A call that turns signature
+      verification off, such as `ParseUnverified`, is not read by this check;
       `go-security-defaults/jwt-signature-not-verified` reads it.
     severity: critical
     rationale: >-
@@ -176,31 +202,64 @@ checks:
       - https://github.com/go-jose/go-jose/blob/v3/signing.go
       - https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt
       - https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jws
-    findings: [jwt-header-names-its-own-algorithm, golang-jwt-header-chooses-unless-restricted, golang-jwt-binds-each-method-to-a-key-type, go-jose-v3-chooses-the-verifier-by-key-type, go-jose-v4-requires-an-algorithm-list, jwx-names-the-algorithm-with-the-key]
+      - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jws/jws.go
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
+    findings: [jwt-header-names-its-own-algorithm, golang-jwt-header-chooses-unless-restricted, golang-jwt-binds-each-method-to-a-key-type, go-jose-v3-chooses-the-verifier-by-key-type, go-jose-v4-requires-an-algorithm-list, jwx-names-the-algorithm-with-the-key, jwx-v1-takes-the-algorithm-from-the-caller-or-the-key]
   - id: go-security-defaults/jwt-signature-not-verified
     statement: >-
       A JWT's claims are read from a parse that skips signature verification
       and then decide who the caller is or what they may do, so a token
       anyone wrote is accepted.
     evidence: >-
-      The parse call quoted with its file and line, showing one of three
+      The parse call quoted with its file and line, showing one of four
       forms: a `github.com/golang-jwt/jwt` v4 or v5 `Parser.ParseUnverified`;
       a `github.com/go-jose/go-jose` v3 or v4
       `JSONWebToken.UnsafeClaimsWithoutVerification`, or a
       `JSONWebSignature.UnsafePayloadWithoutVerification` whose payload is
-      then decoded as claims; or a `github.com/lestrrat-go/jwx/v3`
-      `jwt.ParseInsecure`, or `jwt.Parse` given `jwt.WithVerify(false)`. And
-      the claims followed, in the code read, to an identity or authorization
-      decision on that path: a user looked up or logged in by `sub`, a role,
-      scope or tenant checked, or a session or permission granted. And no
-      verifying parse of the same token on the path before that decision: a
-      `golang-jwt/jwt` `Parse` or `ParseWithClaims` with a key function, a
-      `go-jose` `Claims` call given a key, or a `jwx` `jwt.Parse` with a
-      `jwt.WithKey` or key set option. A path through code whose source
-      cannot be read, where the verify may sit, is named as unresolved. A
-      header's `kid`, or the `iss` claim, read to choose the key before a
-      verifying parse of the same token is not this defect, and neither are
-      claims only logged or displayed. A service that relies on a gateway or
+      then decoded as claims; a `github.com/lestrrat-go/jwx` v2 or v3
+      `jwt.ParseInsecure`, or `jwt.Parse` given `jwt.WithVerify(false)`; or
+      a `jwx` v1 `jwt.Parse`, or another v1 `jwt.Parse*` function such as
+      `jwt.ParseString` or `jwt.ParseReader`, given none of
+      `jwt.WithVerify`, `jwt.WithKeySet`, `jwt.WithKeySetProvider` or
+      `jwt.WithVerifyAuto(true)`, since v1 then skips verification and returns
+      the claims with no error. And the claims followed, in the code read, to an
+      identity or authorization decision on that path: a user looked up or
+      logged in by `sub`, a role, scope or tenant checked, or a session or
+      permission granted. And no verifying parse of the same token on the path
+      before that decision: a `golang-jwt/jwt` `Parse` or `ParseWithClaims` with
+      a key function, a `go-jose` `Claims` call given a key, a `jwx` v2 or v3
+      `jwt.Parse` with a `jwt.WithKey` or key set option, or a `jwx` v1 one
+      given one of the four v1 options named above. A path through code whose
+      source cannot be read, where the verify may sit, is named as unresolved. A
+      claim or header value read from the unverified parse, such as a
+      header's `kid`, the `iss` claim or a user or client id, and whatever
+      is looked up by it, is not this defect when, before a verifying parse
+      of the same token, it is used only to choose that parse's key or to
+      refuse the token, and every identity or authorization decision is
+      made only after that parse succeeds, on what it verified: a record
+      found by a claim, whose own key verifies the token and which is
+      returned only once that parse succeeds, is that case. A looked-up
+      user or record that is returned, logged in, granted or written to,
+      such as a session, a counter or a last-seen time, before the verify
+      succeeds or on its failure path is still this defect, as is a user
+      looked up by `sub` with no verifying parse. Claims only logged or
+      displayed are not this defect either. Nor are claims read from an
+      `id_token` in the response of a token request the server itself sends
+      to the identity provider's token endpoint, a code exchange or a
+      refresh, traced in the code read: the `oauth2.Token` an
+      `oauth2.Config` `Exchange` or a `TokenSource` refresh returns, read by
+      `Extra("id_token")`, or a field decoded from the body of a POST the
+      code sends to the token URL. That holds only while the HTTP client the
+      request goes through, the `oauth2.HTTPClient` value in its context or
+      the client the POST uses, does not set `InsecureSkipVerify: true`, and
+      the token URL is not written `http://`, since OpenID Connect lets a
+      validated TLS channel to the token endpoint stand in for the
+      signature, and for no other ID token. A client or token URL whose
+      source cannot be read, or a helper between the exchange and the parse
+      whose source cannot be read, leaves the case unresolved. An
+      `id_token` traced to the request, its header, a cookie, the body or
+      the query, such as one a browser or mobile app posts after signing in
+      on its own, is still this defect. A service that relies on a gateway or
       proxy in front of it to verify the token is named as unresolved, since
       whether every route to it passes that gateway is not in the code read.
       A call through any other JWT library, `gopkg.in/square/go-jose.v2`,
@@ -213,6 +272,8 @@ checks:
       user, and `jwx`'s `ParseInsecure` skips the expiry check as well.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8
+      - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10
       - https://pkg.go.dev/github.com/golang-jwt/jwt/v5
       - https://pkg.go.dev/github.com/golang-jwt/jwt/v4
       - https://pkg.go.dev/github.com/go-jose/go-jose/v3/jwt
@@ -220,8 +281,11 @@ checks:
       - https://pkg.go.dev/github.com/go-jose/go-jose/v3
       - https://pkg.go.dev/github.com/go-jose/go-jose/v4
       - https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jwt
+      - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/jwt.go
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://codeql.github.com/codeql-query-help/go/go-missing-jwt-signature-check/
-    findings: [unverified-jwt-must-be-rejected, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, codeql-reports-go-unverified-jwt]
+      - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls]
   - id: go-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -236,11 +300,16 @@ checks:
       code read to the request, such as an `Authorization` header, a cookie
       or the body: a `golang-jwt/jwt` parser given
       `jwt.WithoutClaimsValidation()`, a `golang-jwt/jwt` v4 `Parser` whose
-      `SkipClaimsValidation` field is set true, or a `jwx` v3 `jwt.Parse`
-      given `jwt.WithValidate(false)`, with no check of the claims after it.
-      Third, a verify whose key comes from a third-party identity provider's
-      key set (JWKS), with no expected audience: no `jwt.WithAudience`
-      option for `golang-jwt/jwt` v5 or `jwx` v3, no
+      `SkipClaimsValidation` field is set true, or a `jwx` v2 or v3
+      `jwt.Parse` given `jwt.WithValidate(false)`, with no check of the
+      claims after it; or a `jwx` v1 `jwt.Parse` given no
+      `jwt.WithValidate(true)` and followed by no `jwt.Validate` call on the
+      token, since v1 validates no claim unless asked. Third, a verify whose
+      key comes from a third-party identity provider's key set (JWKS), with
+      no expected audience: no `jwt.WithAudience` option for
+      `golang-jwt/jwt` v5 or `jwx` v2 or v3, no `jwt.WithAudience` on a
+      `jwx` v1 validation, given with `jwt.WithValidate(true)` or to
+      `jwt.Validate`, which a v1 parse with neither also lacks, no
       `VerifyAudience(aud, true)` call for `golang-jwt/jwt` v4, which has no
       audience option, or, for `go-jose`, a `Validate` given an `Expected`
       whose `Audience` (v3) or `AnyAudience` (v4) is empty. The key set is
@@ -258,7 +327,16 @@ checks:
       a test; a token the repository's own service issues and verifies, with
       a key it holds or a key set it publishes; an `aud` compared, in the
       code read, with the application's own client id before the claims are
-      used; and a call with signature verification off, which
+      used; under any of the three forms, a token read from the response of
+      a token request the server itself sends to the identity provider's
+      token endpoint, a code exchange or a refresh, traced in the code read
+      to an `oauth2.Config` `Exchange` or `TokenSource` refresh, read by
+      `Extra("id_token")`, or to the body of a POST the code sends to the
+      token URL, over an HTTP client that does not set
+      `InsecureSkipVerify: true` and a token URL not written `http://`,
+      since the server fetched it for itself and no one presents it, while
+      a client or token URL whose source cannot be read leaves the case
+      unresolved; and a call with signature verification off, which
       `go-security-defaults/jwt-signature-not-verified` reads. A call
       through any other JWT library is named as unresolved.
     severity: high
@@ -277,7 +355,10 @@ checks:
       - https://pkg.go.dev/github.com/go-jose/go-jose/v4/jwt
       - https://github.com/go-jose/go-jose/blob/main/jwt/jwt.go
       - https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jwt
-    findings: [jwt-audience-must-be-validated, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off]
+      - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/jwt.go
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
+      - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+    findings: [jwt-audience-must-be-validated, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`
@@ -318,15 +399,21 @@ checks:
       read: one to a secret the server holds, such as a stored API key, a
       configured shared secret, or a MAC or signature the server computes
       over the request; the other to the request, such as a header, a query
-      or form value, a cookie or the body. And no `subtle.ConstantTimeCompare`
-      or `hmac.Equal` call on the path from the request's value to the
-      decision. A name alone, such as `token` or `secret`, is not the trace,
-      and a side traced into a helper whose source cannot be read leaves the
-      case unresolved. Not this defect: a digest looked up by hash, where the
-      request's value is hashed and the hash used to find the stored record;
-      a password checked by a bcrypt or argon2 verify call, such as
-      `bcrypt.CompareHashAndPassword`; and a value that is not a secret, such
-      as a user name or a public identifier.
+      or form value, a cookie or the body. A membership test is the same
+      comparison where it looks for the request's value in a collection traced
+      to secrets the server holds and compares element by element, by
+      `slices.Contains` or `slices.Index`. A value the server reads from its
+      own server-side session store, or computes from one, is not the
+      request's, though the request's cookie selects the session; a value
+      carried in a client-side cookie session is the request's. And no
+      `subtle.ConstantTimeCompare` or `hmac.Equal` call on the path from the
+      request's value to the decision. A name alone, such as `token` or
+      `secret`, is not the trace, and a side traced into a helper whose source
+      cannot be read leaves the case unresolved. Not this defect: a digest
+      looked up by hash, where the request's value is hashed and the hash used
+      to find the stored record; a password checked by a bcrypt or argon2
+      verify call, such as `bcrypt.CompareHashAndPassword`; and a value that
+      is not a secret, such as a user name or a public identifier.
     severity: medium
     rationale: >-
       Plain equality is not documented as constant-time, so its running time
@@ -336,7 +423,8 @@ checks:
     references:
       - https://pkg.go.dev/crypto/hmac#Equal
       - https://pkg.go.dev/crypto/subtle#ConstantTimeCompare
-    findings: [plain-equality-is-not-timing-safe, constant-time-compare-covers-only-the-call]
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/slices/slices.go
+    findings: [plain-equality-is-not-timing-safe, membership-test-compares-by-plain-equality, constant-time-compare-covers-only-the-call]
   - id: go-security-defaults/timing-safe-compare-undone
     statement: >-
       A secret is compared with `subtle.ConstantTimeCompare` or
@@ -369,13 +457,22 @@ checks:
       The verifying function quoted with its file and line: a
       `github.com/pquerna/otp` `totp.Validate`, `totp.ValidateCustom`,
       `hotp.Validate` or `hotp.ValidateCustom` call or a similar TOTP or
-      HOTP verification, or the lookup of an emailed, texted or reset code;
-      and the success path read to its return, showing no write that
-      consumes the code, such as a delete, a used mark, a stored last
-      accepted time step or an advanced counter, and no check against such
-      a record before acceptance. When the success path calls code that
-      cannot be read, where the consumption may sit, the case is named as
-      unresolved.
+      HOTP verification, or the lookup of an emailed, texted or reset code
+      or of a stored backup or recovery code; and the success path read to
+      its return, showing no write that consumes the code, such as a delete,
+      a used mark, a stored last accepted time step or an advanced counter,
+      and no check against such a record before acceptance. For a backup or
+      recovery code, the write that consumes it removes the matched code
+      from the stored list or marks it used. When the success path calls
+      code that cannot be read, where the consumption may sit, the case is
+      named as unresolved. Not this defect: a verification whose success, in
+      the code read, only confirms the setup of a factor not yet enabled for
+      the account the request is already authenticated as, and gates no
+      sign-in, reset, step-up or other authentication, since replaying it
+      opens nothing. A confirmation that proves control of an email address or
+      phone number, which a later step binds to the account or trusts, stays
+      this defect; where the flag or record that success sets is read by code
+      that cannot be read, the case is named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,
@@ -387,4 +484,6 @@ checks:
       - https://pkg.go.dev/github.com/pquerna/otp/totp
       - https://github.com/pquerna/otp/blob/master/totp/totp.go
       - https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
-    findings: [otp-must-be-refused-after-use, pquerna-otp-validate-is-stateless, reset-tokens-are-single-use]
+      - https://pages.nist.gov/800-63-4/sp800-63b.html
+      - https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+    findings: [otp-must-be-refused-after-use, pquerna-otp-validate-is-stateless, reset-tokens-are-single-use, recovery-codes-are-single-use]

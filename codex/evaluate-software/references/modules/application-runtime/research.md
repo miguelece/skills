@@ -215,14 +215,14 @@ Readiness, the smoke check and shutdown follow the lifecycle an
 orchestrator imposes on a process: wait for a readiness signal before
 traffic, then stop it with a signal and expect a prompt, clean exit.
 
-Two readings were settled on 2026-11-24, when the worked run records were
-written, because each check's evidence otherwise let two evaluators report
+Two readings are fixed by the module, not left to each evaluator, because
+each check's evidence would otherwise let two evaluators report
 the same run differently. The stop goes to the started command's process
 group, not the wrapper's process id: npm's signal forwarding was removed in
 May 2023 (npm/run-script pull 142) and restored in January 2024 (pull 188),
 so it cannot be relied on, and a group stop is what a terminal's Ctrl+C
 and a dyno's shutdown both send. An end by the stop signal's own default
-action is a clean stop, by the owner's ruling: the check's rationale names
+action is a clean stop, by the module's judgement: the check's rationale names
 a process killed mid-request and a port left bound, and with no request in
 flight neither shows from outside, so an application that would drop
 in-flight work is not caught, as no check sends a request during the stop.

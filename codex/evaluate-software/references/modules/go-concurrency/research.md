@@ -333,10 +333,8 @@ analyzers at golang.org/x/tools v0.53.0 and the `cmd/vet` analyzer list,
 from Staticcheck's check list, from the Code Review Comments wiki, the
 Google Go style guide's decisions, the Uber Go style guide and the `errgroup`
 package at golang.org/x/sync v0.25.0, first read on 2026-11-23 against
-Go 1.27.4. On 2026-11-30 the `net/http` package's `Server.Shutdown` was
-read, and the specification's *Program execution*, the `context` package's
-`WithoutCancel` and the Uber guide's two goroutine sections read again, for
-the finding on goroutines cut when `main` returns. Each entry under
+Go 1.27.4, and from the `net/http` package's `Server.Shutdown`, read since,
+for the finding on goroutines cut when `main` returns. Each entry under
 `sources` is dated by the latest reading a claim was drawn from, at the
 version or commit its title names where it names one: a source added since
 by the reading that added it, and a source read again for a later finding by

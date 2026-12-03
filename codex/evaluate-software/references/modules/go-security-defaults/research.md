@@ -44,6 +44,22 @@ sources:
     title: "Go source at tag go1.27.4: src/cmd/go/internal/load/godebug.go (the default GODEBUG)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
     date: 2026-11-28
+  - id: randstr-source
+    title: "thanhpk/randstr source at v1.0.4 (6e89fe9), randstr.go (Bytes, Hex, String)"
+    url: https://github.com/thanhpk/randstr/blob/6e89fe9/randstr.go
+    date: 2026-12-03
+  - id: google-uuid-version4
+    title: "google/uuid source at v1.6.0 (0f11ee6), version4.go (New, NewString, NewRandom, NewRandomFromReader)"
+    url: https://github.com/google/uuid/blob/0f11ee6/version4.go
+    date: 2026-12-03
+  - id: google-uuid-rander
+    title: "google/uuid source at v1.6.0 (0f11ee6), uuid.go (rander, SetRand, EnableRandPool)"
+    url: https://github.com/google/uuid/blob/0f11ee6/uuid.go
+    date: 2026-12-03
+  - id: oklog-ulid-source
+    title: "oklog/ulid source at v2.1.1 (96c4edf), ulid.go (Make, defaultEntropy)"
+    url: https://github.com/oklog/ulid/blob/96c4edf/ulid.go
+    date: 2026-12-03
   - id: owasp-forgot-password
     title: "OWASP Cheat Sheet Series: Forgot Password Cheat Sheet"
     url: https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
@@ -72,10 +88,22 @@ sources:
     title: "Go go1.27.4 standard library: crypto/hmac (Equal)"
     url: https://pkg.go.dev/crypto/hmac
     date: 2026-11-26
+  - id: go-slices-source
+    title: "Go source at tag go1.27.4: src/slices/slices.go (Index, Contains)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/slices/slices.go
+    date: 2026-12-03
   - id: rfc-6238
     title: "RFC 6238: TOTP, Time-Based One-Time Password Algorithm, May 2011"
     url: https://www.rfc-editor.org/rfc/rfc6238.html
     date: 2026-11-26
+  - id: nist-sp-800-63b-4
+    title: "NIST SP 800-63B-4: Authentication and Authenticator Management, section 3.1.2 (look-up secrets)"
+    url: https://pages.nist.gov/800-63-4/sp800-63b.html
+    date: 2026-12-03
+  - id: owasp-mfa
+    title: "OWASP Cheat Sheet Series: Multifactor Authentication Cheat Sheet"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+    date: 2026-12-03
   - id: pquerna-otp-totp-docs
     title: "github.com/pquerna/otp v1.5.0: totp (Validate, ValidateCustom)"
     url: https://pkg.go.dev/github.com/pquerna/otp/totp
@@ -160,6 +188,30 @@ sources:
     title: "github.com/lestrrat-go/jwx/v3 v3.5.0: jwt (Parse, ParseInsecure, WithVerify, WithValidate, WithAudience)"
     url: https://pkg.go.dev/github.com/lestrrat-go/jwx/v3/jwt
     date: 2026-11-27
+  - id: jwx-v2-jwt-source
+    title: "lestrrat-go/jwx source at v2.1.7 (f818e26), jwt/jwt.go (Parse, ParseInsecure, parseBytes)"
+    url: https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/jwt.go
+    date: 2026-06-29
+  - id: jwx-v2-jws-source
+    title: "lestrrat-go/jwx source at v2.1.7 (f818e26), jws/jws.go (Verify)"
+    url: https://github.com/lestrrat-go/jwx/blob/v2.1.7/jws/jws.go
+    date: 2026-06-29
+  - id: jwx-v2-jwt-validate-source
+    title: "lestrrat-go/jwx source at v2.1.7 (f818e26), jwt/validate.go (default validators)"
+    url: https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/validate.go
+    date: 2026-06-29
+  - id: jwx-v1-jwt-source
+    title: "lestrrat-go/jwx source at v1.2.29 (1025f8e), jwt/jwt.go (Parse, parse, verifyJWS, verifyJWSWithKeySet)"
+    url: https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
+    date: 2024-03-07
+  - id: jwx-v1-jwt-options
+    title: "lestrrat-go/jwx source at v1.2.29 (1025f8e), jwt/options.go (WithVerify, WithKeySet, WithKeySetProvider, WithVerifyAuto, InferAlgorithmFromKey, WithValidate)"
+    url: https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/options.go
+    date: 2024-03-07
+  - id: jwx-security-policy
+    title: "lestrrat-go/jwx SECURITY.md, develop/v4 branch (supported versions)"
+    url: https://github.com/lestrrat-go/jwx/blob/develop/v4/SECURITY.md
+    date: 2026-12-03
   - id: codeql-go-missing-jwt-signature-check
     title: "CodeQL query help: go/missing-jwt-signature-check"
     url: https://codeql.github.com/codeql-query-help/go/go-missing-jwt-signature-check/
@@ -172,6 +224,10 @@ sources:
     title: "CodeQL Go models-as-data: github.com.go-jose.go-jose.jwt.model.json (UnsafeClaimsWithoutVerification sink)"
     url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.go-jose.go-jose.jwt.model.json
     date: 2026-11-28
+  - id: openid-connect-core
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
+    url: https://openid.net/specs/openid-connect-core-1_0.html
+    date: 2023-12-15
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -190,6 +246,17 @@ findings:
       program startup.
     confidence: evidenced
     sources: [go-math-rand]
+  - id: third-party-generators-differ-by-function
+    claim: >-
+      What a third-party generator draws from is decided per function and
+      per setting. Every function of `randstr` fills its bytes from
+      `crypto/rand`. google/uuid's `New`, `NewString` and `NewRandom` read
+      the package's own reader, which is `crypto/rand`'s unless `SetRand`
+      replaces it, while `NewRandomFromReader` reads whatever its caller
+      passes. oklog/ulid's `Make` draws from a `math/rand` generator seeded
+      with the time the package was initialised.
+    confidence: evidenced
+    sources: [randstr-source, google-uuid-version4, google-uuid-rander, oklog-ulid-source]
   - id: top-level-math-rand-is-chacha8-from-1-22
     claim: >-
       From Go 1.22 the top-level `math/rand` functions, when `rand.Seed` has
@@ -299,6 +366,13 @@ findings:
       `strings.Compare` carry no such guarantee.
     confidence: evidenced
     sources: [go-crypto-hmac, go-crypto-subtle]
+  - id: membership-test-compares-by-plain-equality
+    claim: >-
+      `slices.Index` compares the value with each element by `==` and returns
+      at the first match, and `slices.Contains` reports whether `slices.Index`
+      found one.
+    confidence: evidenced
+    sources: [go-slices-source]
   - id: jwt-header-names-its-own-algorithm
     claim: >-
       A signed JWT carries its own algorithm in its header, an attacker can
@@ -342,15 +416,42 @@ findings:
     sources: [go-jose-v4-jwt]
   - id: jwx-names-the-algorithm-with-the-key
     claim: >-
-      `lestrrat-go/jwx` v3's `jws.WithKey(alg, key)` names the algorithm
-      with each verification key, and `Verify` uses the algorithm given
-      with the key rather than the header's.
+      `lestrrat-go/jwx` v2's and v3's `jws.WithKey(alg, key)` names the
+      algorithm with each verification key, and `Verify` builds each
+      verifier from the algorithm given with the key rather than the
+      header's.
     confidence: evidenced
-    sources: [jwx-v3-jws]
+    sources: [jwx-v3-jws, jwx-v2-jws-source]
+  - id: jwx-v1-takes-the-algorithm-from-the-caller-or-the-key
+    claim: >-
+      `lestrrat-go/jwx` v1's `jwt.WithVerify(alg, key)` stores the caller's
+      algorithm with the key, and the parse verifies with that algorithm,
+      never the header's. `jwt.WithKeySet` verifies with the matched key's
+      own `alg` when it has one; otherwise, only under
+      `jwt.InferAlgorithmFromKey(true)`, it tries the algorithms of that
+      key's type, skipping any that differ from the header's `alg`, so the
+      header chooses at most within one key type and cannot turn a public
+      key into an HMAC secret. jwx's security policy marks v1 unmaintained.
+    confidence: evidenced
+    sources: [jwx-v1-jwt-options, jwx-v1-jwt-source, jwx-security-policy]
   - id: unverified-jwt-must-be-rejected
     claim: >-
       All cryptographic operations used in a JWT must be validated, and the
       entire JWT rejected if any of them fails to validate.
+    confidence: strong
+    sources: [rfc-8725]
+  - id: received-jwt-claims-may-choose-the-key
+    claim: >-
+      RFC 8725 treats values received in a JWT as inputs to choosing its
+      key: section 3.10 says the `kid` header is used to look the key up and
+      asks that it be validated or sanitized against injection, and that a
+      `jku` or `x5u` URL not be followed blindly; section 3.8, where the JWT
+      holds an `iss` claim, requires the keys that verify it to belong to
+      that issuer, and the JWT rejected if they do not, by a means of
+      binding keys to issuers it leaves to the application. Neither section limits key selection to
+      `kid` or `iss`, so a key chosen by another claim, such as a per-user
+      or per-application key, is the same use, provided the token is
+      rejected unless the parse with that key succeeds.
     confidence: strong
     sources: [rfc-8725]
   - id: golang-jwt-parse-unverified-skips-the-signature
@@ -373,12 +474,33 @@ findings:
     sources: [go-jose-v3-jwt, go-jose-v4-jwt, go-jose-v3-jws, go-jose-v4-jws]
   - id: jwx-parse-insecure-skips-verification
     claim: >-
-      `lestrrat-go/jwx` v3's `jwt.Parse` verifies the signature and
-      validates the token by default; `jwt.WithVerify(false)` skips the
+      `lestrrat-go/jwx` v2's and v3's `jwt.Parse` verifies the signature
+      and validates the token by default; `jwt.WithVerify(false)` skips the
       verification, and `jwt.ParseInsecure` is `Parse` with both signature
       verification and token validation disabled.
     confidence: evidenced
-    sources: [jwx-v3-jwt]
+    sources: [jwx-v3-jwt, jwx-v2-jwt-source]
+  - id: jwx-v2-parse-refuses-a-token-given-no-key
+    claim: >-
+      In `lestrrat-go/jwx` v2's source, `jwt.Parse` turns validation on and
+      returns an error when no key option is given, unless
+      `jwt.WithVerify(false)` is passed, and `jwt.ParseInsecure` appends
+      `WithVerify(false)` and `WithValidate(false)`; `Parse`'s doc comment
+      still says no verification is performed without a key, which the code
+      contradicts, and the code governs. jwx's security policy marks v2
+      unmaintained.
+    confidence: evidenced
+    sources: [jwx-v2-jwt-source, jwx-security-policy]
+  - id: jwx-v1-parse-verifies-only-given-a-key
+    claim: >-
+      `lestrrat-go/jwx` v1's `jwt.Parse`, and `ParseString` and
+      `ParseReader`, which call it, skip signature verification when given
+      none of `jwt.WithVerify`, `jwt.WithKeySet`, `jwt.WithKeySetProvider`
+      or `jwt.WithVerifyAuto(true)`, and return the token's claims with no
+      error, as `Parse`'s doc comment says. jwx's security policy marks v1
+      unmaintained.
+    confidence: evidenced
+    sources: [jwx-v1-jwt-source, jwx-v1-jwt-options, jwx-security-policy]
   - id: codeql-reports-go-unverified-jwt
     claim: >-
       CodeQL's `go/missing-jwt-signature-check`, severity error, security
@@ -390,6 +512,21 @@ findings:
       suffix.
     confidence: evidenced
     sources: [codeql-go-missing-jwt-signature-check, codeql-go-golang-jwt-model, codeql-go-go-jose-model]
+  - id: oidc-token-endpoint-id-token-rests-on-tls
+    claim: >-
+      OpenID Connect Core 1.0 lets the TLS server validation of the
+      channel stand in for the check of an ID token's signature, as the
+      check of its issuer, only for a token the client receives by direct
+      communication with the token endpoint (sections 3.1.3.7, step 6, and
+      3.3.3.7); every other ID token, one from the authorization endpoint
+      in the implicit or hybrid flow included (sections 3.2.2.11 and
+      3.3.2.12), must have its signature validated. A refresh returns its
+      ID token in the same token response (section 12.2), and a TLS client
+      must check the server's certificate whenever TLS is used (section
+      16.17), so a client that skips the check has no validation to stand
+      in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
+    confidence: evidenced
+    sources: [openid-connect-core]
   - id: jwt-audience-must-be-validated
     claim: >-
       Where the same issuer can issue JWTs for more than one relying party,
@@ -429,13 +566,22 @@ findings:
     sources: [go-jose-jwt-source, go-jose-v3-jwt, go-jose-v4-jwt]
   - id: jwx-validates-time-claims-unless-turned-off
     claim: >-
-      `lestrrat-go/jwx` v3's `jwt.Parse` checks `exp`, `nbf` and `iat` by
-      default, `jwt.WithValidate(false)` turning the validation off, and
-      checks `aud` and `iss` only when `WithAudience` or `WithIssuer` is
-      given; the page read does not state whether a token with no `exp` is
-      refused.
+      `lestrrat-go/jwx` v2's and v3's `jwt.Parse` checks `exp`, `nbf` and
+      `iat` by default, `jwt.WithValidate(false)` turning the validation
+      off, and checks `aud` and `iss` only when `WithAudience` or
+      `WithIssuer` is given; the pages read do not state whether a token
+      with no `exp` is refused.
     confidence: evidenced
-    sources: [jwx-v3-jwt]
+    sources: [jwx-v3-jwt, jwx-v2-jwt-source, jwx-v2-jwt-validate-source]
+  - id: jwx-v1-validates-no-claim-unless-asked
+    claim: >-
+      `lestrrat-go/jwx` v1's `jwt.Parse` leaves validation off and runs
+      `Validate` only when given `jwt.WithValidate(true)`, as its doc
+      comment says, so `exp`, `nbf` and `iat` go unchecked unless the caller
+      passes that option or calls `jwt.Validate` on the token, and `aud` is
+      checked only when `jwt.WithAudience` is given to that validation.
+    confidence: evidenced
+    sources: [jwx-v1-jwt-source, jwx-v1-jwt-options]
   - id: otp-must-be-refused-after-use
     claim: >-
       The TOTP verifier must not accept the second attempt of an OTP after
@@ -458,6 +604,13 @@ findings:
       been used.
     confidence: evidenced
     sources: [owasp-forgot-password]
+  - id: recovery-codes-are-single-use
+    claim: >-
+      A saved recovery code is a look-up secret, and a look-up secret is to
+      be used successfully only once; recovery codes given out at MFA setup
+      are to be single use.
+    confidence: strong
+    sources: [nist-sp-800-63b-4, owasp-mfa]
 ---
 
 # Research: Go security defaults
@@ -473,7 +626,8 @@ cheat sheets, RFC 8725 and the `gosec` and CodeQL rules as the independent
 published guidance. Each `date` is the reading date, except for the Go blog
 post, dated as published, the `x/crypto` commit, dated as committed, the
 v0.5.0 tag, dated as tagged, and the `pquerna/otp`, `golang-jwt/jwt`,
-`go-jose` and `jwx` documentation, each dated as the release the page shows.
+`go-jose` and `jwx` documentation, each dated as the release the page shows,
+and `jwx`'s source at its v1 and v2 tags, dated as tagged.
 The RFCs carry only a month, given in their titles, so they are dated as
 read. The one dated post is the Go
 project's own blog, cited for what the package pages do not say: since when
@@ -497,7 +651,12 @@ setting. Both random-secret checks were corrected again, each on its own
 approval, after the go1.27.4 GODEBUG table and the `go` command's
 `godebug.go` were read on 2026-11-28: the high one to read a `randseednop=0`
 setting or a `default` key wherever Go accepts one, and the low one to read
-a program whose `rand.Seed` does nothing.
+a program whose `rand.Seed` does nothing. Both were then corrected to read
+what a third-party function draws from, after the sources of `randstr`,
+`google/uuid` and `oklog/ulid` were read at the commits their titles name.
+The one-time code check was later widened to stored backup and recovery codes,
+also approved before it was drafted, and the plain-equality check to
+membership tests, approved the same way.
 
 ## How each check was decided
 
@@ -528,6 +687,19 @@ a program whose `rand.Seed` does nothing.
   reported because the module accepts the predictable generator, not because
   it certainly gets it. A top-level call on a newer line is left to the
   check of lower severity below.
+- **A random secret from a third-party function.** Both checks once left a
+  secret drawn through a library outside the code read as unresolved, though
+  the library's source settles it. A list of safe libraries by version was
+  rejected: it is wrong for every library and version it omits, and the
+  sources read differ by function and by setting, not by library. So both
+  checks state a rule, as the TypeScript module does for a library built on
+  `Math.random()`: the function's source or documentation, at the version
+  `go.mod` requires, decides it, and the libraries named are instances.
+  `randstr`'s functions and `google/uuid`'s `New`, `NewString` and
+  `NewRandom` draw from `crypto/rand`; `NewRandomFromReader` is not named,
+  since its caller chooses the reader. `oklog/ulid`'s `Make` draws from the
+  kind of time-seeded generator the high check reports when the code builds
+  it itself, so it is a form of that check.
 - **A ChaCha8 random secret.** A top-level call on a `go` line of 1.22 or
   later still goes against Go's documentation, and both `gosec` and CodeQL
   report `math/rand` with no version gate, while the Go project's blog calls
@@ -555,8 +727,12 @@ a program whose `rand.Seed` does nothing.
   function to hand back public material as a `[]byte` or to pick the key
   from the header, and the check reads exactly those two forms. `none` needs
   the explicit `UnsafeAllowNoneSignatureType`, a choice no reading mistakes
-  for a default, so it is not a form of its own. `go-jose` v4 and `jwx` make
-  the caller name the algorithm, so their calls are not this defect, and
+  for a default, so it is not a form of its own. `go-jose` v4 and `jwx` v2
+  and v3 make the caller name the algorithm, so their calls are not this
+  defect. `jwx` v1 has no `WithKey`, but its `WithVerify(alg, key)` takes
+  the algorithm from the caller, and its `WithKeySet` takes it from the
+  matched key, letting the header choose only within that key's type, so
+  those calls are not this defect either, and
   `gopkg.in/square/go-jose.v2` and any other library were not read, so a
   call through one is unresolved. No source read reports the Go form in real
   code, and `gosec` has no JWT rule; the severity is the sibling modules',
@@ -564,11 +740,27 @@ a program whose `rand.Seed` does nothing.
 - **A JWT parsed without verification.** Each library read documents its
   unverified call as such: `golang-jwt/jwt`'s `ParseUnverified`, in v4 and
   v5, `go-jose`'s `UnsafeClaimsWithoutVerification` and
-  `UnsafePayloadWithoutVerification`, in v3 and v4, and `jwx` v3's
-  `ParseInsecure` and `WithVerify(false)`. Each is quotable, but reading a
-  header's `kid` or the `iss` claim to choose the key before a verifying
-  parse is legitimate, and CodeQL's query, which reports the call reached by
-  an untrusted token, would trip on it. So the `evidence` follows the claims
+  `UnsafePayloadWithoutVerification`, in v3 and v4, and `jwx` v2's and
+  v3's `ParseInsecure` and `WithVerify(false)`. `jwx` v1 is the exception:
+  its `Parse` given no key option skips verification by default, with no
+  option to quote, so the `evidence` reads the absence of all four of its
+  key options, and that form is the one a reader is likeliest to miss. v2's
+  doc comment on `Parse` still describes v1's behaviour, but its code
+  refuses the parse, so the module follows the code. Each is quotable, but
+  reading a header's `kid` or the `iss` claim to choose the key before a
+  verifying parse is legitimate, and CodeQL's query, which reports the call
+  reached by an untrusted token, would trip on it. The same holds for any claim
+  read to choose the key, such as a user or client id whose record holds a
+  per-user or per-application key: once the parse with that key succeeds,
+  the claim that chose it is inside the signed payload, so it is tied to
+  the issuer, which is what the `rationale` says is missing. The line the
+  `evidence` draws is what happens before that parse: choosing the key and
+  refusing the token are allowed, while a looked-up user returned, logged
+  in, granted or written to before the verify succeeds, or on its failure
+  path, is reported. A claim that chooses among keys an attacker may hold,
+  such as a tenant that holds its own signing key, is section 3.8's binding
+  of key to issuer, which this check does not read for `iss` either. So
+  the `evidence` follows the claims
   to an identity or authorization decision and requires no verifying parse
   of the same token on the path, the rule both sibling modules' check of the
   same name applies. A `go-jose` payload read unverified counts only when
@@ -579,7 +771,14 @@ a program whose `rand.Seed` does nothing.
   plainly as the other two do. CodeQL's models name the packages without a
   major-version suffix, and how its matching treats `/v4` or `/v5` was not
   read, so the module does not lean on the scanner's coverage of any one
-  version. **Severity `critical`**, the siblings' and
+  version. One source exempts a token outright: OpenID Connect lets a
+  validated TLS channel to the token endpoint stand in for the signature of
+  an ID token the client fetched there itself, and for no other, so a
+  token traced to the server's own code exchange or refresh is not
+  reported, while one a client posts after signing in elsewhere is. The
+  channel is the condition, so a client that sets `InsecureSkipVerify` or
+  a token URL written `http://` undoes the exemption. **Severity
+  `critical`**, the siblings' and
   `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted
   with any identity they chose.
 - **A JWT's expiry or audience left unchecked.** Named as the siblings'
@@ -589,20 +788,29 @@ a program whose `rand.Seed` does nothing.
   checks no claim inside `Claims`, so a `Claims` call whose claims are used
   with no `Validate` is the Go form of the Python module's Authlib and
   joserfc form. `golang-jwt/jwt`'s `WithoutClaimsValidation`, v4's
-  `SkipClaimsValidation` and `jwx`'s `WithValidate(false)` are explicit
-  switches, read like the Python module's `verify_exp` off, on a token
-  traced to the request, since a test or a refresh flow reads an expired
-  token on purpose. Every library leaves the audience unchecked unless the
-  caller names one, but RFC 8725 requires the check only where an issuer
-  serves more than one relying party, which one repository rarely shows, so
-  the audience form is narrowed as the TypeScript module's is: to a key set
-  from a third-party identity provider, shown by its URL, with a token the
-  repository issues itself excluded. `golang-jwt/jwt` checks `exp`
-  whenever the token carries it, so a call that only omits
-  `WithExpirationRequired` is not reported, as the Python module rules for
-  PyJWT's `require`. `jwx`'s page does not say whether a missing `exp` is
-  refused, so no form rests on it. `go-jose` v3 names its audience field
-  `Audience`, and v4 `AnyAudience`, so the `evidence` names both. No
+  `SkipClaimsValidation` and `jwx` v2's and v3's `WithValidate(false)` are
+  explicit switches, read like the Python module's `verify_exp` off, on a
+  token traced to the request, since a test or a refresh flow reads an
+  expired token on purpose. `jwx` v1 has the opposite default, validating
+  no claim unless given `WithValidate(true)` or a later `Validate` call, so
+  its form is the absence of both, on a token traced the same way. Every library
+  leaves the audience unchecked unless the caller names one, but RFC 8725
+  requires the check only where an issuer serves more than one relying party,
+  which one repository rarely shows, so the audience form is narrowed as the
+  TypeScript module's is: to a key set from a third-party identity provider,
+  shown by its URL, with a token the repository issues itself excluded.
+  `golang-jwt/jwt` checks `exp` whenever the token carries it, so a call that
+  only omits `WithExpirationRequired` is not reported, as the Python module
+  rules for PyJWT's `require`. `jwx`'s page does not say whether a missing `exp`
+  is refused, so no form rests on it. `go-jose` v3 names its audience field
+  `Audience`, and v4 `AnyAudience`, so the `evidence` names both. A token
+  the server fetched itself from the token endpoint, over a validated TLS
+  channel, is exempt under every form by the trace the signature check
+  uses: the rationale is a token someone presents, and no one presents
+  that one, which was issued to this client at that moment. OpenID Connect
+  still asks the client to check its `aud` and `exp`, so the exemption
+  departs from the specification's letter where no attack is in reach,
+  and keeps the two checks from disagreeing about one token. No
   scanner read covers the defect: `gosec` has no JWT rule, and no CodeQL Go
   query reads claims.
 - **bcrypt input past 72 bytes.** The candidate was input that can pass the
@@ -637,14 +845,19 @@ a program whose `rand.Seed` does nothing.
   own comparison, so neither is reported. No source read measures how much
   `==` on Go strings or slices leaks over a network, so the severity is the
   undone comparison's, `medium`, not higher. The rule is worded to hold in
-  any language with only the comparison calls changed.
+  any language with only the comparison calls changed. A membership test that
+  compares element by element applies the same equality to each stored secret,
+  so it is reported with the same trace: `slices.Index` compares each element
+  by `==`, and `slices.Contains` calls it.
 - **A one-time code accepted twice.** The defect is an absence, a missing
   write, so the `evidence` reads the success path to its return. Where that
   path calls code the reading cannot follow, such as a store behind an
   interface, the case is unresolved rather than reported, since the
   consumption may sit there. `pquerna/otp` is named because its
   `totp.Validate` takes only the passcode and the secret, so it cannot
-  record a use.
+  record a use. A stored backup or recovery code is read the same way. No
+  validity window ends its replay, so one left in the stored list works for as
+  long as the list does.
 - **XML external entities: dropped.** The hypothesis was that the standard
   `encoding/xml` resolves none, and the reading confirms it. The package
   documentation, read 2026-11-26 at
@@ -666,9 +879,10 @@ a program whose `rand.Seed` does nothing.
 The static phase runs nothing, so a scanner such as `gosec`, `govulncheck`
 or CodeQL is a reference and never the mechanism. Every check is applied by
 reading the call, the code around it and, where behaviour changed with a
-version, `go.mod`. For a diff the finding sits in the changed lines, while
-the `go` line, the required version and the success path it rests on are
-read where they are.
+version, `go.mod`; for a random secret drawn through a third-party function,
+that function's source or documentation is read too. For a diff the finding
+sits in the changed lines, while the `go` line, the required version and the
+success path it rests on are read where they are.
 
 ## What this does not cover
 

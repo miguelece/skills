@@ -183,6 +183,136 @@ func deleteUser(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Not this defect, a token-endpoint ID token.** The server redeems the code
+itself, through `Exchange` on the default client, which checks the
+provider's certificate, and reads the `id_token` from that response, so the
+validated TLS channel to the token endpoint stands in for the signature.
+The same parse of an `id_token` the browser posted would be reported, and
+so would this one if the context carried an `oauth2.HTTPClient` that set
+`InsecureSkipVerify: true`:
+
+```go
+import (
+    "net/http"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+// oauthConfig is an *oauth2.Config whose Endpoint.TokenURL is https://.
+func callback(w http.ResponseWriter, r *http.Request) {
+    tok, err := oauthConfig.Exchange(r.Context(), r.URL.Query().Get("code"))
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    raw, _ := tok.Extra("id_token").(string)
+    claims := jwt.MapClaims{}
+    if _, _, err := jwt.NewParser().ParseUnverified(raw, claims); err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    if err := jwt.NewValidator(jwt.WithAudience(oauthConfig.ClientID),
+        jwt.WithExpirationRequired()).Validate(claims); err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    sessions.Start(w, claims["sub"])
+}
+```
+
+**Bad, a claim choosing a per-user key.** The unverified `uid` claim finds
+the user whose own key then verifies the token, but the user is returned
+even when that parse fails, so a caller that checks only for a user signs
+in whoever the forged token names:
+
+```go
+// userByToken finds the user a token names and verifies the token with
+// that user's own key.
+func userByToken(raw string) (*User, error) {
+    claims := jwt.MapClaims{}
+    if _, _, err := jwt.NewParser().ParseUnverified(raw, claims); err != nil {
+        return nil, err
+    }
+    uid, _ := claims["uid"].(string)
+    user, err := users.Find(uid)
+    if err != nil {
+        return nil, err
+    }
+    _, err = jwt.Parse(raw, func(t *jwt.Token) (any, error) {
+        return user.TokenKey, nil // []byte
+    }, jwt.WithValidMethods([]string{"HS256"}))
+    return user, err
+}
+```
+
+**Good, a claim choosing a per-user key.** Before the verifying parse, the
+claim and the user it finds only choose the key or refuse the token; the
+user is returned only once the parse with that user's key succeeds, so the
+`uid` that chose it is part of what was verified:
+
+```go
+func userByToken(raw string) (*User, error) {
+    claims := jwt.MapClaims{}
+    if _, _, err := jwt.NewParser().ParseUnverified(raw, claims); err != nil {
+        return nil, err
+    }
+    uid, _ := claims["uid"].(string)
+    user, err := users.Find(uid)
+    if err != nil {
+        return nil, err
+    }
+    if _, err := jwt.Parse(raw, func(t *jwt.Token) (any, error) {
+        return user.TokenKey, nil // []byte
+    }, jwt.WithValidMethods([]string{"HS256"})); err != nil {
+        return nil, err
+    }
+    return user, nil
+}
+```
+
+**Bad, jwx v1.** `go.mod` requires `github.com/lestrrat-go/jwx`
+v1.2.29, and the bearer token is parsed with no key option, which v1 takes
+as a parse that skips verification, so the `role` claim of a token anyone
+wrote is trusted:
+
+```go
+import "github.com/lestrrat-go/jwx/jwt"
+
+func requireAdmin(r *http.Request) error {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    tok, err := jwt.Parse([]byte(raw))
+    if err != nil {
+        return err
+    }
+    if role, _ := tok.Get("role"); role != "admin" {
+        return errForbidden
+    }
+    return nil
+}
+```
+
+**Good, jwx v1.** The parse is given the issuer's key and its algorithm, so
+the signature is verified before the claim is read:
+
+```go
+import (
+    "github.com/lestrrat-go/jwx/jwa"
+    "github.com/lestrrat-go/jwx/jwt"
+)
+
+func requireAdmin(r *http.Request) error {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    tok, err := jwt.Parse([]byte(raw), jwt.WithVerify(jwa.RS256, publicKey))
+    if err != nil {
+        return err
+    }
+    if role, _ := tok.Get("role"); role != "admin" {
+        return errForbidden
+    }
+    return nil
+}
+```
+
 ## go-security-defaults/jwt-claims-not-validated
 
 **Bad, unvalidated claims.** `go-jose`'s `Claims` verifies the signature and
@@ -270,6 +400,47 @@ func googleUser(ctx context.Context, raw string) (string, error) {
     }
     sub, _ := tok.Subject()
     return sub, nil
+}
+```
+
+**Bad, jwx v1.** `go.mod` requires `github.com/lestrrat-go/jwx`
+v1.2.29; the session token from the cookie is verified, but v1 validates no
+claim unless asked, so an expired token still logs its user in:
+
+```go
+import (
+    "github.com/lestrrat-go/jwx/jwa"
+    "github.com/lestrrat-go/jwx/jwt"
+)
+
+func sessionUser(r *http.Request) (string, error) {
+    c, err := r.Cookie("session")
+    if err != nil {
+        return "", err
+    }
+    tok, err := jwt.Parse([]byte(c.Value), jwt.WithVerify(jwa.RS256, publicKey))
+    if err != nil {
+        return "", err
+    }
+    return tok.Subject(), nil
+}
+```
+
+**Good, jwx v1.** `jwt.WithValidate(true)` checks `exp`, `nbf` and `iat`
+as part of the parse:
+
+```go
+func sessionUser(r *http.Request) (string, error) {
+    c, err := r.Cookie("session")
+    if err != nil {
+        return "", err
+    }
+    tok, err := jwt.Parse([]byte(c.Value), jwt.WithVerify(jwa.RS256, publicKey),
+        jwt.WithValidate(true))
+    if err != nil {
+        return "", err
+    }
+    return tok.Subject(), nil
 }
 ```
 

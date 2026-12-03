@@ -72,12 +72,19 @@ checks:
       resolves is below 1.3.1. The PyJWT and Authlib versions are quoted
       from the lockfile, or from the manifest where it pins one exactly;
       when neither can be read, a PyJWT call with no `algorithms`, or such
-      an Authlib decode, is named as unresolved. A PyJWT 2 call whose key is a
-      `PyJWK`, which binds the key's own algorithm, and a key chosen by the
-      header's `kid` from keys that each carry one algorithm, are not this
-      defect. A call that turns signature verification off is not read by
-      this check; `python-security-defaults/jwt-signature-not-verified`
-      reads it.
+      an Authlib decode, is named as unresolved. A PyJWT 2 call whose key,
+      as read in the code, is a `PyJWK`, which binds the key's own
+      algorithm, or a `cryptography` key object, such as an RSA, EC or
+      Ed25519 public or private key, or the `key` a `PyJWK` loads from a
+      JWK, is not this defect: PyJWT 2 refuses a key object for an HMAC
+      algorithm and any key for `none`, each asymmetric family refuses
+      another's key, and an `oct` JWK loads as raw secret bytes that only an
+      HMAC algorithm takes, so the header can choose only an algorithm the
+      key already allows. A key passed as text, such as a PEM string, is
+      still read by the forms above. A key chosen by the header's `kid` from
+      keys that each carry one algorithm is not this defect either. A call
+      that turns signature verification off is not read by this check;
+      `python-security-defaults/jwt-signature-not-verified` reads it.
     severity: critical
     rationale: >-
       An attacker who picks the algorithm can sign with `none` or verify a
@@ -92,7 +99,7 @@ checks:
       - https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jws.py
       - https://docs.authlib.org/en/latest/jose/jwt.html
       - https://github.com/advisories/GHSA-5357-c2jx-v7qh
-    findings: [jwt-header-names-its-own-algorithm, pyjwt-requires-algorithms-from-2, python-jose-accepts-any-algorithm-by-default, authlib-default-instance-accepts-every-algorithm]
+    findings: [jwt-header-names-its-own-algorithm, pyjwt-requires-algorithms-from-2, pyjwt-key-object-confines-the-algorithm, python-jose-accepts-any-algorithm-by-default, authlib-default-instance-accepts-every-algorithm]
   - id: python-security-defaults/jwt-signature-not-verified
     statement: >-
       A JWT's claims are read from a decode that skips signature
@@ -145,8 +152,25 @@ checks:
       whose source cannot be read leaves the case unresolved. Not this
       defect: a PyJWT call that only omits `require=["exp"]`, since PyJWT
       checks `exp` whenever the token carries one, and whether the issuer
-      always sets it is not in the code; and a decode with signature
-      verification off, which
+      always sets it is not in the code; a refresh flow that decodes an
+      expired token with `verify_exp` false only to reissue one after a
+      separate check, such as a stored refresh token or session looked up
+      and found valid; a decode in a test, in any of the forms above;
+      `verify_aud` set false on a token the repository's own service issues
+      and verifies, with a key it holds or a key set it publishes, where the
+      issuer serves only this one party or the code read fixes which of its
+      parties' tokens are accepted, such as a stored token row looked up
+      among the providers this one trusts, while `verify_exp` set false on
+      such a token is still reported; `verify_aud` set false with the `aud`
+      claim compared, in the code read, with the application's own client
+      id before the claims are used; an OpenID Connect `id_token_hint`
+      decoded at the provider's own logout endpoint with `verify_exp` false
+      and its signature, issuer and audience still checked, an `issuer` and
+      an `audience` passed and `verify_aud` left on, since RP-Initiated
+      Logout lets the provider accept the hint after its `exp` and its
+      claims only choose the session to end, while a hint decoded with its
+      audience or issuer unchecked as well is still reported; and a decode
+      with signature verification off, which
       `python-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
@@ -159,7 +183,8 @@ checks:
       - https://docs.authlib.org/en/latest/jose/jwt.html
       - https://jose.authlib.org/en/guide/jwt/
       - https://github.com/jpadilla/pyjwt/blob/master/jwt/api_jwt.py
-    findings: [jwt-audience-must-be-validated, authlib-and-joserfc-decode-leaves-claims-unvalidated, pyjwt-checks-exp-only-when-present]
+      - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+    findings: [jwt-audience-must-be-validated, authlib-and-joserfc-decode-leaves-claims-unvalidated, pyjwt-checks-exp-only-when-present, logout-hint-is-accepted-after-expiry]
   - id: python-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by
@@ -171,15 +196,18 @@ checks:
       such as a stored API key, a configured shared secret, or a MAC or
       signature the server computes over the request; the other to the
       request, such as a header, a query or form value, a cookie or the
-      body. And no `hmac.compare_digest` or `secrets.compare_digest` call on
-      the path from the request's value to the decision. A name alone, such
-      as `token` or `secret`, is not the trace, and a side traced into a
-      helper whose source cannot be read leaves the case unresolved. Not
-      this defect: a digest looked up by hash, where the request's value is
-      hashed and the hash used to find the stored record; a password checked
-      by a bcrypt or argon2 verify call, such as `bcrypt.checkpw` or
-      argon2-cffi's `PasswordHasher.verify`; and a value that is not a
-      secret, such as a user name or a public identifier.
+      body. A membership test is the same comparison where it looks for the
+      request's value in a collection traced to secrets the server holds and
+      compares element by element, by `in` on a list or tuple. And no
+      `hmac.compare_digest` or `secrets.compare_digest` call on the path from
+      the request's value to the decision. A name alone, such as `token` or
+      `secret`, is not the trace, and a side traced into a helper whose source
+      cannot be read leaves the case unresolved. Not this defect: a digest
+      looked up by hash, where the request's value is hashed and the hash used
+      to find the stored record; a password checked by a bcrypt or argon2
+      verify call, such as `bcrypt.checkpw` or argon2-cffi's
+      `PasswordHasher.verify`; and a value that is not a secret, such as a
+      user name or a public identifier.
     severity: medium
     rationale: >-
       Plain equality is not documented as constant-time, so its running time
@@ -189,7 +217,8 @@ checks:
     references:
       - https://docs.python.org/3/library/hmac.html#hmac.compare_digest
       - https://docs.python.org/3/library/secrets.html#secrets.compare_digest
-    findings: [plain-equality-is-not-timing-safe, compare-digest-covers-only-the-call]
+      - https://docs.python.org/3/reference/expressions.html#membership-test-operations
+    findings: [plain-equality-is-not-timing-safe, membership-test-compares-by-plain-equality, compare-digest-covers-only-the-call]
   - id: python-security-defaults/timing-safe-compare-undone
     statement: >-
       A secret is compared with `hmac.compare_digest`, but code around the
@@ -221,12 +250,14 @@ checks:
       The verifying function quoted with its file and line: a `pyotp`
       `TOTP.verify`, `TOTP.verify_and_get_timecode` or `HOTP.verify` call
       or a similar TOTP or HOTP verification, or the lookup of an emailed,
-      texted or reset code; and the success path read to its return,
-      showing no write that consumes the code, such as a delete, a used
-      mark, a stored last accepted time code or an advanced counter, and no
-      check against such a record before acceptance. When the success path
-      calls code that cannot be read, where the consumption may sit, the
-      case is named as unresolved.
+      texted or reset code or of a stored backup or recovery code; and the
+      success path read to its return, showing no write that consumes the
+      code, such as a delete, a used mark, a stored last accepted time code
+      or an advanced counter, and no check against such a record before
+      acceptance. For a backup or recovery code, the write that consumes it
+      removes the matched code from the stored list or marks it used. When
+      the success path calls code that cannot be read, where the consumption
+      may sit, the case is named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,
@@ -237,7 +268,9 @@ checks:
       - https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2
       - https://pyauth.github.io/pyotp/
       - https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
-    findings: [otp-must-be-refused-after-use, pyotp-verify-is-stateless, reset-tokens-are-single-use]
+      - https://pages.nist.gov/800-63-4/sp800-63b.html
+      - https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+    findings: [otp-must-be-refused-after-use, pyotp-verify-is-stateless, reset-tokens-are-single-use, recovery-codes-are-single-use]
   - id: python-security-defaults/xml-external-entities-enabled
     statement: >-
       XML the program did not write is parsed with external entity

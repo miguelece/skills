@@ -191,5 +191,5 @@ values above:
   and an open library needs, since a reader cannot otherwise tell a clean
   result from a module that never ran.
 - **Tests per rule** are Semgrep's practice; here the module contract suite
-  checks a module's shape, and whether its checks catch real defects is left
-  to the owner's review at publish.
+  checks a module's shape, and whether its checks catch real defects is an
+  open point.

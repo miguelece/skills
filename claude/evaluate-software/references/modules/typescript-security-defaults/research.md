@@ -36,6 +36,10 @@ sources:
     title: "GHSA-hjrf-2m68-5959 (CVE-2022-23541): key retrieval function allows RSA to HMAC forgery"
     url: https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
     date: 2022-12-21
+  - id: oidc-rp-initiated-logout
+    title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
+    url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+    date: 2026-12-03
   - id: jose-verify-options
     title: "jose documentation: JWTVerifyOptions"
     url: https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
@@ -44,6 +48,14 @@ sources:
     title: "RFC 6238: TOTP, Time-Based One-Time Password Algorithm, May 2011"
     url: https://www.rfc-editor.org/rfc/rfc6238.html
     date: 2026-11-26
+  - id: nist-sp-800-63b-4
+    title: "NIST SP 800-63B-4: Authentication and Authenticator Management, section 3.1.2 (look-up secrets)"
+    url: https://pages.nist.gov/800-63-4/sp800-63b.html
+    date: 2026-12-03
+  - id: owasp-mfa
+    title: "OWASP Cheat Sheet Series: Multifactor Authentication Cheat Sheet"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+    date: 2026-12-03
   - id: otplib-security
     title: "otplib guide: Security"
     url: https://otplib.yeojz.dev/guide/security
@@ -80,6 +92,18 @@ sources:
     title: "CodeQL experimental query help: JWT decoded without verification (CWE-347, JavaScript)"
     url: https://github.com/github/codeql/blob/main/javascript/ql/src/experimental/Security/CWE-347/decodeJwtWithoutVerification.qhelp
     date: 2026-11-26
+  - id: jwt-simple-source
+    title: "jwt-simple v0.6.1 source, lib/jwt.js (decode, isPublicKey), and v0.5.6 and v0.6.0 for the earlier public-key test"
+    url: https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
+    date: 2026-12-03
+  - id: jwt-decode-source
+    title: "jwt-decode v4.0.0 source, lib/index.ts (jwtDecode)"
+    url: https://github.com/auth0/jwt-decode/blob/v4.0.0/lib/index.ts
+    date: 2026-12-03
+  - id: codeql-js-jwt-model
+    title: "CodeQL experimental JavaScript JWT model, JWT.qll, at commit 820d0a58ebf08b2ebae05f6db6295fa47846e3f2"
+    url: https://github.com/github/codeql/blob/820d0a58ebf08b2ebae05f6db6295fa47846e3f2/javascript/ql/src/experimental/Security/CWE-347/JWT.qll
+    date: 2026-12-03
   - id: rfc-7519
     title: "RFC 7519: JSON Web Token (JWT), May 2015"
     url: https://www.rfc-editor.org/rfc/rfc7519.html
@@ -96,6 +120,22 @@ sources:
     title: "Cloudflare Workers examples: Using timingSafeEqual (protect against timing attacks)"
     url: https://developers.cloudflare.com/workers/examples/protect-against-timing-attacks/
     date: 2026-04-23
+  - id: mdn-array-includes
+    title: "MDN Web Docs: Array.prototype.includes()"
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes
+    date: 2026-12-03
+  - id: mdn-array-indexof
+    title: "MDN Web Docs: Array.prototype.indexOf()"
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/indexOf
+    date: 2026-12-03
+  - id: mdn-array-some
+    title: "MDN Web Docs: Array.prototype.some()"
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/some
+    date: 2026-12-03
+  - id: mdn-array-find
+    title: "MDN Web Docs: Array.prototype.find()"
+    url: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find
+    date: 2026-12-03
   - id: libxmljs2-types
     title: "libxmljs2 v0.37.0 source, index.d.ts (ParserOptions)"
     url: https://github.com/marudor/libxmljs2/blob/v0.37.0/index.d.ts
@@ -175,6 +215,30 @@ findings:
       a JWT only decoded, never verified, as CWE-347.
     confidence: strong
     sources: [jsonwebtoken-readme, jose-decode-jwt, codeql-js-decode-jwt]
+  - id: jwt-simple-takes-the-algorithm-from-the-header
+    claim: >-
+      `jwt-simple`'s `decode(token, key, noVerify, algorithm)` verifies with
+      `algorithm || header.alg`, and sets `algorithm` to `RS256` only when
+      none was passed and the key is a public key, so a caller passing the
+      header's `alg` lets the token choose, and a caller passing none with
+      a key that is not a public key lets the header choose among its HMAC
+      algorithms and `RS256`. Through 0.6.0 a public key is recognised only
+      by a PEM `PUBLIC KEY` line; 0.6.1 also recognises a certificate and
+      any key Node's `createPublicKey` accepts.
+    confidence: evidenced
+    sources: [jwt-simple-source]
+  - id: jwt-simple-and-jwt-decode-skip-verification
+    claim: >-
+      `jwt-simple`'s `decode` skips the signature check when its third
+      argument, `noVerify`, is truthy, and `jwt-decode`'s `jwtDecode` only
+      splits the token on `.`, base64url-decodes one part and parses it as
+      JSON, verifying nothing. CodeQL's experimental JavaScript JWT model
+      lists four libraries as the sources of an unverified decode:
+      `jsonwebtoken`'s `decode`, `jose`'s `decodeJwt`, `jwt-simple`'s
+      `decode` with a literal `true` third argument, and a call of
+      `jwt-decode`'s module.
+    confidence: evidenced
+    sources: [jwt-simple-source, jwt-decode-source, codeql-js-jwt-model]
   - id: jwt-expiry-must-be-enforced
     claim: >-
       A JWT must not be accepted for processing on or after the time its
@@ -224,6 +288,15 @@ findings:
       the same user's data on another app's backend.
     confidence: strong
     sources: [rfc-8725, google-verify-id-token]
+  - id: logout-hint-is-accepted-after-expiry
+    claim: >-
+      An OpenID Connect `id_token_hint` is an ID Token the provider issued,
+      passed to its logout endpoint as a hint to the session to end; the
+      provider must validate that it was the issuer, and should accept the
+      hint even when its `exp` has passed, where the client its `aud` or
+      `sid` names has a current or recent session.
+    confidence: strong
+    sources: [oidc-rp-initiated-logout]
   - id: plain-equality-is-not-timing-safe
     claim: >-
       Node names `crypto.timingSafeEqual` as suitable for comparing HMAC
@@ -233,6 +306,14 @@ findings:
       or `===` comparison ends at the first mismatched character.
     confidence: strong
     sources: [node-crypto, github-webhook-validation, cloudflare-timing-attacks]
+  - id: membership-test-compares-by-plain-equality
+    claim: >-
+      `Array.prototype.indexOf` compares the value with each element by strict
+      equality, and `includes` by an algorithm that works like it except on
+      `NaN`; `some` and `find` call their callback on each element until it
+      returns a truthy value, so the comparison is the callback's own.
+    confidence: evidenced
+    sources: [mdn-array-includes, mdn-array-indexof, mdn-array-some, mdn-array-find]
   - id: timing-safe-equal-covers-only-the-call
     claim: >-
       `crypto.timingSafeEqual` compares in constant time and throws when
@@ -263,6 +344,13 @@ findings:
       been used.
     confidence: evidenced
     sources: [owasp-forgot-password]
+  - id: recovery-codes-are-single-use
+    claim: >-
+      A saved recovery code is a look-up secret, and a look-up secret is to
+      be used successfully only once; recovery codes given out at MFA setup
+      are to be single use.
+    confidence: strong
+    sources: [nist-sp-800-63b-4, owasp-mfa]
   - id: entity-substitution-enables-xxe
     claim: >-
       Parsing untrusted XML with external entity handling enabled lets the
@@ -353,13 +441,18 @@ The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. The five
 candidates the module was scoped with were each kept, because each has a
 quotable call and a reading rule that decides it. Three checks were added
-after the module was published, and two widened, each approved before it
+after the module was published, and four widened, each approved before it
 was drafted: a JWT decoded and never verified, a JWT's expiry or audience
 left unchecked, plain equality on a secret, the `libxmljs2` fork and then
 both libraries' validation and attribute-defaulting options added to the
 XML check, then `libxmljs`'s `preserveWhitespace` with an exclusion for a
-flag an option removes, and a fixed verification time and a large clock
-tolerance added to the expiry form. How each was narrowed is below.
+flag an option removes, a fixed verification time and a large clock
+tolerance added to the expiry form, `jwt-simple` added to both
+forged-token checks, and `jwt-decode` and a hand-written decode added to
+the signature check. The one-time code check was later widened to stored
+backup and recovery codes, also approved before it was drafted, and the
+plain-equality check to membership tests, approved the same way. How each was
+narrowed is below.
 
 ## How each check was decided
 
@@ -391,6 +484,27 @@ tolerance added to the expiry form. How each was narrowed is below.
   type-safety module's check on untrusted data reads a type given to
   unchecked data, not whether a signature was checked, so the two may both
   report the same decode, each for its own defect.
+- **Which JWT libraries the two forged-token checks name.** CodeQL's JWT
+  model, the basis of the query the signature check already cites, lists
+  four libraries, and the checks name the same four: `jsonwebtoken` and
+  `jose`, the two most downloaded verifiers, and `jwt-simple` and
+  `jwt-decode`. `jwt-decode` decodes in the browser by design, so its
+  `jwtDecode` is reported only through the check's trace to an identity
+  decision, which keeps a page reading its own session token quiet.
+  `jwt-simple` is small, but its `decode` both verifies and skips
+  verification, and lets the header choose the algorithm unless the
+  caller pins one, so it reaches both checks. A call through any other
+  library is not named as unresolved, as the Go module's checks name one:
+  that would make every safe call through a library outside the four an
+  entry a reader must settle.
+- **A hand-written decode.** A function that splits a token on `.` and
+  parses its payload is the library-free form of `jwtDecode`, and the
+  signature check reports it under the same trace: its claims must reach
+  an identity or authorization decision with no verify of the same token
+  on the path. That trace, and the exemption for claims only logged or
+  displayed, are what keep an ordinary base64 decode quiet; a parser
+  used before a separate verify is traced to that verify and not
+  reported.
 - **A JWT's expiry or audience left unchecked.** Named as the Python
   module's claims check is, and at its severity, **`high`**, one below the
   forged-token checks: the attacker needs a token once validly issued, so
@@ -406,9 +520,9 @@ tolerance added to the expiry form. How each was narrowed is below.
   `clockTimestamp` replace it, so a literal time or one the request
   supplies is not the current one. An injected clock, the common
   legitimate use, is unresolved until its source is read. The large clock
-  tolerance is reported above 5 minutes, and that threshold is the owner's
-  cut, reading the RFC's "usually no more than a few minutes", not a number
-  any source gives: the RFC's leeway sits under a MAY, and no library,
+  tolerance is reported above 5 minutes, and that threshold is the module's
+  judgement, reading the RFC's "usually no more than a few minutes", not a
+  number any source gives: the RFC's leeway sits under a MAY, and no library,
   guide or scanner read states a limit. Both libraries' options are read
   by one rule, since their semantics are the same. Both stay `high`,
   because the module grades the expiry by the harm, a captured
@@ -426,16 +540,27 @@ tolerance added to the expiry form. How each was narrowed is below.
   repository's own service issues and verifies is excluded, since there
   the issuer serves only this one party. A key-set URL read from
   configuration does not show whose provider it is, so it is unresolved.
+  An OpenID Connect `id_token_hint` verified at the provider's logout
+  endpoint with expiry off, by `ignoreExpiration` or a fixed clock, is
+  excluded when its signature, issuer and audience are still checked:
+  RP-Initiated Logout requires the provider to validate that it issued the
+  hint and has it accept one whose `exp` has passed, and the hint's claims
+  grant no identity or access, only choose the session to end. With its
+  audience or issuer unchecked as well, it is reported.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
   password-hashing library's own verify. Its wording is shared with the Go
-  and Python modules' checks of the same name, sentence for sentence, with
-  only the calls changed, so the three read the defect the same way.
+  and Python modules' checks of the same name, with the calls changed, so
+  the three read the defect the same way, except that Go's alone passes a
+  value read from a server-side session store.
   **Severity `medium`**, matching `timing-safe-compare-undone` here and the
   two siblings: a timing attack over a network needs many requests, and no
   primary source read quantifies how exploitable a JavaScript string
-  comparison is.
+  comparison is. A membership test that compares element by element applies
+  the same equality to each stored secret, so it is reported with the same
+  trace: `indexOf` and `includes` compare as `===` does, `NaN` aside, and
+  `some` and `find` compare as their callback does.
 - **A timing-safe comparison undone.** The early return is quotable in the
   same function. A length check before the call is common and Node's
   documentation explains why: the call throws on unequal lengths. It leaks
@@ -446,7 +571,9 @@ tolerance added to the expiry form. How each was narrowed is below.
   write, so the `evidence` reads the success path to its return. Where that
   path calls code the reading cannot follow, such as a store behind an
   interface, the case is unresolved rather than reported, since the
-  consumption may sit there.
+  consumption may sit there. A stored backup or recovery code is read the same
+  way. No validity window ends its replay, so one left in the stored list
+  works for as long as the list does.
 - **XML external entities.** Of Node's XML parsers, the sources read name
   `libxmljs`, whose defaults are safe and whose options and flags turn
   substitution on, and its `libxmljs2` fork, whose source maps its options
@@ -461,14 +588,14 @@ tolerance added to the expiry form. How each was narrowed is below.
   has no `XML_PARSE_NO_XXE` to turn the loading off. In `libxmljs`, the
   mapping meant for `validateAttributes` reads `preserveWhitespace`
   instead, in every published release, so the check reads
-  `preserveWhitespace` set true with no `dtdattr` given, on the owner's
-  approval: a whitespace option reported as XXE is surprising, but it
+  `preserveWhitespace` set true with no `dtdattr` given, by the module's
+  judgement: a whitespace option reported as XXE is surprising, but it
   loads the DTD, and its documented default of true makes it a call a
   careful caller writes. `validateAttributes` stays unread until a
   published release maps it, since reporting it now would report a call
   that loads nothing. The same mapping removes a flag from `flags` when
-  the option for it is given false, so such a flag is not read, again on
-  the owner's approval: a parse that sets no loading flag is not this
+  the option for it is given false, so such a flag is not read, again by
+  the module's judgement: a parse that sets no loading flag is not this
   defect, and one rule covers all three mapped flags. `libxmljs`'s own
   libxml2 is built with HTTP off, so its loads reach local files rather
   than the network; the statement's files or network still holds, and no

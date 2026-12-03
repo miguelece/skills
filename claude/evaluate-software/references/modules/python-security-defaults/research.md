@@ -32,6 +32,30 @@ sources:
     title: "PyJWT 1.7.1 source, jwt/api_jws.py (algorithms optional, header selects)"
     url: https://github.com/jpadilla/pyjwt/blob/1.7.1/jwt/api_jws.py
     date: 2018-12-07
+  - id: pyjwt-2-15-1-algorithms-source
+    title: "PyJWT 2.15.1 source, jwt/algorithms.py (prepare_key per algorithm, check_crypto_key_type, HMACAlgorithm.from_jwk)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/algorithms.py
+    date: 2026-12-03
+  - id: pyjwt-2-15-1-utils-source
+    title: "PyJWT 2.15.1 source, jwt/utils.py (force_bytes)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/utils.py
+    date: 2026-12-03
+  - id: pyjwt-2-15-1-jwk-source
+    title: "PyJWT 2.15.1 source, jwt/api_jwk.py (PyJWK algorithm and key per kty)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/api_jwk.py
+    date: 2026-12-03
+  - id: pyjwt-2-0-0-jws-source
+    title: "PyJWT 2.0.0 source, jwt/api_jws.py (_verify_signature prepares the key with the header's algorithm)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.0.0/jwt/api_jws.py
+    date: 2026-12-03
+  - id: pyjwt-2-0-0-algorithms-source
+    title: "PyJWT 2.0.0 source, jwt/algorithms.py (prepare_key per algorithm)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.0.0/jwt/algorithms.py
+    date: 2026-12-03
+  - id: pyjwt-2-0-0-utils-source
+    title: "PyJWT 2.0.0 source, jwt/utils.py (force_bytes)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.0.0/jwt/utils.py
+    date: 2026-12-03
   - id: ghsa-ffqj-6fqr-9h24
     title: "GHSA-ffqj-6fqr-9h24 (CVE-2022-29217): PyJWT key confusion through non-blocklisted public key formats"
     url: https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffqj-6fqr-9h24
@@ -44,14 +68,30 @@ sources:
     title: "python-jose source, jose/jwt.py (decode passes algorithms through)"
     url: https://github.com/mpdavis/python-jose/blob/master/jose/jwt.py
     date: 2026-11-26
+  - id: oidc-rp-initiated-logout
+    title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
+    url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+    date: 2026-12-03
   - id: python-hmac
     title: "Python 3.15.2 documentation: hmac, Keyed-Hashing for Message Authentication (compare_digest)"
     url: https://docs.python.org/3/library/hmac.html
     date: 2026-11-26
+  - id: python-membership
+    title: "Python 3.15.2 documentation: Expressions, section 6.10.2, Membership test operations"
+    url: https://docs.python.org/3/reference/expressions.html#membership-test-operations
+    date: 2026-12-03
   - id: rfc-6238
     title: "RFC 6238: TOTP, Time-Based One-Time Password Algorithm, May 2011"
     url: https://www.rfc-editor.org/rfc/rfc6238.html
     date: 2026-11-26
+  - id: nist-sp-800-63b-4
+    title: "NIST SP 800-63B-4: Authentication and Authenticator Management, section 3.1.2 (look-up secrets)"
+    url: https://pages.nist.gov/800-63-4/sp800-63b.html
+    date: 2026-12-03
+  - id: owasp-mfa
+    title: "OWASP Cheat Sheet Series: Multifactor Authentication Cheat Sheet"
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+    date: 2026-12-03
   - id: pyotp-docs
     title: "PyOTP documentation (verify is stateless, replay prevention)"
     url: https://pyauth.github.io/pyotp/
@@ -147,6 +187,20 @@ findings:
       an asymmetric public key.
     confidence: evidenced
     sources: [pyjwt-changelog, pyjwt-jws-source, pyjwt-1-7-1-jws-source, ghsa-ffqj-6fqr-9h24]
+  - id: pyjwt-key-object-confines-the-algorithm
+    claim: >-
+      From 2.0.0, PyJWT prepares a key that is not a `PyJWK` with the
+      algorithm the header names, and that preparation confines the header
+      to the key's own family: the HMAC algorithms pass the key through
+      `force_bytes`, which raises `TypeError` for anything but `str` or
+      `bytes`; `none` refuses any key but an empty one and never verifies;
+      the RSA, RSA-PSS and EC algorithms return a key object of their own
+      family and raise `TypeError` for any other non-text value; and the
+      EdDSA algorithm refuses a key object of another family. A `PyJWK`
+      built from an `oct` JWK selects `HS256` and holds the decoded `k` as
+      raw bytes, which no asymmetric algorithm loads as a key.
+    confidence: evidenced
+    sources: [pyjwt-2-15-1-algorithms-source, pyjwt-2-15-1-utils-source, pyjwt-2-15-1-jwk-source, pyjwt-2-0-0-jws-source, pyjwt-2-0-0-algorithms-source, pyjwt-2-0-0-utils-source, pyjwt-jws-source]
   - id: python-jose-accepts-any-algorithm-by-default
     claim: >-
       python-jose's `jwt.decode` defaults `algorithms` to `None` and passes
@@ -214,6 +268,15 @@ findings:
       and checks the audience whenever `verify_aud` is on.
     confidence: evidenced
     sources: [pyjwt-jwt-source, pyjwt-api]
+  - id: logout-hint-is-accepted-after-expiry
+    claim: >-
+      An OpenID Connect `id_token_hint` is an ID Token the provider issued,
+      passed to its logout endpoint as a hint to the session to end; the
+      provider must validate that it was the issuer, and should accept the
+      hint even when its `exp` has passed, where the client its `aud` or
+      `sid` names has a current or recent session.
+    confidence: strong
+    sources: [oidc-rp-initiated-logout]
   - id: plain-equality-is-not-timing-safe
     claim: >-
       Python's `hmac` documentation names `compare_digest` in place of the
@@ -223,6 +286,12 @@ findings:
       guarantee.
     confidence: evidenced
     sources: [python-hmac, python-secrets]
+  - id: membership-test-compares-by-plain-equality
+    claim: >-
+      For a list or tuple, `x in y` is true when `x is e or x == e` holds for
+      any element `e`.
+    confidence: evidenced
+    sources: [python-membership]
   - id: compare-digest-covers-only-the-call
     claim: >-
       `hmac.compare_digest` avoids content-based short-circuiting, and for
@@ -253,6 +322,13 @@ findings:
       been used.
     confidence: evidenced
     sources: [owasp-forgot-password]
+  - id: recovery-codes-are-single-use
+    claim: >-
+      A saved recovery code is a look-up secret, and a look-up secret is to
+      be used successfully only once; recovery codes given out at MFA setup
+      are to be single use.
+    confidence: strong
+    sources: [nist-sp-800-63b-4, owasp-mfa]
   - id: entity-resolution-enables-xxe
     claim: >-
       Parsing untrusted XML with external entity handling enabled can
@@ -309,7 +385,10 @@ quotable call and a reading rule that decides it. Four checks were added
 after the module was published, and one widened, each approved before it
 was drafted: plain equality on a secret, a JWT decoded unverified, a JWT's
 claims left unvalidated, lxml's size limits lifted, and Authlib added to
-the algorithm check. How each was narrowed is below.
+the algorithm check. The one-time code check was later widened to stored
+backup and recovery codes, also approved before it was drafted, and the
+plain-equality check to membership tests, approved the same way. How each was
+narrowed is below.
 
 ## How each check was decided
 
@@ -325,8 +404,14 @@ the algorithm check. How each was narrowed is below.
   allow-list when none is given, in the latest release, so it is reported
   in any version. PyJWT refuses such a call from 2.0.0, so it is reported
   only below that version, read from the lockfile; an unreadable version
-  leaves the case unresolved. A decode that turns signature verification
-  off is a different defect, an unverified token, read by its own check.
+  leaves the case unresolved. A PyJWT 2 key read as a `PyJWK`, a
+  `cryptography` key object or a `PyJWK`'s loaded `key` is exempt even
+  when the header picks the algorithm: the library's own key preparation
+  leaves the header only algorithms that key already allows, so neither
+  `none` nor a public key used as an HMAC secret can occur. A key passed
+  as text is still read, since that is the form the confusion needs. A
+  decode that turns signature verification off is a different defect, an
+  unverified token, read by its own check.
   Authlib's default `jwt` instance accepts every algorithm it supports and
   takes the header's `alg`, so a decode by it, or by an instance whose list
   mixes HMAC with an asymmetric algorithm, given one static key, is the
@@ -358,16 +443,41 @@ the algorithm check. How each was narrowed is below.
   expired or meant for another service, so the defect extends a captured
   credential's life or reach rather than minting one, the same harm as
   `one-time-code-accepted-twice`, which is `high`. The TypeScript module's
-  check of the same name reads the same defect at the same severity.
+  check of the same name reads the same defect at the same severity, and
+  its exclusions are carried here so the two do not disagree: a refresh
+  flow that reissues only after a separate valid record, a decode in a
+  test, which serves no caller, and an `aud` compared by hand with the
+  application's own client id, which is the audience check itself. The
+  audience form here reads any `verify_aud` set false, whatever the key's
+  source, because PyJWT refuses a token carrying `aud` when no audience is
+  passed, so the option is the explicit opt-out. A token the repository's
+  own service issues and verifies is excluded from that form only, since
+  there the issuer serves only this one party: RFC 8725 asks for the
+  audience where one issuer serves more than one relying party, and where
+  the code read fixes which of the issuer's parties' tokens are accepted,
+  such as by looking the token up among the providers this one trusts, it
+  has already made the decision `aud` would make. Its expiry turned off is
+  still reported, because a leaked own-issued token then keeps working.
+  An OpenID Connect `id_token_hint` decoded at the provider's logout
+  endpoint with expiry off is excluded when its signature, issuer and
+  audience are still checked: RP-Initiated Logout requires the provider to
+  validate that it issued the hint and has it accept one whose `exp` has
+  passed, and the hint's claims grant no identity or access, only choose
+  the session to end. With its audience or issuer off as well, it is
+  reported.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
   password-hashing library's own verify. Its wording is shared with the Go
-  module's check of the same name, sentence for sentence, with only the
-  calls changed, so the two read the defect the same way. **Severity
-  `medium`**, matching `timing-safe-compare-undone` and the Go check: a
+  and TypeScript modules' checks of the same name, with the calls changed, so
+  that the three read the defect the same way, except that Go's alone passes
+  a value read from a server-side session store. **Severity `medium`**,
+  matching `timing-safe-compare-undone` and the two siblings: a
   timing attack over a network needs many requests, and no primary source
-  read quantifies how exploitable it is.
+  read quantifies how exploitable it is. A membership test that compares
+  element by element applies the same equality to each stored secret, so it is
+  reported with the same trace: `in` on a list or tuple is defined as `is` or
+  `==` on an element.
 - **A timing-safe comparison undone.** The early return is quotable in the
   same function. Unlike Node's equivalent, `compare_digest` does not throw
   on inputs of different lengths, and its documentation says that it may
@@ -377,7 +487,9 @@ the algorithm check. How each was narrowed is below.
   write, so the `evidence` reads the success path to its return. Where that
   path calls code the reading cannot follow, such as a store behind an
   interface, the case is unresolved rather than reported, since the
-  consumption may sit there.
+  consumption may sit there. A stored backup or recovery code is read the same
+  way. No validity window ends its replay, so one left in the stored list
+  works for as long as the list does.
 - **XML external entities.** The scoped candidate named the standard
   library and `lxml`. The standard library's parsers rely on Expat, which
   does not load files or the network by default, so only an explicit

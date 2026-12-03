@@ -64,8 +64,16 @@ checks:
       while the version the lockfile resolves is below 9.0.0. The version
       is quoted from the lockfile, or the manifest where it pins one
       exactly; when neither can be read, a call with no `algorithms` is
-      named as unresolved. A key chosen by the header's `kid` from keys
-      that each carry one algorithm is not this defect.
+      named as unresolved. `jwt-simple`'s `decode(token, key, noVerify,
+      algorithm)` verifies with `algorithm` when given and the header's
+      `alg` otherwise, forcing `RS256` only when no `algorithm` is given
+      and the key is a public key, so two calls of it are this defect: one
+      given the header's `alg` as its fourth argument, and one with no
+      fourth argument and a key that is not a public key. Below `jwt-simple`
+      0.6.1 only a PEM `PUBLIC KEY` counts as a public key, so a
+      certificate passed there is not one; the version is read as above. A
+      key chosen by the header's `kid` from keys that each carry one
+      algorithm is not this defect.
     severity: critical
     rationale: >-
       An attacker who picks the algorithm can sign with `none` or verify a
@@ -78,7 +86,8 @@ checks:
       - https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-qwph-4952-7xr6
       - https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
       - https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
-    findings: [jwt-header-names-its-own-algorithm, jsonwebtoken-defaults-before-9, jose-defaults-to-the-key]
+      - https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
+    findings: [jwt-header-names-its-own-algorithm, jsonwebtoken-defaults-before-9, jose-defaults-to-the-key, jwt-simple-takes-the-algorithm-from-the-header]
   - id: typescript-security-defaults/jwt-signature-not-verified
     statement: >-
       A JWT's claims are read from a decode that skips signature
@@ -86,12 +95,18 @@ checks:
       so a token anyone wrote is accepted.
     evidence: >-
       The decode call quoted with its file and line, `jsonwebtoken`'s
-      `decode` or `jose`'s `decodeJwt`, and the returned claims followed,
-      in the code read, to an identity or authorization decision on that
-      path: a user looked up or logged in by `sub`, a role, scope or tenant
-      checked, or a session or permission granted. And no `jsonwebtoken`
-      `verify`, or `jose` `jwtVerify` or `compactVerify`, of the same token
-      on the path before that decision. A path through code whose source
+      `decode`, `jose`'s `decodeJwt`, `jwt-simple`'s `decode` with its
+      third argument, `noVerify`, `true`, or `jwt-decode`'s `jwtDecode`
+      (its default export before version 4); or a function in the code
+      read that splits a token on `.` and decodes its payload, as with
+      `Buffer.from` and `JSON.parse`, quoted with the call that returns its
+      claims. Then the returned claims followed, in the code read, to an
+      identity or authorization decision on that path: a user looked up or
+      logged in by `sub`, a role, scope or tenant checked, or a session or
+      permission granted. And no `jsonwebtoken` `verify`, `jose`
+      `jwtVerify` or `compactVerify`, or `jwt-simple` `decode` without
+      `noVerify`, of the same token on the path before that decision. A
+      path through code whose source
       cannot be read, where the verify may sit, is named as unresolved. A
       decode read only for the header's `kid` or the `iss` claim, to choose
       the key before a verify of the same token, is not this defect, and
@@ -109,7 +124,9 @@ checks:
       - https://github.com/auth0/node-jsonwebtoken#jwtdecodetoken--options
       - https://github.com/panva/jose/blob/main/docs/util/decode_jwt/functions/decodeJwt.md
       - https://github.com/github/codeql/blob/main/javascript/ql/src/experimental/Security/CWE-347/decodeJwtWithoutVerification.qhelp
-    findings: [unverified-jwt-must-be-rejected, jwt-decode-functions-do-not-verify]
+      - https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
+      - https://github.com/auth0/jwt-decode/blob/v4.0.0/lib/index.ts
+    findings: [unverified-jwt-must-be-rejected, jwt-decode-functions-do-not-verify, jwt-simple-and-jwt-decode-skip-verification]
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -146,7 +163,15 @@ checks:
       issues and verifies, with a key it holds or a key set it publishes;
       an `aud`
       compared, in the code read, with the application's own client id
-      before the claims are used; and a decode with no verify, which
+      before the claims are used; an OpenID Connect `id_token_hint`
+      verified at the provider's own logout endpoint with
+      `ignoreExpiration: true`, or with a fixed `currentDate` or
+      `clockTimestamp`, and its signature, issuer and audience still
+      checked, an `issuer` and an `audience` option given, since
+      RP-Initiated Logout lets the provider accept the hint after its `exp`
+      and its claims only choose the session to end, while a hint verified
+      with its audience or issuer unchecked as well is still reported; and a
+      decode with no verify, which
       `typescript-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
@@ -162,7 +187,8 @@ checks:
       - https://developers.google.com/identity/gsi/web/guides/verify-google-id-token
       - https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/verify.js
       - https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
-    findings: [jwt-expiry-must-be-enforced, jwt-time-claims-use-the-current-time, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, verify-time-and-tolerance-options-move-the-check, audience-is-checked-only-when-named]
+      - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+    findings: [jwt-expiry-must-be-enforced, jwt-time-claims-use-the-current-time, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, verify-time-and-tolerance-options-move-the-check, audience-is-checked-only-when-named, logout-hint-is-accepted-after-expiry]
   - id: typescript-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by
@@ -174,15 +200,18 @@ checks:
       server holds, such as a stored API key, a configured shared secret,
       or a MAC or signature the server computes over the request; the other
       to the request, such as a header, a query or form value, a cookie or
-      the body. And no `crypto.timingSafeEqual` call on the path from the
-      request's value to the decision. A name alone, such as `token` or
-      `secret`, is not the trace, and a side traced into a helper whose
-      source cannot be read leaves the case unresolved. Not this defect: a
-      digest looked up by hash, where the request's value is hashed and the
-      hash used to find the stored record; a password checked by a bcrypt
-      or argon2 verify call, such as `bcrypt.compare` or `argon2.verify`;
-      and a value that is not a secret, such as a user name or a public
-      identifier.
+      the body. A membership test is the same comparison where it looks for
+      the request's value in a collection traced to secrets the server holds
+      and compares element by element, by `includes`, `indexOf`, or `some` or
+      `find` with an equality callback. And no `crypto.timingSafeEqual` call
+      on the path from the request's value to the decision. A name alone, such
+      as `token` or `secret`, is not the trace, and a side traced into a
+      helper whose source cannot be read leaves the case unresolved. Not this
+      defect: a digest looked up by hash, where the request's value is hashed
+      and the hash used to find the stored record; a password checked by a
+      bcrypt or argon2 verify call, such as `bcrypt.compare` or
+      `argon2.verify`; and a value that is not a secret, such as a user name
+      or a public identifier.
     severity: medium
     rationale: >-
       Plain equality is not documented as constant-time, so its running time
@@ -193,7 +222,11 @@ checks:
       - https://nodejs.org/api/crypto.html#cryptotimingsafeequala-b
       - https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries
       - https://developers.cloudflare.com/workers/examples/protect-against-timing-attacks/
-    findings: [plain-equality-is-not-timing-safe, timing-safe-equal-covers-only-the-call]
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/includes
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/indexOf
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/some
+      - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/find
+    findings: [plain-equality-is-not-timing-safe, membership-test-compares-by-plain-equality, timing-safe-equal-covers-only-the-call]
   - id: typescript-security-defaults/timing-safe-compare-undone
     statement: >-
       A secret is compared with `timingSafeEqual`, but code around the call
@@ -224,12 +257,15 @@ checks:
     evidence: >-
       The verifying function quoted with its file and line: an `otplib`,
       `speakeasy` or similar TOTP or HOTP verify call, or the lookup of an
-      emailed, texted or reset code; and the success path read to its
-      return, showing no write that consumes the code, such as a delete, a
-      used mark, a stored last time step or an advanced counter, and no
-      check against such a record before acceptance, such as `otplib`'s
-      `afterTimeStep`. When the success path calls code that cannot be
-      read, where the consumption may sit, the case is named as unresolved.
+      emailed, texted or reset code or of a stored backup or recovery code;
+      and the success path read to its return, showing no write that
+      consumes the code, such as a delete, a used mark, a stored last time
+      step or an advanced counter, and no check against such a record before
+      acceptance, such as `otplib`'s `afterTimeStep`. For a backup or
+      recovery code, the write that consumes it removes the matched code
+      from the stored list or marks it used. When the success path calls
+      code that cannot be read, where the consumption may sit, the case is
+      named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,
@@ -241,7 +277,9 @@ checks:
       - https://otplib.yeojz.dev/guide/security
       - https://otplib.yeojz.dev/guide/advanced-usage
       - https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html
-    findings: [otp-must-be-refused-after-use, otp-libraries-are-stateless, reset-tokens-are-single-use]
+      - https://pages.nist.gov/800-63-4/sp800-63b.html
+      - https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+    findings: [otp-must-be-refused-after-use, otp-libraries-are-stateless, reset-tokens-are-single-use, recovery-codes-are-single-use]
   - id: typescript-security-defaults/xml-external-entities-enabled
     statement: >-
       An XML parser is called with entity substitution or DTD loading

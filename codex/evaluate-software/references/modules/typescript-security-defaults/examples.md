@@ -67,6 +67,32 @@ function readSession(token: string): jwt.JwtPayload {
 }
 ```
 
+**Bad.** `jwt-simple`'s `decode` is given the header's own `alg` as its
+fourth argument, which overrides the library's switch to `RS256` for a
+public key, so a token whose header says `HS256` is checked with the public
+key as an HMAC secret:
+
+```typescript
+import { decode } from "jwt-simple";
+
+function readSession(token: string): SessionClaims {
+  const header = JSON.parse(
+    Buffer.from(token.split(".")[0], "base64url").toString("utf8"),
+  );
+  return decode(token, publicKeyPem, false, header.alg);
+}
+```
+
+**Good.** The fourth argument pins the algorithm the issuer signs with:
+
+```typescript
+import { decode } from "jwt-simple";
+
+function readSession(token: string): SessionClaims {
+  return decode(token, publicKeyPem, false, "RS256");
+}
+```
+
 ## typescript-security-defaults/jwt-signature-not-verified
 
 **Bad.** The bearer token is decoded, never verified, and its `sub` and
@@ -104,6 +130,95 @@ app.delete("/users/:id", async (req, res) => {
   await users.remove(req.params.id, { by: claims.sub });
   res.sendStatus(204);
 });
+```
+
+**Bad.** `jwt-simple`'s `decode` is called with `noVerify` set to `true`,
+and the subject it returns is the account the request acts as:
+
+```typescript
+import { decode } from "jwt-simple";
+
+app.get("/account", async (req, res) => {
+  const claims = decode(req.cookies.session, "", true);
+  res.json(await accounts.findBySubject(claims.sub));
+});
+```
+
+**Good.** The same call verifies, with the key and the algorithm pinned:
+
+```typescript
+import { decode } from "jwt-simple";
+
+app.get("/account", async (req, res) => {
+  let claims: SessionClaims;
+  try {
+    claims = decode(req.cookies.session, publicKeyPem, false, "RS256");
+  } catch {
+    return res.sendStatus(401);
+  }
+  res.json(await accounts.findBySubject(claims.sub));
+});
+```
+
+**Bad.** A hand-written parser splits the token and decodes its payload,
+and the guard admits any request whose token parses, since nothing on that
+path verifies it:
+
+```typescript
+function parsePayload(token: string): Record<string, unknown> {
+  const [, payload] = token.split(".");
+  return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+}
+
+class SessionGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    request.user = parsePayload(request.headers.authorization ?? "");
+    return Boolean(request.user.sub);
+  }
+}
+```
+
+**Good.** The same parser only feeds a log line, and the guard's decision
+rests on a verify of the token:
+
+```typescript
+class SessionGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const token = request.headers.authorization ?? "";
+    logger.debug("token claims", parsePayload(token));
+    const verified = jwt.verify(token, publicKeyPem, { algorithms: ["RS256"] });
+    if (typeof verified === "string") return false;
+    request.user = verified;
+    return Boolean(verified.sub);
+  }
+}
+```
+
+**Bad.** A server route reads the caller's role from `jwt-decode`, which
+only decodes:
+
+```typescript
+import { jwtDecode } from "jwt-decode";
+
+app.post("/reports/export", async (req, res) => {
+  const claims = jwtDecode<{ sub: string; role: string }>(req.cookies.session);
+  if (claims.role !== "analyst") return res.sendStatus(403);
+  res.json(await reports.exportFor(claims.sub));
+});
+```
+
+**Good.** A browser page decodes its own session token only to show the
+user's name; the server verifies the token on every request:
+
+```typescript
+import { jwtDecode } from "jwt-decode";
+
+function renderGreeting(token: string): string {
+  const { name } = jwtDecode<{ name: string }>(token);
+  return `Signed in as ${name}`;
+}
 ```
 
 ## typescript-security-defaults/jwt-claims-not-validated
