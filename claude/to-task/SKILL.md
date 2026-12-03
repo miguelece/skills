@@ -61,7 +61,8 @@ contract and folder mapping. Start from [assets/task.md](assets/task.md).
 7. **Cross-reference.** Link sibling tasks that must not be conflated with this
    one, and upstream tasks whose findings this one should start from. If the
    task genuinely cannot start until another lands, set `blocked-by` — prose
-   alone will not file it, and will not clear it when the blocker closes.
+   alone will not group it as blocked in the index, and will not clear it when
+   the blocker closes.
 8. **File and verify.**
 
    ```text

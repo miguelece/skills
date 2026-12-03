@@ -16,6 +16,13 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-03 — task-board-management (task folders follow status)
+
+- The board model, the task schema, the task template and the `task-board-init`,
+  `to-follow-on` and `to-task` skills now say that a task's folder follows its
+  `status` and `revisit`, and that a gate or a blocker decides only its group in
+  the index. Four wrong counts and pointers in the board model are corrected.
+
 ### 2026-12-03 — software-evaluation (four new modules, security checks aligned across languages)
 
 - **Behaviour change.** `evaluate-software` gains four modules: Python error

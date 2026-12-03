@@ -61,7 +61,7 @@ fields:
   category:
     type: string
     required: true
-    note: free text; the index groups by it within each folder
+    note: free text; the live index groups by it within each of its groups
 
   created:
     type: date
@@ -95,9 +95,10 @@ fields:
     default: []
     note: >-
       ids of tasks that must reach done first. Waiting on the board, not on a
-      person. Unlike every other field, this one's folder effect depends on
-      another task's status, so the bucket clears itself when the blocker
-      closes. Survives on a finished task as a record of what it came after.
+      person. Unlike every other field, this one's effect depends on another
+      task's status, so it clears itself when the blocker closes. It decides
+      whether this task can start and its group in the index, never its folder.
+      Survives on a finished task as a record of what it came after.
 
   supersedes:
     type: list

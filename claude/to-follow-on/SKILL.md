@@ -70,7 +70,8 @@ scope and merely tedious, it stays in the parent.
    `parent` for a lineage split. Not both unless both genuinely apply.
 5. **Set its own gate**, independently. This is the point of the split:
    inheriting the parent's gate by default defeats it. (Composition does not
-   change this — a subtask files by its own status and gate like any task.)
+   change this — like any task's, a subtask's folder follows its own `status`
+   and `revisit`, and its gate decides only its group in the index.)
 6. **Amend the parent.** Add the follow-on to its `Dependencies / cross-refs`,
    and record the descope explicitly — name what moved out and why, so nobody
    later "fixes" the omission. If the parent has an execution log, note the

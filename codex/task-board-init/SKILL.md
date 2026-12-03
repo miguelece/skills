@@ -1,6 +1,6 @@
 ---
 name: task-board-init
-description: Set up a file-based task board in a repository, or adopt an existing pile of planning and handoff documents into one by backfilling frontmatter and filing each by its blocker. Use when asked to "set up a task board", "initialize the board", "start tracking tasks in the repo", or to convert scattered task, spec, or planning markdown files into a structured board.
+description: Set up a file-based task board in a repository, or adopt an existing pile of planning and handoff documents into one by backfilling frontmatter and filing each by its status. Use when asked to "set up a task board", "initialize the board", "start tracking tasks in the repo", or to convert scattered task, spec, or planning markdown files into a structured board.
 ---
 
 # Initialize a task board

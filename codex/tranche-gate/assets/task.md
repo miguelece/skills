@@ -55,7 +55,8 @@ whose findings this one should start from rather than re-derive. Relative
 Markdown links.
 
 A task that literally cannot start until another lands belongs in `blocked-by`
-frontmatter, not only in prose here — that is what files it and what clears it.
+frontmatter, not only in prose here — that is what groups it as blocked in the
+index and what clears it.
 
 Set `kind: spec` if this task is the architecture/vision a set of tickets
 realizes; leave it `ticket` (the default) otherwise. A ticket that is one slice

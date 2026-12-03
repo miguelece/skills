@@ -56,8 +56,8 @@ role:
 | `digest` | A ticket whose work is a digest: turning captured items into cited findings in a research base. Leased and composed like a ticket, on any board; the value marks it so a reader and a tranche can tell it apart. |
 
 `kind` does **not** affect which folder a task derives — a spec, a ticket and a
-digest all file by their own `status`/`gate`/`blocked-by` like any task. It
-affects only how the task is read and how it composes (below).
+digest all file by their own `status` and `revisit` like any task. It affects
+only how the task is read and how it composes (below).
 
 ### `part-of` — composition, kept distinct from lineage
 
@@ -184,7 +184,7 @@ Three rules keep it honest:
 - **Cycles are rejected.** Two tasks blocking each other can never become
   actionable, and nothing else on the board would surface that.
 - It **survives on a finished task**, like `parent`, as a permanent record of
-  what the work came after. Only unfinished tasks are filed by it.
+  what the work came after. The index groups only unfinished tasks by it.
 
 Do not use `blocked-by` for a dependency on a person — that is what `gate` is
 for. A task with both is grouped by its gate, because closing the sibling would
@@ -310,15 +310,15 @@ Conditionally required:
 
 ## Cross-references
 
-Tasks link to each other with ordinary relative Markdown links. Three
-frontmatter fields carry the links that matter structurally:
+Tasks link to each other with ordinary relative Markdown links. Five frontmatter
+fields carry the links that matter structurally:
 
 - `parent` — lineage: this task was split off that one. Set by `to-follow-on`,
   and the reason a follow-on never loses its provenance.
 - `part-of` — composition: this task is a piece of that one. Distinct from
   `parent` (see the composition section above).
-- `blocked-by` — this task cannot start until those finish. The only one that
-  changes where a file belongs.
+- `blocked-by` — this task cannot start until those finish. It decides only the
+  task's group in the index, never its folder.
 - `supersedes` / `superseded-by` — a replacement pair. Both sides are written,
   so the relationship is navigable from either end.
 
@@ -386,7 +386,7 @@ whose named thing no longer resolves in the file it points at, and
 `citation-line-range` reports a citation that gives a line range where a name
 belongs. **Neither gets a passage of its own below, and that is a judgement
 rather than an omission**: a line range is not a citation and a named thing must
-exist, so there is nothing further to explain. The three rules after them earned
+exist, so there is nothing further to explain. The four rules after them earned
 their length by carrying exclusions a reader cannot infer.
 
 A range rots without anything moving or being deleted. An edit *above* the cited
@@ -412,15 +412,15 @@ anybody reaches for by accident. Use it only where naming today's symbol would
 make a closed document describe a bug that never existed.
 
 **The reach is narrower than "reported as an error" makes it sound, and the
-limit is the one stated just above.** The first two citation rules read the same
-link traversal as `link-target-missing`, so both inherit its skips. Fenced
-blocks and generated regions are meant to be skipped. The code-span skip leaves
-a real gap: a line range written as a bare code span, with no link around it, is
-not a link at all, so neither rule can ever see it, and an instance would pass
-while every check passes. `citation-code-span-range` closes that gap
-with a separate scan over raw lines, matching a code span that holds a filename,
-a colon and digits. Requiring the digits is what keeps it off the four forms
-above.
+limit is the one stated before *Repairing the links a move breaks*.** The first
+two citation rules read the same link traversal as `link-target-missing`, so
+both inherit its skips. Fenced blocks and generated regions are meant to be
+skipped. The code-span skip leaves a real gap: a line range written as a bare
+code span, with no link around it, is not a link at all, so neither rule can
+ever see it, and an instance would pass while every check passes.
+`citation-code-span-range` closes that gap with a separate scan over raw lines,
+matching a code span that holds a filename, a colon and digits. Requiring the
+digits is what keeps it off the four forms above.
 
 **A fourth rule closes the line-reference gap, and what it deliberately leaves
 alone is part of its design rather than an oversight.** A line reference written
@@ -595,7 +595,7 @@ probe, the anchor is written down in prose and the probe is not kept, a later
 re-implementation of the same recorded anchor can return a different count with
 nothing left to say which reading was intended.
 
-It reports at `error` because the two categories below admit it nowhere else.
+It reports at `error` because neither warning category under *Severity* fits it.
 It is not advisory — the board is not valid in a state where a recorded figure
 cannot be reproduced — and it is not transient, because the repair is committing
 a file rather than something a prescribed workflow does and undoes inside one
