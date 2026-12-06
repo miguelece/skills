@@ -139,6 +139,16 @@ subdirectories are material, not records, and a layer's `README.md` and
 `TEMPLATE.md` are orientation. An untracked layer holds no records a check can
 read, so nothing is required of it beyond its ignore rule.
 
+**A layer may also declare the sections its records carry**, as `sections`: a
+list of level-2 heading texts, such as a finding template's
+`["Claim", "Evidence", "Caveats and limits", "Application",
+"Status and graduation"]`. Each record in that layer must then carry every one,
+as the whole text of a `##` heading outside fenced blocks, in the declared
+order; headings of its own may sit around and between them. The key is
+optional, and a layer without it constrains no heading. It exists because an
+edit that replaces a passage can delete the heading that ended it, and the
+frontmatter, which is all the other checks read, stays valid.
+
 **A tracked layer must hold a committed file**, records or not. Git commits no
 empty directory, so a tracked layer with nothing in it is absent on every clone,
 and a check refuses the base there that passes in the tree where it was made. A

@@ -69,6 +69,12 @@ rules:
   value-invalid: a value is outside its allowed set, or has the wrong shape
   kind-matches-directory: a record's kind disagrees with its layer's
   regime-not-admitted: a record's regime is one its layer does not admit
+  section-missing: >-
+    a record lacks a level-2 heading its layer's optional `sections` list in
+    base.json requires
+  section-out-of-order: >-
+    a record's required level-2 headings are out of the order its layer's
+    `sections` declares
   covers-empty: a manifest record covers nothing
   covers-target-missing: a manifest record names a file that does not exist
   covers-outside-base: a manifest record names a file outside the base

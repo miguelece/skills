@@ -23,6 +23,9 @@ is its *Declaring the layers* and *Frontmatter* sections:
 - every record carries `title`, `kind`, `regime` and `updated`, and a living one
   also `status`, `confidence` and a non-empty `authority`;
 - `kind` agrees with the layer's declared kind, and `regime` is one it admits;
+- where a layer declares `sections`, each of its records carries every one as a
+  level-2 heading in its body, in the declared order; a layer without the key
+  constrains no heading;
 - a manifest record's `covers` names files that exist inside the base;
 - a living record's `authority` entries can be found, by its *Citations* rules.
 
@@ -97,6 +100,10 @@ RULES = {
     "value-invalid": "a value is outside its allowed set, or has the wrong shape",
     "kind-matches-directory": "a record's kind disagrees with its layer's",
     "regime-not-admitted": "a record's regime is one its layer does not admit",
+    "section-missing": "a record lacks a level-2 heading its layer's `sections` "
+                       "requires",
+    "section-out-of-order": "a record's required level-2 headings are out of the "
+                            "order its layer's `sections` declares",
     "covers-empty": "a manifest record covers nothing",
     "covers-target-missing": "a manifest record names a file that does not exist",
     "covers-outside-base": "a manifest record names a file outside the base",
@@ -116,7 +123,7 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 URL = re.compile(r"^https?://", re.IGNORECASE)
 ABSOLUTE = re.compile(r"^([A-Za-z]:)?[\\/]")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]+(.*?))?[ \t]*$")
+HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
 CLOSING_HASHES = re.compile(r"(?:^|[ \t]+)#+$")
 MARKDOWN = {".md", ".markdown"}
 
@@ -207,6 +214,14 @@ def read_layers(base: Path) -> tuple[dict[str, dict] | None, list[Finding]]:
                            f"list drawn from {list(REGIMES)}")
         if not isinstance(tracked, bool):
             return invalid(f"layer {directory!r}: `tracked` must be true or false")
+        sections = layer.get("sections")
+        if "sections" in layer and (
+                not isinstance(sections, list) or not sections
+                or any(not isinstance(name, str) or not name.strip()
+                       for name in sections)
+                or len(set(sections)) != len(sections)):
+            return invalid(f"layer {directory!r}: `sections`, when declared, must "
+                           "be a non-empty list of distinct heading texts")
     return layers, []
 
 
@@ -232,9 +247,10 @@ def repository_root(base: Path) -> Path | None:
     return None
 
 
-def headings(text: str) -> set[str]:
-    """Every heading's text outside fenced blocks, closing hashes dropped."""
-    found: set[str] = set()
+def heading_lines(text: str) -> list[tuple[int, str]]:
+    """Each heading outside fenced blocks, in order: its level and its text,
+    closing hashes dropped."""
+    found: list[tuple[int, str]] = []
     fence: str | None = None
     for line in text.splitlines():
         opening = FENCE.match(line)
@@ -249,8 +265,44 @@ def headings(text: str) -> set[str]:
             continue
         match = HEADING.match(line)
         if match:
-            found.add(CLOSING_HASHES.sub("", match.group(1) or "").strip())
+            name = CLOSING_HASHES.sub("", match.group(2) or "").strip()
+            found.append((len(match.group(1)), name))
     return found
+
+
+def headings(text: str) -> set[str]:
+    """Every heading's text outside fenced blocks, closing hashes dropped."""
+    return {name for _, name in heading_lines(text)}
+
+
+def body(text: str) -> str:
+    """A record's text after its frontmatter block, or all of it without one."""
+    lines = text.splitlines()
+    if not has_frontmatter(text):
+        return text
+    close = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
+    return "\n".join(lines[close + 1:])
+
+
+def check_sections(text: str, required: list[str]) -> list[tuple[str, str]]:
+    """Why a record's level-2 headings fall short of its layer's `sections`.
+
+    Each required heading must appear, as the whole text of a level-2 heading in
+    the body, and the first occurrences of those present must keep the declared
+    order. Other headings, at any level, are the record's own.
+    """
+    present = [name for level, name in heading_lines(body(text)) if level == 2]
+    problems = [
+        ("section-missing", f"no `## {name}` heading, which its layer requires")
+        for name in required if name not in present
+    ]
+    seen = [name for name in dict.fromkeys(present) if name in required]
+    expected = [name for name in required if name in seen]
+    if seen != expected:
+        problems.append((
+            "section-out-of-order",
+            f"sections run {seen}; its layer declares them as {expected}"))
+    return problems
 
 
 def _assigned(target: ast.expr) -> list[str]:
@@ -392,6 +444,8 @@ def check_record(base: Path, path: Path, layer: dict, root: Path | None) -> list
     if regime in REGIMES and regime not in layer["regimes"]:
         report("regime-not-admitted",
                f"`regime: {regime}` is not admitted by this layer ({layer['regimes']})")
+    for problem in check_sections(text, layer.get("sections") or []):
+        report(*problem)
 
     if "covers" in front and isinstance(front["covers"], list):
         if not front["covers"]:

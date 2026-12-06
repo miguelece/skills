@@ -16,6 +16,18 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-05 — research-base tooling (required sections per layer)
+
+- **Behaviour change.** `validate_base.py`, bundled with `synthesize-research`,
+  `research-base-init`, `research-base-audit` and `capture-knowledge`, reads an
+  optional `sections` list on a layer in `base.json`. Each record in that layer
+  must then carry every listed heading as a level-2 heading, in that order,
+  and two new errors report a breach: `section-missing` and
+  `section-out-of-order`. A layer without the key is checked as before. A
+  `sections` value that is not a non-empty list of distinct heading texts makes
+  `base.json` invalid. The research-base model and the record schema document
+  the key.
+
 ### 2026-12-03 — task-board-management (task folders follow status)
 
 - The board model, the task schema, the task template and the `task-board-init`,
