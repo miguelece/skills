@@ -149,6 +149,17 @@ optional, and a layer without it constrains no heading. It exists because an
 edit that replaces a passage can delete the heading that ended it, and the
 frontmatter, which is all the other checks read, stays valid.
 
+**A layer may also declare its own status vocabulary**, as `statuses`: a
+non-empty list of distinct names, such as a layer of proposals declaring
+`["proposed", "rejected", "handed-off", "built"]`. A living record in that layer
+must then carry one of them as its `status`, and the default `exploring`,
+`supported` and `promoted` are refused there: the declared list replaces the
+default, it does not extend it. The index ranks a declared vocabulary in the
+order the list gives it, so list the open states first. The key is optional,
+and a layer without it keeps the default three. It exists because a layer's
+records can move through a lifecycle that is not evidence maturity, and folding
+the two into one field makes each value mean less.
+
 **A tracked layer must hold a committed file**, records or not. Git commits no
 empty directory, so a tracked layer with nothing in it is absent on every clone,
 and a check refuses the base there that passes in the tree where it was made. A
@@ -206,6 +217,9 @@ own declaration is what decides.
 - **exploring** — an open question, framed, not yet concluded.
 - **supported** — concluded and backed by evidence, not yet promoted.
 - **promoted** — its conclusion has graduated into the repository's guidance.
+
+These three are the default. A layer can declare its own vocabulary in its
+place, per *Declaring the layers*.
 
 `confidence` — how much weight the conclusion can bear. **This is the
 load-bearing honesty of a research base**, and the one field that must never be
@@ -297,14 +311,62 @@ moves when it closes, and that link is exactly the liability this model is built
 to avoid. Name it by id; let the work item resolve the relationship from its
 side, where the reference is one the mover already repairs.
 
+## Outflow: from evidence to decisions
+
+A base that holds only evidence shows what is known, and never what came of
+it. **Outflow is the path from evidence to the decisions it led to**, and a base
+records it with a record of its own kind.
+
+**A decision record is a kind of its own, apart from evidence.** An idea is the
+usual case: something that could be built, the problem it answers and what
+became of it. It lives in its own layer, declared in `base.json` like any other,
+with `kind: idea` and a template of its own. It is not a finding with a
+different status: a finding claims something is true, and an idea proposes
+something to do, so the two are checked differently and are never ranked in one
+list. The index gives each layer its own table for that reason.
+
+**A decision record cites its evidence and never restates it.** An idea names
+the findings and captures it rests on in `sources`, and says what each bears on;
+the claim stays in the finding, where it is amended. A copy would drift from
+the finding the first time the finding was amended. An idea's `confidence`
+grades the evidence that its problem is real, never its merit, and an idea never
+raises the confidence of the findings it cites.
+
+**Its status is its own axis.** A finding's status measures how far the
+thinking has got; an idea's measures its fate. The layer declares its own
+`statuses`, per *Declaring the layers*, such as
+`["proposed", "rejected", "handed-off", "built"]`, because the default three
+measure evidence and do not fit a proposal. An open idea is living and
+names an `authority`, the findings and prior-art pages it rests on, so an audit
+can ask whether they still hold and whether someone has since built it. A closed
+one is frozen in place and never deleted, so a later capture cannot propose it
+again unseen. A duplicate amends the idea it repeats rather than superseding it.
+
+**The reverse view, from evidence to decisions, is derived.** No finding stores
+the ideas that cite it; `index.py --outflow` lists, for each tracked record, the
+records in other layers whose `sources` name it, and so the records nothing
+names. A tracked record is named by its base-relative path, `<layer>/<file>`,
+with or without `.md`. A stored back-link would be a second copy of each
+citation, and the two would disagree as soon as one side was edited.
+
+**The base records a proposal and its fate; planning stays on a board.** An
+idea's *Fate* is an append-only log of its reviews and status changes, and
+`target` says where it would land: `base` for an idea that improves the base or
+its tooling, `external` for a project of its own. Prioritizing, scheduling and
+building an idea are the work of whatever board or tracker the repository
+keeps, reached through a task someone asks for. The base never builds what it
+records, and a hand-off is recorded only once it has happened, as
+`<repository>:<path>` for an idea that left the repository.
+
 ## What is derived, and what is not
 
 | Thing | Derived? |
 | --- | --- |
-| The index of records, with their status and confidence | **yes** — regenerated from frontmatter, never hand-edited |
+| The index of records, with their status and confidence, one table per tracked layer | **yes** — regenerated from frontmatter, never hand-edited |
 | A record's directory | **no** — keyed to kind, and changed only by a deliberate re-classification |
 | A record's regime, status, confidence | **no** — declared in frontmatter |
 | The undigested captures: each untracked-layer file no tracked record's `sources` names, less those `declined-captures.txt` names | **yes** — listed by `index.py --undigested`, never stored; the decline list it subtracts is hand-written and tracked at the base root, one line per declined capture, its name and the date |
+| The outflow: each tracked record, with the records in other layers whose `sources` name it, and the records nothing names | **yes** — listed by `index.py --outflow`, never stored |
 
 **Generated regions are delimited and never hand-edited.** Narrative outside the
 markers is hand-written and never touched by the generator. Regenerating is how

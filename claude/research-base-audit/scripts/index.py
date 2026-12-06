@@ -4,8 +4,9 @@
     scripts/index.py --base <base>
     scripts/index.py --base <base> --check
     scripts/index.py --base <base> --undigested
+    scripts/index.py --base <base> --outflow
 
-Derives the index table from each record's frontmatter, so the one place a
+Derives the index tables from each record's frontmatter, so the one place a
 record's status and confidence are recorded is the record itself. Everything
 between the BEGIN/END markers is owned by this script; everything outside them —
 the pipeline description, the privacy split, the conventions — is hand-written
@@ -18,13 +19,17 @@ pre-commit or review gate.
 declares** — exactly the population `validate_base.py` checks, read through its
 `read_layers` and its `NON_RECORDS`, so the two cannot disagree about what a
 record is. A layer keeps the name the base gives it, and each row links
-`<layer>/<file>`. **A base without `base.json` is refused, not guessed at**: exit
-2 with the validator's rule id, never a fallback to a `findings/` directory that
-happens to exist. **So is a declared tracked layer missing from disk, but not an
-untracked one**, which every fresh clone lacks and the index never reads. **So is
-a base holding a record that is not UTF-8**: exit 2, naming every such record
-with `record-not-utf8`, with or without `--check`, so `--check`'s exit 1 still
-means *stale* and nothing else.
+`<layer>/<file>`. **Each tracked layer gets its own table**, under a level-3
+heading of its directory name, an empty layer included, so records of different
+kinds, such as findings and the proposals that cite them, are never ranked in
+one list; place the markers under a level-2 heading. **A base without
+`base.json` is refused, not guessed at**: exit 2 with the validator's rule id,
+never a fallback to a `findings/` directory that happens to exist. **So is a
+declared tracked layer missing from disk, but not an untracked one**, which
+every fresh clone lacks and the index never reads. **So is a base holding a
+record that is not UTF-8**: exit 2, naming every such record with
+`record-not-utf8`, with or without `--check`, so `--check`'s exit 1 still means
+*stale* and nothing else.
 
 **`--undigested` is the only mode that reads the untracked layer**, and it
 reads names, never contents. It prints, one per line and sorted, the
@@ -38,6 +43,15 @@ capture: its name and the date it was declined (`YYYY-MM-DD`), separated by a
 space; blank lines are skipped. An absent list is an empty one. A line that does
 not parse is reported with `decline-line-malformed`, naming the line, and the
 mode exits 2 and lists nothing rather than guess what was meant.
+
+**`--outflow` lists, for each tracked record, the tracked records in other
+layers whose `sources` name it**, one line per record, `<record> <- <citers>`,
+or `<record> <- nothing` where none does, and writes nothing. A record is named
+by its base-relative path, `<layer>/<file>`, with or without `.md`, or by a
+directory prefix ending `/`. A citation from the record's own layer is not
+counted. The reverse view is therefore derived, never stored: no record carries
+the list of what cites it. A record that does not decode is refused with exit 2,
+as the index refuses it.
 
 **The base is an argument, not a location.** This script is bundled into a skill
 payload, where no base exists at any depth, so deriving one from `__file__`
@@ -62,8 +76,9 @@ BEGIN = "<!-- BEGIN GENERATED INDEX -->"
 END = "<!-- END GENERATED INDEX -->"
 
 # Open work first, settled last, so what can still be acted on is read first.
-# Anything unrecognized sorts after the known ones, and so does a frozen record,
-# which renders its regime in the status column.
+# A layer that declares its own `statuses` ranks them in its declaration order
+# instead. Anything unrecognized sorts after the known ones, and so does a
+# frozen record, which renders its regime in the status column.
 STATUS_RANK = {"exploring": 0, "supported": 1, "promoted": 2}
 
 
@@ -81,16 +96,16 @@ def read_frontmatter(text: str) -> dict[str, str]:
     }
 
 
-def load_records(
+def tracked_records(
     base: Path, layers: dict[str, dict]
-) -> tuple[list[dict[str, str]], list[validate_base.Finding]]:
-    """Every record in every tracked layer, each linked `<layer>/<file>`.
+) -> tuple[list[tuple[str, str, Path, str]], list[validate_base.Finding]]:
+    """Every record in every tracked layer, as (layer, `<layer>/<file>`, path, text).
 
     Returned with the refusals for every record that does not decode, read
-    through `validate_base.read_record`; any refusal means the rows are not to
-    be rendered.
+    through `validate_base.read_record`; any refusal means the records are not
+    to be used.
     """
-    rows: list[dict[str, str]] = []
+    records: list[tuple[str, str, Path, str]] = []
     refusals: list[validate_base.Finding] = []
     for directory in sorted(layers):
         if not layers[directory]["tracked"]:
@@ -102,26 +117,73 @@ def load_records(
             if text is None:
                 refusals.extend(unreadable)
                 continue
-            front = read_frontmatter(text)
-            front["_path"] = f"{Path(directory).as_posix()}/{path.name}"
-            front.setdefault("title", path.stem)
-            rows.append(front)
+            linked = f"{Path(directory).as_posix()}/{path.name}"
+            records.append((directory, linked, path, text))
+    return records, refusals
+
+
+def load_records(
+    base: Path, layers: dict[str, dict]
+) -> tuple[list[dict[str, str]], list[validate_base.Finding]]:
+    """Every record in every tracked layer, each linked `<layer>/<file>`."""
+    records, refusals = tracked_records(base, layers)
+    rows: list[dict[str, str]] = []
+    for directory, linked, path, text in records:
+        front = read_frontmatter(text)
+        front["_path"] = linked
+        front["_layer"] = directory
+        front.setdefault("title", path.stem)
+        rows.append(front)
     return rows, refusals
 
 
-def render(rows: list[dict[str, str]]) -> str:
-    ordered = sorted(
-        rows,
-        key=lambda r: (STATUS_RANK.get(r.get("status", ""), 99), r["title"].lower()),
-    )
+def status_rank(row: dict[str, str], layers: dict[str, dict]) -> int:
+    """Where a row's status sorts: its layer's declared order, else the default."""
+    declared = layers.get(row.get("_layer", ""), {}).get("statuses")
+    ranks = {name: i for i, name in enumerate(declared)} if declared else STATUS_RANK
+    return ranks.get(row.get("status", ""), 99)
+
+
+def layer_of(row: dict[str, str]) -> str:
+    """The layer a row belongs to: its tag, else the directory of its link."""
+    return row.get("_layer") or row["_path"].rsplit("/", 1)[0]
+
+
+def render(rows: list[dict[str, str]], layers: dict[str, dict] | None = None) -> str:
+    """One table per tracked layer, under its directory name, open work first.
+
+    Every tracked layer `layers` declares gets its table, an empty one too, so
+    a layer with no records yet is seen to exist rather than missed.
+    """
+    layers = layers or {}
+    names = {layer_of(row) for row in rows}
+    names |= {name for name, layer in layers.items() if layer.get("tracked")}
     lines = [
         BEGIN,
         "",
-        f"*{len(ordered)} record(s). Generated by `scripts/index.py` — do not edit by hand.*",
-        "",
-        "| Record | Status | Confidence | Updated |",
-        "| --- | --- | --- | --- |",
+        f"*{len(rows)} record(s). Generated by `scripts/index.py` — do not edit by hand.*",
     ]
+    for name in sorted(names):
+        lines += [
+            "",
+            f"### {Path(name).as_posix()}",
+            "",
+            "| Record | Status | Confidence | Updated |",
+            "| --- | --- | --- | --- |",
+        ]
+        lines += render_rows(
+            sorted(
+                (row for row in rows if layer_of(row) == name),
+                key=lambda r: (status_rank(r, layers), r["title"].lower()),
+            )
+        )
+    lines += ["", END]
+    return "\n".join(lines)
+
+
+def render_rows(ordered: list[dict[str, str]]) -> list[str]:
+    """One table row per record, in the order given."""
+    lines: list[str] = []
     for row in ordered:
         title = row.get("title", row["_path"])
         if row.get("regime") == "frozen":
@@ -135,8 +197,7 @@ def render(rows: list[dict[str, str]]) -> str:
         lines.append(
             f"| [{title}]({row['_path']}) | {status} | {confidence} | {updated} |"
         )
-    lines += ["", END]
-    return "\n".join(lines)
+    return lines
 
 
 DECLINE_FILE = "declined-captures.txt"
@@ -154,21 +215,38 @@ def cited_entries(
     base: Path, layers: dict[str, dict]
 ) -> tuple[list[str], list[validate_base.Finding]]:
     """Every `sources` entry of every record in every tracked layer."""
-    entries: list[str] = []
-    refusals: list[validate_base.Finding] = []
-    for directory in sorted(layers):
-        if not layers[directory]["tracked"]:
-            continue
-        for path in sorted((base / directory).glob("*.md")):
-            if path.name.lower() in validate_base.NON_RECORDS:
-                continue
-            text, unreadable = validate_base.read_record(base, path)
-            if text is None:
-                refusals.extend(unreadable)
-                continue
-            sources = validate_base.read_frontmatter(text).get("sources", [])
-            entries.extend([sources] if isinstance(sources, str) else sources)
+    records, refusals = tracked_records(base, layers)
+    entries = [entry for *_, text in records for entry in sources_of(text)]
     return entries, refusals
+
+
+def sources_of(text: str) -> list[str]:
+    """A record's `sources`, as a list whether written as a scalar or a list."""
+    sources = validate_base.read_frontmatter(text).get("sources", [])
+    return [sources] if isinstance(sources, str) else sources
+
+
+def outflow(
+    base: Path, layers: dict[str, dict]
+) -> tuple[list[tuple[str, list[str]]], list[validate_base.Finding]]:
+    """Each tracked record, with the records in other layers whose `sources` name it.
+
+    A record is named by its base-relative path, `<layer>/<file>`, with or
+    without `.md`, or by a directory prefix ending `/`. A citation from the
+    record's own layer is not counted: the view is of where evidence flows out
+    of its layer. An empty list means nothing names the record.
+    """
+    records, refusals = tracked_records(base, layers)
+    if refusals:
+        return [], refusals
+    cited = [(directory, linked, sources_of(text)) for directory, linked, _, text in records]
+    return [
+        (linked, [
+            citer for other, citer, entries in cited
+            if other != directory and any(names_entry(e, linked) for e in entries)
+        ])
+        for directory, linked, _, _ in records
+    ], []
 
 
 def declined_entries(base: Path) -> tuple[list[str], list[validate_base.Finding]]:
@@ -253,6 +331,11 @@ def main() -> int:
         action="store_true",
         help="list the untracked layer's files no record cites and none declined",
     )
+    mode.add_argument(
+        "--outflow",
+        action="store_true",
+        help="list each tracked record with the records in other layers citing it",
+    )
     args = parser.parse_args()
 
     base = args.base
@@ -287,6 +370,16 @@ def main() -> int:
             print(name)
         return 0
 
+    if args.outflow:
+        listing, refusals = outflow(base, layers)
+        for name, rule, message in refusals:
+            print(f"{name}: [{rule}] {message}", file=sys.stderr)
+        if refusals:
+            return 2
+        for record, citers in listing:
+            print(f"{record} <- {', '.join(citers) or 'nothing'}")
+        return 0
+
     readme = base / "README.md"
     if not readme.is_file():
         print(f"no README.md at {readme}", file=sys.stderr)
@@ -301,7 +394,7 @@ def main() -> int:
         return 2
 
     current = readme.read_text(encoding="utf-8")
-    updated = splice(current, render(rows))
+    updated = splice(current, render(rows, layers))
 
     if args.check:
         if current != updated:

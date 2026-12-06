@@ -33,6 +33,9 @@ fields:
     type: string
     required: living
     values: [exploring, supported, promoted]
+    note: >-
+      the default vocabulary; a layer that declares `statuses` in base.json, a
+      non-empty list of distinct names, admits those names instead
   confidence:
     type: string
     required: living

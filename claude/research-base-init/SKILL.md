@@ -76,8 +76,9 @@ The rule must ignore the private layer and nothing else of the same name.
 
 A record is a Markdown file at the top level of a tracked layer, records that
 predate the base included. Give each one the frontmatter *Frontmatter* defines,
-drafting from [assets/finding.md](assets/finding.md) for a finding. Preserve
-every record's prose.
+drafting from [assets/finding.md](assets/finding.md) for a finding, and from
+[assets/idea.md](assets/idea.md) for a record that proposes something to build.
+Preserve every record's prose.
 
 **Read every record first, and write nothing yet.** Three things below are
 decisions no file states, so they go to the user together, in one batch, before
@@ -200,6 +201,7 @@ unfinished. **Do not commit**; the user decides when this lands.
 - Every frontmatter key and rule, as a schema:
   [references/record.schema.yaml](references/record.schema.yaml)
 - Finding template: [assets/finding.md](assets/finding.md)
+- Idea template: [assets/idea.md](assets/idea.md)
 - Manifest record template: [assets/manifest.md](assets/manifest.md)
 - Index generator: `scripts/index.py --base <base> [--check]`
 - The base's checker: `scripts/validate_base.py --base <base>`

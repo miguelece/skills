@@ -7,8 +7,8 @@ description: Capture one item learned in a session — a claim, a note, or a ref
 
 File one item a session learned into a central knowledge base, on the user's
 command: a claim or a note, or a committed research finding by reference. A
-later digest turns captures into findings; a capture is its input, not a
-finding.
+later digest turns captures into findings and ideas; a capture is its input,
+not a finding.
 
 Read [references/research-base-model.md](references/research-base-model.md)
 first. *Kind and tracking are independent axes* says why a capture is raw input
@@ -34,7 +34,7 @@ not guessed at.
 
 ## 2. Decide what is captured
 
-One capture holds one item. Before writing, settle four things:
+One capture holds one item. Before writing, settle these:
 
 - **The claim or note**, in your own words, a sentence or a short paragraph.
   It should hold beyond the repository it was learned in; if it is only about
@@ -47,6 +47,12 @@ One capture holds one item. Before writing, settle four things:
   finding, a task, a source file or a commit.
 - **The evidence**: what the claim rests on — a measurement, a passage, a
   commit, a test — each named as the origin is, or by URL with an access date.
+- **The candidate ideas**, if the item suggests something to build. Each gives
+  what could be built, in one line; the problem it addresses, as "When …, I
+  want …"; the prior art the source itself names; and `target: base` when it
+  would improve the knowledge base or its tooling, or `target: external` when
+  it would be a project of its own. Write "none" when it suggests nothing. A
+  digest may file each as an idea, beside or instead of a finding.
 
 **A committed research finding is captured as a reference at its commit, not a
 copy.** Pin it to the commit that last changed it
@@ -97,6 +103,11 @@ sources:
 ## Evidence
 
 - <each piece of evidence, named, with what it shows>
+
+## Candidate ideas
+
+- <what could be built>. Problem: When <situation>, I want <outcome>.
+  Prior art: <what the source names, or none>. target: <base | external>
 ```
 
 A reference capture's *Claim* is the finding's claim in one sentence and its

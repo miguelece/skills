@@ -16,6 +16,34 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-06 — research-tooling (per-layer statuses, idea records and the outflow listing)
+
+- **Behaviour change.** `validate_base.py`, bundled with `synthesize-research`,
+  `research-base-init`, `research-base-audit` and `capture-knowledge`, reads an
+  optional `statuses` list on a layer in `base.json`. A living record in that
+  layer must then carry one of the listed statuses, and the default
+  `exploring`, `supported` and `promoted` are refused there: the list replaces
+  the default. A breach is a `value-invalid` error. A `statuses` value that is
+  not a non-empty list of distinct names makes `base.json` invalid. A layer
+  without the key keeps the default three.
+- **Behaviour change.** `index.py` renders one table per tracked layer, under
+  a heading naming the layer, in place of one table for the whole base. A
+  layer with its own `statuses` is ranked in the order its list gives. A new
+  `--outflow` flag lists, for each tracked record, the records in other layers
+  whose `sources` name it, and the records nothing names.
+- **Behaviour change.** `synthesize-research` gives a digest a third exit
+  beside a finding and a decline: an idea, filed or amended from a capture's
+  *Candidate ideas* by a new *Filing an idea* procedure, into a layer the base
+  declares for ideas, from a new idea template. An idea cites the findings it
+  rests on and never restates them, its `confidence` grades the evidence that
+  its problem is real, and its status moves only on the user's word.
+- **Behaviour change.** `capture-knowledge` adds a *Candidate ideas* section
+  to a capture: what could be built, the problem, the prior art the source
+  names and a `target` of `base` or `external`, or "none".
+- `research-base-init` drafts a record that proposes something to build from
+  the idea template. The research-base model gains *Outflow: from evidence to
+  decisions*, and documents `statuses`; the record schema documents the key.
+
 ### 2026-12-05 — research-base tooling (required sections per layer)
 
 - **Behaviour change.** `validate_base.py`, bundled with `synthesize-research`,

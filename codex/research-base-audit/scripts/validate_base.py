@@ -23,6 +23,8 @@ is its *Declaring the layers* and *Frontmatter* sections:
 - every record carries `title`, `kind`, `regime` and `updated`, and a living one
   also `status`, `confidence` and a non-empty `authority`;
 - `kind` agrees with the layer's declared kind, and `regime` is one it admits;
+- `status` is one its layer declares in `statuses`, or, where the layer
+  declares none, `exploring`, `supported` or `promoted`;
 - where a layer declares `sections`, each of its records carries every one as a
   level-2 heading in its body, in the declared order; a layer without the key
   constrains no heading;
@@ -222,6 +224,14 @@ def read_layers(base: Path) -> tuple[dict[str, dict] | None, list[Finding]]:
                 or len(set(sections)) != len(sections)):
             return invalid(f"layer {directory!r}: `sections`, when declared, must "
                            "be a non-empty list of distinct heading texts")
+        statuses = layer.get("statuses")
+        if "statuses" in layer and (
+                not isinstance(statuses, list) or not statuses
+                or any(not isinstance(name, str) or not name.strip()
+                       for name in statuses)
+                or len(set(statuses)) != len(statuses)):
+            return invalid(f"layer {directory!r}: `statuses`, when declared, must "
+                           "be a non-empty list of distinct status names")
     return layers, []
 
 
@@ -403,7 +413,9 @@ def check_record(base: Path, path: Path, layer: dict, root: Path | None) -> list
     for key in LIST_KEYS:
         if key in front and not isinstance(front[key], list):
             report("value-invalid", f"`{key}` must be a list")
-    for key, allowed in ENUMS.items():
+    # A layer's own `statuses` replace the default vocabulary, not extend it.
+    enums = dict(ENUMS, status=tuple(layer.get("statuses") or ENUMS["status"]))
+    for key, allowed in enums.items():
         value = front.get(key)
         if value is not None and value not in allowed:
             report("value-invalid", f"`{key}: {value}` is not one of {list(allowed)}")
