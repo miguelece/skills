@@ -16,6 +16,18 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-07 — diataxis-doc-migration (report form: an opening answer carries its condition)
+
+- **Behaviour change.** `references/report-form.md`, bundled with
+  `diataxis-migrate-docs`, `diataxis-audit-docs`, `diataxis-update-docs`,
+  `diataxis-manage-docs` and `diataxis-create-docs`, adds one condition for a
+  report that does open with an answer: the condition that bounds the answer
+  goes in the same sentence. Its *Not shipped — answer-first ordering* section
+  still withholds a rule to lead a report with its conclusion, and now
+  attributes the measured cost to the order measured, the conclusion followed by
+  its qualifications, and says why a report, read cold, is where answering first
+  is hardest to defend.
+
 ### 2026-12-07 — quality-of-life (working-conventions: cut the filler, open with the gist)
 
 - **Behaviour change.** `working-conventions`' reply convention,
