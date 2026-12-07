@@ -96,18 +96,36 @@ report, and both failures look like compliance.
 
 ## Not shipped — answer-first ordering
 
-Opening with the conclusion is a third change to a report's form, beside the two
-rules above. It is deliberately not a rule here.
+Opening a report with its conclusion, or an explanation with its gist, is a
+third change to a report's form, beside the two rules above. It is deliberately
+not a rule here.
 
-It was measured and it acts: qualifiers move later in the reply. That prices
-nothing. Its cost is invisible to any metric taken on the output, because every
-word survives — the damage falls on a reader who stops at the answer, and a
-qualifier that sat above the conclusion now sits below it.
+It was measured in one wording and it acts: told to open with the conclusion
+and follow it with the reasoning and the qualifications, a model moves
+qualifiers later in the reply. That prices nothing. The cost is invisible to
+any metric taken on the output, because every word survives — the damage falls
+on a reader who stops at the answer, and a qualifier that sat above the
+conclusion now sits below it. That cost belongs to the order measured, the
+conclusion first and its qualifications after, not to answering first as such.
+
+A report is also where answering first is hardest to defend. A reply usually
+answers a question the reader has just asked, so the reader already holds the
+context the answer depends on. A report often closes a long run and is read
+after a gap, by a reader coming to it cold, who may need the problem before the
+answer. It carries several findings and decisions rather than one answer. And
+the skill that emits it already fixes its order.
 
 Ordering a report well is still worth doing, and several skills already fix an
 order that is answer-first in effect. What is withheld is a stated rule
 recommending it, until there is evidence it helps rather than evidence it
 happens.
+
+One condition holds wherever a report does open with an answer: the condition
+that bounds the answer goes in the same sentence. "Yes, the migration is safe
+to run now, as long as the backup has finished" — never the answer first and
+its condition a paragraph later. It keeps the qualifier above the point where a
+reader who stops at the answer stops. Like the guardrails above, it sits in no
+tier, and it is argued from that mechanism rather than measured.
 
 ## This file rations its own emphasis, deliberately
 
