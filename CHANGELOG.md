@@ -16,6 +16,15 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-07 — quality-of-life (working-conventions: cut the filler, open with the gist)
+
+- **Behaviour change.** `working-conventions`' reply convention,
+  `references/reply-shape.md`, gains an eighth rule: no preamble, no closing
+  pleasantry, and no narration of how the work went beyond what was done and
+  what confirmed it; an explanation opens with a one-sentence gist. Its *Why*
+  now says which rules rest on a blind pick and which on the reader's own
+  stated preference.
+
 ### 2026-12-06 — quality-of-life (working-conventions: shape every reply)
 
 - **Behaviour change.** `working-conventions` gains a convention for the

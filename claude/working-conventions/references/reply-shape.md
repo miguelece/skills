@@ -23,6 +23,10 @@ these rules where the two conflict.
    each group. Never drop an item to make a list fit.
 7. **Keep paragraphs short:** one point each, and break a dense paragraph into
    lines or a list.
+8. **Cut the filler, and open an explanation with its gist:** no preamble, no
+   closing pleasantry, and no narration of how the work went beyond what was
+   done and what confirmed it (rule 5). An explanation opens with a
+   one-sentence gist of it.
 
 ## Why
 
@@ -34,8 +38,14 @@ estimate cannot be planned around, and an estimate given without its
 reliability is trusted more than it should be. A cause stated more firmly than
 the evidence, or work described as if done when it was only proposed, sends
 the reader down a false trail. A long flat list and a dense paragraph both
-make the reader do the grouping the writer could have done.
+make the reader do the grouping the writer could have done. A preamble, a
+closing pleasantry or a story of how the work went is read before or after
+the part the reader acts on and adds nothing to it, and an explanation that
+opens with its gist tells the reader what the details are for before they
+read them.
 
-These rules record a reader's preference, tested blind on pairs of replies
-written with and without each rule. They are not a measured effect on reading
-effort, so a user's own instructions override any of them.
+Most of these rules record a reader's preference, tested blind on pairs of
+replies written with and without each rule. The short-paragraph rule and the
+opening gist are that reader's own stated preference, not a blind pick. None
+is a measured effect on reading effort, so a user's own instructions override
+any of them.
