@@ -1,6 +1,6 @@
 ---
 name: working-conventions
-description: 'Standing working conventions that hold in every project: check the hardware budget before a resource-heavy run, check a runtime, package, skill, MCP server or plugin against current security advisories before running or installing it, research a question before putting it to the user, search for an existing helper before writing one, and add a test only for a failure nothing else catches. Use when about to launch a heavy run (a GPU model, a large batch job, a big build), before running a runtime or package manager or installing or fetching a package, before installing or adding a skill, an MCP server, a plugin or mod, or changing agent settings or hooks, before putting a question or decision to the user, and before writing a helper or adding a test.'
+description: 'Standing working conventions that hold in every project: check the hardware budget before a resource-heavy run, check a runtime, package, skill, MCP server or plugin against current security advisories before running or installing it, research a question before putting it to the user, search for an existing helper before writing one, add a test only for a failure nothing else catches, and shape each reply for the reader acting on it. Use when about to launch a heavy run (a GPU model, a large batch job, a big build), before running a runtime or package manager or installing or fetching a package, before installing or adding a skill, an MCP server, a plugin or mod, or changing agent settings or hooks, before putting a question or decision to the user, before writing a helper or adding a test, and before writing a reply or report to the user.'
 ---
 
 # Working conventions
@@ -17,6 +17,7 @@ when it applies.
 | Before putting a question or decision to the user | [references/research-before-asking.md](references/research-before-asking.md) |
 | Before writing a helper, a test helper or a fixture step | [references/reuse-before-writing-a-helper.md](references/reuse-before-writing-a-helper.md) |
 | Before adding a test | [references/one-test-per-failure.md](references/one-test-per-failure.md) |
+| Before writing a reply or report to the user | [references/reply-shape.md](references/reply-shape.md) |
 
 A repository's own instruction file overrides a convention here where the two
 disagree, and can add to it; this skill holds only what transfers between

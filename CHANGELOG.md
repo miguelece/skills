@@ -16,6 +16,20 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-06 — quality-of-life (working-conventions: shape every reply)
+
+- **Behaviour change.** `working-conventions` gains a convention for the
+  moment before writing a reply or report to the user,
+  `references/reply-shape.md`: answer first, with its binding condition in the
+  same sentence; number multi-step instructions; hold a side issue to the end,
+  as its own question; give time in concrete units, with how far the estimate
+  can be trusted; state a cause only when the evidence names one, and say
+  plainly what was done and what confirmed it; group a long list, at most five
+  per labelled group; keep paragraphs short. A form a task or skill requires
+  wins where they conflict, and a user's own instructions override any of
+  them. The skill's description names the new moment, so it loads before a
+  reply.
+
 ### 2026-12-06 — research-tooling (per-layer statuses, idea records and the outflow listing)
 
 - **Behaviour change.** `validate_base.py`, bundled with `synthesize-research`,
