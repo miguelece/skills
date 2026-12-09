@@ -16,6 +16,14 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — quality-of-life (delete what a change leaves with no caller)
+
+- **Behaviour change.** `working-conventions` adds a convention for when a
+  change moves or removes a function's last caller: find the callers by
+  search, treat a public entry point as live, and otherwise delete the
+  function in a commit of its own in the same task, its tests pointed at
+  what replaced it, or file a ticket where the deletion is out of scope.
+
 ### 2026-12-07 — task-board-management (report form: an opening answer carries its condition)
 
 - **Behaviour change.** `references/report-form.md`, bundled with
