@@ -46,7 +46,9 @@ fields:
     note: >-
       a living record must name at least one; an empty list is refused. Each
       entry is an http(s) URL or a path from the repository root, optionally
-      `path:Name`, and must resolve; a frozen record's entries are not resolved
+      `path:Name`, and must resolve. An entry may not lie in one of the base's
+      untracked layers, whether or not it exists there, because a private input
+      is named in `sources`; a frozen record's entries are not resolved
   sources:
     type: list
     required: "no"
@@ -58,7 +60,8 @@ fields:
     required: "no"
     note: >-
       a manifest record only -- paths relative to the record, each existing
-      inside the base; an empty list is refused
+      inside the base; an entry may not lie in one of the base's untracked
+      layers; an empty list is refused
 
 # Every rule the validator reports. All are errors.
 rules:
@@ -81,10 +84,12 @@ rules:
   covers-empty: a manifest record covers nothing
   covers-target-missing: a manifest record names a file that does not exist
   covers-outside-base: a manifest record names a file outside the base
+  covers-untracked: a manifest record names a file inside one of the base's untracked layers
   authority-root-missing: >-
     no directory above the base holds .git, so no repository path an authority
     names can be resolved; reported once per base
   authority-outside-root: an authority entry is absolute, or resolves outside the repository
+  authority-untracked: an authority entry names a path inside one of the base's untracked layers
   authority-target-missing: an authority entry names a path that does not exist
   authority-locator-unresolved: >-
     an authority's `:Name` matches no heading in a Markdown document, no symbol

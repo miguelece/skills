@@ -16,6 +16,22 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — research-tooling (untracked-layer citations, the hook's skill roots, adoption's index)
+
+- **Behaviour change.** `validate_base.py` refuses an `authority` entry or a
+  manifest's `covers` entry inside one of the base's untracked layers, under
+  two new rules, `authority-untracked` and `covers-untracked`, whether or not
+  the path exists on the machine running it, so a fresh clone and the
+  machine holding the layer give the same answer.
+- **Behaviour change.** The pre-commit hook, `research-base-init`'s
+  `assets/pre-commit`, looks for the scripts under `~/.claude/skills`, then
+  `${CODEX_HOME:-~/.codex}/skills`, then `~/.agents/skills`, and names every
+  path it tried when it refuses the commit. A set `research-base.scripts`
+  key is still the only path tried.
+- **Behaviour change.** Adopting a base generates the index with the base's
+  own scripts and commits the index, not the scripts; the model's adoption
+  step had said to commit the generator.
+
 ### 2026-12-09 — task-board-management (a digest tranche's ideas, research records re-read at a merge)
 
 - **Behaviour change.** `supervise-implementation`: at a digest tranche's

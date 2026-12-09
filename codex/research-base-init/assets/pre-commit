@@ -18,8 +18,12 @@
 # Three git config keys, each optional:
 #
 #   research-base.scripts   directory holding validate_base.py and index.py;
-#                           default: the research-base-init skill's scripts/
-#                           under ~/.claude/skills
+#                           when set, the only directory tried; default: the
+#                           research-base-init skill's scripts/ under the
+#                           first of these skill roots to hold both scripts:
+#                             $HOME/.claude/skills
+#                             ${CODEX_HOME:-$HOME/.codex}/skills
+#                             $HOME/.agents/skills
 #   research-base.base      the base's directory, relative to the working
 #                           tree's root; default: the root itself
 #   research-base.python    the Python to run them with; default: python3,
@@ -32,15 +36,36 @@
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 
-default_scripts="$HOME/.claude/skills/research-base-init/scripts"
-scripts=$(git config --get research-base.scripts)
-[ -n "$scripts" ] || scripts=$default_scripts
+has_scripts() {
+    [ -f "$1/validate_base.py" ] && [ -f "$1/index.py" ]
+}
 
-if [ ! -f "$scripts/validate_base.py" ] || [ ! -f "$scripts/index.py" ]; then
+skill=research-base-init/scripts
+scripts=$(git config --get research-base.scripts)
+if [ -n "$scripts" ]; then
+    tried=$scripts
+    has_scripts "$scripts" || scripts=
+else
+    tried=
+    for candidate in \
+        "$HOME/.claude/skills/$skill" \
+        "${CODEX_HOME:-$HOME/.codex}/skills/$skill" \
+        "$HOME/.agents/skills/$skill"
+    do
+        tried="$tried${tried:+
+}$candidate"
+        if has_scripts "$candidate"; then
+            scripts=$candidate
+            break
+        fi
+    done
+fi
+
+if [ -z "$scripts" ]; then
     {
         echo "pre-commit: the research base's checks were not found."
-        echo "  tried: $scripts"
-        echo "  default: $default_scripts"
+        echo "Tried, in order:"
+        printf '%s\n' "$tried" | sed 's/^/  /'
         echo "Set the directory holding validate_base.py and index.py with"
         echo "  git config research-base.scripts <directory>"
         echo "or skip this check deliberately with git commit --no-verify."

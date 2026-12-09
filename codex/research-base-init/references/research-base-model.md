@@ -241,8 +241,9 @@ citation, a rename elsewhere — does not move it**, because a date that moves f
 clerical reasons stops meaning anything about the claim.
 
 `covers` — present only on a manifest record, per *Declaring the layers*. Each
-entry is a path relative to the record, and it must exist inside the base. **An
-empty `covers` is refused**: a manifest describing nothing is not a record of
+entry is a path relative to the record, and it must exist inside the base and
+outside its untracked layers, which a fresh clone does not have. **An empty
+`covers` is refused**: a manifest describing nothing is not a record of
 anything.
 
 ## Citations, and which direction they are pinned in
@@ -264,7 +265,10 @@ conclusion.
 it by `path:symbol`, followed by the inputs it ran on. Re-verifying the claim
 means re-running the instrument over those inputs. A private input is named in
 `sources`, never in `authority`, because `authority` is what an audit is handed
-to read and a private layer is not committed.
+to read and a private layer is not committed. The validator refuses an
+`authority` entry inside a layer `base.json` declares untracked, whether or not
+the path exists on the machine running it, so a fresh clone and the machine
+holding the layer give the same answer.
 
 **Citations name things, never line ranges.** A line number is invalidated by an
 edit anywhere above it, silently.
@@ -406,14 +410,15 @@ any path in the repository. It reads three git config keys, each optional:
 
 | Key | Default |
 | --- | --- |
-| `research-base.scripts`, the directory holding both scripts | the `research-base-init` skill's `scripts/` under `~/.claude/skills` |
+| `research-base.scripts`, the directory holding both scripts | the `research-base-init` skill's `scripts/` under the first of `~/.claude/skills`, `${CODEX_HOME:-~/.codex}/skills` and `~/.agents/skills` to hold both, in that order; a set key is the only path tried |
 | `research-base.base`, the base's directory from the root | the repository's root |
 | `research-base.python`, the interpreter | `python3`, else `python` |
 
-**When the scripts are not found it refuses the commit**, naming the key, the
-path it tried and the default, and `git commit --no-verify` as the deliberate
-bypass. A check that silently skipped itself would be the remembered check
-again. No script is copied into the base: the hook reaches an installed skill.
+**When the scripts are not found it refuses the commit**, naming every path
+it tried, in order, then the key, and `git commit --no-verify` as the
+deliberate bypass. A check that silently skipped itself would be the
+remembered check again. No script is copied into the base: the hook reaches
+an installed skill.
 
 **To enable it**, in each clone that wants the gate:
 
@@ -425,7 +430,7 @@ again. No script is copied into the base: the hook reaches an installed skill.
 3. Point git at it: `git config core.hooksPath .githooks`. A relative path
    is taken from the working tree's root, so one setting serves every
    worktree.
-4. If the skills are installed elsewhere, set
+4. If the skills are installed somewhere none of the defaults covers, set
    `git config research-base.scripts <directory>`; if the base is not at the
    root, set `git config research-base.base <directory>`.
 
@@ -496,8 +501,13 @@ back.
 3. **Declare the frontmatter on every tracked record**, including records that
    predate the base — an undeclared record is invisible to the index and to the
    audit both.
-4. **Generate the index and commit the generator**, so the index can be rebuilt
-   by anyone rather than maintained by whoever wrote it.
+4. **Generate the index with the base's own scripts, and commit the index, not
+   the scripts.** The index is written into the base's `README.md`, between its
+   markers, and committed with it, so anyone holding the scripts rebuilds it
+   rather than maintaining it by hand, and `index.py --check` reports one that
+   is stale or hand-edited. The scripts stay with the installed tooling: a copy
+   committed into the base would drift from them, as *Enforcing the checks at
+   commit time* also holds.
 5. **Migrate the existing material with the base's own tooling, not by hand.** A
    model that cannot migrate the one base that already exists has not been shown
    to work, and doing it by hand demonstrates nothing about whether the tooling

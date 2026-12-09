@@ -28,8 +28,12 @@ is its *Declaring the layers* and *Frontmatter* sections:
 - where a layer declares `sections`, each of its records carries every one as a
   level-2 heading in its body, in the declared order; a layer without the key
   constrains no heading;
-- a manifest record's `covers` names files that exist inside the base;
-- a living record's `authority` entries can be found, by its *Citations* rules.
+- a manifest record's `covers` names files that exist inside the base and
+  outside its untracked layers;
+- a living record's `authority` entries can be found, by its *Citations* rules;
+- no `authority` entry names a path inside one of the base's untracked layers,
+  whether or not it exists here, because the contract names a private input in
+  `sources`, never in `authority`, and a fresh clone has no such layer.
 
 **An authority is resolved against the repository root**: the nearest
 directory above the base holding a `.git` entry, a file in a worktree. It is
@@ -125,10 +129,14 @@ RULES = {
     "covers-empty": "a manifest record covers nothing",
     "covers-target-missing": "a manifest record names a file that does not exist",
     "covers-outside-base": "a manifest record names a file outside the base",
+    "covers-untracked": "a manifest record names a file inside one of the base's "
+                        "untracked layers",
     "authority-root-missing": "no directory above the base holds .git, so no "
                               "repository path an authority names can be resolved",
     "authority-outside-root": "an authority entry is absolute, or resolves outside "
                               "the repository",
+    "authority-untracked": "an authority entry names a path inside one of the "
+                           "base's untracked layers",
     "authority-target-missing": "an authority entry names a path that does not exist",
     "authority-locator-unresolved": "an authority's `:Name` matches nothing in its path",
     "authority-url-invalid": "an http(s) authority entry has no host",
@@ -377,6 +385,11 @@ def suggest(matches: list[str]) -> str:
     return "; did you mean: " + ", ".join(f"`{m}`" for m in matches) if matches else ""
 
 
+def within_any(target: Path, directories: tuple[Path, ...]) -> bool:
+    """Whether `target` is one of `directories` or lies under one."""
+    return any(target.is_relative_to(directory) for directory in directories)
+
+
 def nearest_paths(start: Path, relative: str, within: Path,
                   excluded: tuple[Path, ...] = ()) -> list[str]:
     """`relative` with its first missing component replaced by a near sibling.
@@ -388,8 +401,7 @@ def nearest_paths(start: Path, relative: str, within: Path,
     """
     def offered(child: Path) -> bool:
         child = child.resolve()
-        return child.is_relative_to(within) and not any(
-            child.is_relative_to(path) for path in excluded)
+        return child.is_relative_to(within) and not within_any(child, excluded)
 
     parts = Path(relative).parts
     directory = start
@@ -408,7 +420,9 @@ def check_authority(entry: str, root: Path,
                     private: tuple[Path, ...] = ()) -> tuple[str, str] | None:
     """Why a repository-path authority entry does not resolve, or None.
 
-    `private` holds the base's untracked layers, never offered as a near match,
+    `private` holds the base's untracked layers. An entry inside one is
+    refused before its existence is asked, so the machine holding the layer and
+    a fresh clone report the same finding, and none is offered as a near match,
     because the contract names private material in `sources`, never here.
     """
     if ABSOLUTE.match(entry):
@@ -418,6 +432,10 @@ def check_authority(entry: str, root: Path,
     target = (root / relative).resolve()
     if not target.is_relative_to(root):
         return "authority-outside-root", f"`{relative}` resolves outside the repository"
+    if within_any(target, private):
+        return "authority-untracked", (
+            f"`{relative}` lies inside an untracked layer; a private input "
+            "belongs in `sources`, never in `authority`")
     if not target.exists():
         return "authority-target-missing", (
             f"`{relative}` does not exist in the repository"
@@ -534,6 +552,9 @@ def check_record(base: Path, path: Path, layer: dict, root: Path | None,
             target = (path.parent / entry).resolve()
             if not target.is_relative_to(root):
                 report("covers-outside-base", f"`{entry}` resolves outside the base")
+            elif within_any(target, private):
+                report("covers-untracked", f"`{entry}` lies inside an untracked layer, "
+                       "which a fresh clone does not have")
             elif not target.exists():
                 report("covers-target-missing", f"`{entry}` does not exist"
                        + suggest(nearest_paths(path.parent, entry, root)))
