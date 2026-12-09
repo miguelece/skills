@@ -16,6 +16,35 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — software-evaluation (Go JWT leeway and clocks, DPoP proofs, database imports)
+
+- **Behaviour change.** Go `jwt-claims-not-validated`: the second form also
+  covers time-claim validation widened past 5 minutes, by `golang-jwt/jwt`
+  v5's `jwt.WithLeeway` or `jwx`'s `jwt.WithAcceptableSkew`, or given a
+  fixed clock, a literal time or one traced to the request, by
+  `jwt.WithTimeFunc`, v4's `jwt.TimeFunc`, `jwx`'s `jwt.WithClock` or a
+  `go-jose` `Expected.Time`. An injected clock is unresolved unless its
+  source shows one. A `go-jose` `ValidateWithLeeway` allowing more than 5
+  minutes no longer clears the first form.
+- **Behaviour change.** Go `jwt-claims-not-validated`: both forms share one
+  definition of the later check of the time claims. A hand comparison counts
+  when it is made whenever the token carries the claim, a claim the issuer
+  never sets needs none, and a check of `iat` alone is not one.
+- **Behaviour change.** Go `jwt-claims-not-validated` exempts a DPoP proof,
+  typed `dpop+jwt` and verified with the key in its own `jwk` header, whose
+  `iat` or server-issued nonce is held within 5 minutes of the current time,
+  as RFC 9449 bounds it; a proof allowed a longer window or none is still
+  reported.
+- **Behaviour change.** `database-access` loads on a Python client's import
+  in a `.py` file or a notebook cell, for thirteen modules from `sqlalchemy`
+  to `sqlite3`, so it loads on a project that declares no dependency.
+- **Behaviour change.** The `imports` trigger no longer matches a `.pyi`
+  stub, a `%run` magic, or a file inside an installed environment: under a
+  directory holding `pyvenv.cfg`, or a `site-packages` or `dist-packages`
+  directory.
+- `ml-evaluation-leakage`'s research names an IPython `.ipy` script among
+  the files the import trigger does not read.
+
 ### 2026-12-09 — research-tooling (untracked-layer citations, the hook's skill roots, adoption's index)
 
 - **Behaviour change.** `validate_base.py` refuses an `authority` entry or a

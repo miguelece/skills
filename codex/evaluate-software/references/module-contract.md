@@ -70,11 +70,19 @@ that omits a kind is refused:
   not the package name a manifest lists (`sklearn`, not `scikit-learn`). For
   Python it matches an `import` or `from ... import` statement naming that
   module or a submodule of it, in a `.py` file or in a notebook's code cell.
-  Use it where code must import a library to do what the module judges, so
-  the module loads where the repository declares no dependency. For a diff,
-  the import may sit anywhere in the repository at the diff's head, as a
-  manifest is read, since the evidence a check rests on may lie outside the
-  changed lines.
+  Three cases at its edges do not match. A `.pyi` stub does not match, since
+  a stub declares types for a checker and holds no code to judge. A notebook
+  magic is not an import statement, so a `%run` matches nothing itself, and
+  the file it runs matches only as a file of its own in the scope, since the
+  trigger reads files by kind rather than following what runs. A file inside
+  an installed environment does not match, which is a file under a directory
+  holding a `pyvenv.cfg`, or under a `site-packages` or `dist-packages`
+  directory, at any depth, since the packages installed there are not the
+  project's code. Use it where code must import a library to do what the
+  module judges, so the module loads where the repository declares no
+  dependency. For a diff, the import may sit anywhere in the repository at
+  the diff's head, as a manifest is read, since the evidence a check rests
+  on may lie outside the changed lines.
 
 **Input kinds**, as the report schema enumerates them:
 

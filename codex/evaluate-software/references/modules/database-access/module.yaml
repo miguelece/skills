@@ -1,15 +1,20 @@
 # How code in any language reads and writes a relational database: a change
 # based on a read that has gone out of date, related writes of which only some
-# happen, and a query run once per item of a list. Each check rests on a
-# finding in research.md beside this file, which also says which database
-# clients the triggers name. The checks judge no test file and no schema
-# migration. They read migrations only to learn what the schema enforces. No
-# check judges code reaching MongoDB, whether through Prisma, with `mongodb` as
-# the provider of its schema's `datasource` block, or through any other
-# client; the Prisma triggers load the module for such a project too. A
-# database write and a message published beside it belong to a messaging
-# module. What a check reads for a diff follows the module contract's `diff`
-# input kind.
+# happen, and a query run once per item of a list. Each check rests on a finding
+# in research.md beside this file, which also says which database clients the
+# triggers name. The triggers look for each Python client twice: in a dependency
+# file, and as an import in a `.py` file or a notebook cell, because a Python
+# project can reach a database while declaring no dependency at all, its code
+# cannot avoid importing the client, and the standard library's `sqlite3` is in
+# no dependency file. An import entry names what code imports, such as `MySQLdb`
+# for mysqlclient; `psycopg2` is named beside `psycopg` because it is not one of
+# its submodules. The checks judge no test file and no schema migration. They
+# read migrations only to learn what the schema enforces. No check judges code
+# reaching MongoDB, whether through Prisma, with `mongodb` as the provider of
+# its schema's `datasource` block, or through any other client; the Prisma
+# triggers load the module for such a project too. A database write and a
+# message published beside it belong to a messaging module. What a check reads
+# for a diff follows the module contract's `diff` input kind.
 #
 # Two terms used in the checks' evidence:
 #
@@ -93,7 +98,20 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
-  imports: []
+  imports:
+    - "python:sqlalchemy"
+    - "python:sqlmodel"
+    - "python:django"
+    - "python:peewee"
+    - "python:tortoise"
+    - "python:psycopg"
+    - "python:psycopg2"
+    - "python:asyncpg"
+    - "python:pymysql"
+    - "python:MySQLdb"
+    - "python:aiosqlite"
+    - "python:supabase"
+    - "python:sqlite3"
 inputs: [diff, repository]
 phases: [static]
 checks:

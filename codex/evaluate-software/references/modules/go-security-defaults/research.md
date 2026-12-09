@@ -236,6 +236,46 @@ sources:
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
     date: 2026-12-03
+  - id: rfc-9449
+    title: "RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP), September 2023"
+    url: https://www.rfc-editor.org/rfc/rfc9449.html
+    date: 2026-12-09
+  - id: golang-jwt-v5-validator-source
+    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), validator.go (leeway, timeFunc, verifyExpiresAt, verifyIssuedAt, verifyNotBefore)"
+    url: https://github.com/golang-jwt/jwt/blob/v5.4.0/validator.go
+    date: 2026-11-30
+  - id: golang-jwt-v5-parser-option-source
+    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), parser_option.go (WithLeeway, WithTimeFunc)"
+    url: https://github.com/golang-jwt/jwt/blob/v5.4.0/parser_option.go
+    date: 2026-11-30
+  - id: golang-jwt-v4-token-source
+    title: "golang-jwt/jwt source at v4.5.2 (2f0e9ad), token.go (TimeFunc)"
+    url: https://github.com/golang-jwt/jwt/blob/v4.5.2/token.go
+    date: 2025-03-21
+  - id: golang-jwt-v4-claims-source
+    title: "golang-jwt/jwt source at v4.5.2 (2f0e9ad), claims.go (RegisteredClaims.Valid, StandardClaims.Valid)"
+    url: https://github.com/golang-jwt/jwt/blob/v4.5.2/claims.go
+    date: 2025-03-21
+  - id: go-jose-v4-validation-source
+    title: "go-jose source at v4.1.9 (3c8a86c), jwt/validation.go (Expected.Time, Validate, ValidateWithLeeway)"
+    url: https://github.com/go-jose/go-jose/blob/v4.1.9/jwt/validation.go
+    date: 2026-11-05
+  - id: jwx-v1-jwt-validate-source
+    title: "lestrrat-go/jwx source at v1.2.29 (1025f8e), jwt/validate.go (Validate, isExpirationValid, isIssuedAtValid, isNbfValid)"
+    url: https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/validate.go
+    date: 2024-03-07
+  - id: jwx-v2-jwt-options-gen-source
+    title: "lestrrat-go/jwx source at v2.1.7 (f818e26), jwt/options_gen.go (ValidateOption, WithAcceptableSkew, WithClock)"
+    url: https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/options_gen.go
+    date: 2026-06-29
+  - id: jwx-v3-jwt-validate-source
+    title: "lestrrat-go/jwx source at v3.5.1 (54238ed), jwt/validate.go (Validate, isExpirationValid, isIssuedAtValid, isNbfValid)"
+    url: https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/validate.go
+    date: 2026-12-02
+  - id: jwx-v3-jwt-options-gen-source
+    title: "lestrrat-go/jwx source at v3.5.1 (54238ed), jwt/options_gen.go (ParseOption, ValidateOption, WithAcceptableSkew, WithClock)"
+    url: https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options_gen.go
+    date: 2026-12-02
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -606,6 +646,45 @@ findings:
       `sid` names has a current or recent session.
     confidence: strong
     sources: [oidc-rp-initiated-logout]
+  - id: dpop-proof-age-is-bounded-by-its-creation-time
+    claim: >-
+      A DPoP proof must carry `jti`, `htm`, `htu` and `iat`, and need carry
+      neither `exp` nor `nbf`; section 4.3 has the server check that its
+      creation time, by `iat` or a server-managed nonce, is within an
+      acceptable window, and section 11.1 has a proof accepted only for a
+      brief period after it was created, on the order of seconds or minutes.
+    confidence: strong
+    sources: [rfc-9449]
+  - id: go-jwt-leeway-widens-the-time-claims
+    claim: >-
+      Each Go library's leeway option takes a `time.Duration`, so a bare
+      number is nanoseconds, and widens the `exp`, `nbf` and `iat`
+      comparisons by it, with no upper bound: `golang-jwt/jwt` v5's
+      `WithLeeway` parser option accepts a token until `exp` plus the
+      leeway and from `nbf` and `iat` minus it, and v4 has no leeway;
+      `go-jose` v4's `Claims.ValidateWithLeeway` moves the validation time
+      by the leeway against `nbf`, `exp` and `iat`, accepting an expired
+      token for that long, and `Claims.Validate` uses a default of one
+      minute; `jwx`'s `WithAcceptableSkew` widens the same three
+      comparisons in v1, v2 and v3, v3's `Validate` refusing a negative
+      skew. In `jwx` v1, v2 and v3 alike a `ValidateOption` is also a
+      `ParseOption`, so the skew can be given to `jwt.Parse` or to
+      `jwt.Validate`.
+    confidence: evidenced
+    sources: [golang-jwt-v5-validator-source, golang-jwt-v5-parser-option-source, golang-jwt-v4-docs, go-jose-v4-validation-source, jwx-v1-jwt-validate-source, jwx-v1-jwt-options, jwx-v2-jwt-validate-source, jwx-v2-jwt-options-gen-source, jwx-v3-jwt-validate-source, jwx-v3-jwt-options-gen-source]
+  - id: go-jwt-clock-option-sets-the-compared-time
+    claim: >-
+      Each Go library lets the caller set the time the `exp`, `nbf` and
+      `iat` claims are compared with: `golang-jwt/jwt` v5's `WithTimeFunc`
+      parser option, which its documentation says is mainly for testing and
+      not for clock skew, v4's package variable `TimeFunc`, `time.Now`
+      unless assigned, `go-jose` v4's `Expected.Time`, the current time
+      when left zero, and `jwx`'s `WithClock` validate option in v1, v2 and
+      v3, `time.Now` when not given. A clock returning a fixed time accepts
+      a token whose `exp` has passed for as long as the fixed time stays
+      before it.
+    confidence: evidenced
+    sources: [golang-jwt-v5-validator-source, golang-jwt-v5-parser-option-source, golang-jwt-v4-token-source, golang-jwt-v4-claims-source, go-jose-v4-validation-source, jwx-v1-jwt-validate-source, jwx-v1-jwt-options, jwx-v2-jwt-validate-source, jwx-v2-jwt-options-gen-source, jwx-v3-jwt-validate-source, jwx-v3-jwt-options-gen-source]
   - id: otp-must-be-refused-after-use
     claim: >-
       The TOTP verifier must not accept the second attempt of an OTP after
@@ -651,7 +730,8 @@ published guidance. Each `date` is the reading date, except for the Go blog
 post, dated as published, the `x/crypto` commit, dated as committed, the
 v0.5.0 tag, dated as tagged, and the `pquerna/otp`, `golang-jwt/jwt`,
 `go-jose` and `jwx` documentation, each dated as the release the page shows,
-and `jwx`'s source at its v1 and v2 tags, dated as tagged.
+and the source of `golang-jwt/jwt` and `go-jose` at their tags and of `jwx`
+at its v1, v2 and v3 tags, dated as tagged.
 The RFCs carry only a month, given in their titles, so they are dated as
 read. The one dated post is the Go
 project's own blog, cited for what the package pages do not say: since when
@@ -807,57 +887,80 @@ longer passes a path that never writes it.
   `critical`**, the siblings' and
   `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted
   with any identity they chose.
-- **A JWT's expiry or audience left unchecked.** Named as the siblings'
-  claims check is, and at their severity, **`high`**, one below the
-  forged-token checks, since the attacker needs a token once validly
-  issued. The forms follow what each library leaves to the caller. `go-jose`
-  checks no claim inside `Claims`, so a `Claims` call whose claims are used
-  with no `Validate` is the Go form of the Python module's Authlib and
-  joserfc form. `golang-jwt/jwt`'s `WithoutClaimsValidation`, v4's
-  `SkipClaimsValidation` and `jwx` v2's and v3's `WithValidate(false)` are
-  explicit switches, read like the Python module's `verify_exp` off, on a
-  token traced to the request, since a test or a refresh flow reads an
-  expired token on purpose. `jwx` v1 has the opposite default, validating
-  no claim unless given `WithValidate(true)` or a later `Validate` call, so
-  its form is the absence of both, on a token traced the same way. Every library
-  leaves the audience unchecked unless the caller names one, but RFC 8725
-  requires the check only where an issuer serves more than one relying party,
-  which one repository rarely shows, so the audience form is narrowed as the
-  TypeScript module's is: to a key set from a third-party identity provider,
-  shown by its URL, with a token the repository issues itself excluded from
-  that form only, since there the issuer serves only this one party. Such a
-  token's unchecked expiry is still reported, because a leaked one then keeps
-  working, but two reads are passed, one whose time claims are compared by
-  hand and one whose claims only choose what to revoke or end, since neither
-  lets a lapsed token act as its user. A later check clears a switch only if
-  it is of the time claims, a validation call or `exp` and `nbf` compared by
-  hand with a token outside them refused, since a check of the audience or
-  issuer alone leaves a lapsed token working. Such a check, and the hand
-  comparison that passes a token the repository issues, may allow at most 5
-  minutes of clock skew, and that threshold is the module's reading of RFC
-  7519's "usually no more than a few minutes", the TypeScript module's own
-  threshold, not a number any source gives. An allowance read from
-  configuration is read by the default the code read gives it, as the
-  TypeScript module reads a tolerance, and leaves the case unresolved where
-  the code read gives none. `golang-jwt/jwt` checks `exp` whenever
-  the token carries it, so a call that only omits `WithExpirationRequired` is
-  not reported, as the Python module rules for PyJWT's `require`. `jwx`'s
-  page does not say whether a missing `exp` is refused, so no form rests on
-  it. `go-jose` v3 names its audience field `Audience`, and v4 `AnyAudience`,
-  so the `evidence` names both. A token the server fetched itself from the
-  token endpoint, over a validated TLS channel, is exempt under every form by
-  the trace the signature check uses: the rationale is a token someone
-  presents, and no one presents that one, which was issued to this client at
-  that moment. OpenID Connect still asks the client to check its `aud` and
-  `exp`, so the exemption departs from the specification's letter where no
-  attack is in reach, and keeps the two checks from disagreeing about one
-  token. An OpenID Connect `id_token_hint` read at the provider's logout
-  endpoint with its expiry unchecked is exempt when its signature, issuer and
-  audience are still checked: RP-Initiated Logout requires the provider to
-  validate that it issued the hint and has it accept one whose `exp` has
-  passed, and the hint's claims grant no identity or access, only choose the
-  session to end. In Go the issuer and audience are usually compared by hand,
-  because `golang-jwt/jwt`'s switch turns every claim check off together. No
+- **A JWT's expiry or audience left unchecked.** Named as the siblings' claims
+  check is, and at their severity, **`high`**, one below the forged-token
+  checks, since the attacker needs a token once validly issued. The forms follow
+  what each library leaves to the caller. `go-jose` checks no claim inside
+  `Claims`, so a `Claims` call whose claims are used with no later check of
+  their time claims is the Go form of the Python module's Authlib and joserfc
+  form, though wider in what clears it: a hand comparison does, as below, where
+  the Python form asks for a `validate()` call. `golang-jwt/jwt`'s
+  `WithoutClaimsValidation`, v4's `SkipClaimsValidation` and `jwx` v2's and v3's
+  `WithValidate(false)` are explicit switches, read like the Python module's
+  `verify_exp` off, on a token traced to the request, since a test or a refresh
+  flow reads an expired token on purpose. `jwx` v1 has the opposite default,
+  validating no claim unless given `WithValidate(true)` or a later `Validate`
+  call, so its form is the absence of both, on a token traced the same way.
+  Every library leaves the audience unchecked unless the caller names one, but
+  RFC 8725 requires the check only where an issuer serves more than one relying
+  party, which one repository rarely shows, so the audience form is narrowed as
+  the TypeScript module's is: to a key set from a third-party identity provider,
+  shown by its URL, with a token the repository issues itself excluded from that
+  form only, since there the issuer serves only this one party. Such a token's
+  unchecked expiry is still reported, because a leaked one then keeps working,
+  but a read whose claims only choose what to revoke or end is passed, since it
+  lets no lapsed token act as its user. A later check of the time claims, a
+  validation call or `exp` and `nbf` compared by hand with a token outside them
+  refused, clears the first form and either switch, whoever issued the token,
+  since either refuses a lapsed token, and `go-jose`'s own `Validate`, given no
+  expected audience, checks no more than the hand comparison does. A hand
+  comparison counts when it is made whenever the token carries the claim, as
+  `golang-jwt/jwt`'s validator checks `exp` and `nbf`, and none is needed of a
+  claim the code read shows its issuer never sets. A check of the audience,
+  issuer or `iat` alone is not one, since it leaves a lapsed token working; a
+  comparison of `iat` alone ignores the lifetime the issuer set, and clears no
+  token but a DPoP proof. A third-party token's audience is the third form's,
+  which names a `go-jose` `Claims` call with no validation call, as it names a
+  `jwx` v1 parse with neither option, so a hand comparison that clears the first
+  form passes no token issued for another application. The later check may allow
+  at most 5 minutes of clock skew, stated once, in its clause, and that
+  threshold is the module's reading of RFC 7519's "usually no more than a few
+  minutes", the TypeScript module's own threshold, not a number any source
+  gives. An allowance read from configuration is read by the default the code
+  read gives it, as the TypeScript module reads a tolerance, and leaves the case
+  unresolved where the code read gives none. A library's leeway or skew is the
+  same allowance given at the call, so a `ValidateWithLeeway`, `WithLeeway` or
+  `WithAcceptableSkew` allowing more than 5 minutes is folded into the first and
+  second forms rather than made a fourth, and every exemption keyed to those
+  forms reaches it as it reaches an unchecked window; a clock fixed to a literal
+  time or the request is folded in beside it, as the TypeScript module reports
+  both, since it holds the compared time still. An injected clock whose source
+  is not read leaves the case unresolved, as the TypeScript module reads one.
+  `golang-jwt/jwt` v4 has no leeway, so only v5's option is named.
+  `golang-jwt/jwt` checks `exp` whenever the token carries it, so a call that
+  only omits `WithExpirationRequired` is not reported, as the Python module
+  rules for PyJWT's `require`. `jwx`'s page does not say whether a missing `exp`
+  is refused, so no form rests on it. `go-jose` v3 names its audience field
+  `Audience`, and v4 `AnyAudience`, so the `evidence` names both. A token the
+  server fetched itself from the token endpoint, over a validated TLS channel,
+  is exempt under every form by the trace the signature check uses: the
+  rationale is a token someone presents, and no one presents that one, which was
+  issued to this client at that moment. OpenID Connect still asks the client to
+  check its `aud` and `exp`, so the exemption departs from the specification's
+  letter where no attack is in reach, and keeps the two checks from disagreeing
+  about one token. An OpenID Connect `id_token_hint` read at the provider's
+  logout endpoint with its expiry unchecked is exempt when its signature, issuer
+  and audience are still checked: RP-Initiated Logout requires the provider to
+  validate that it issued the hint and has it accept one whose `exp` has passed,
+  and the hint's claims grant no identity or access, only choose the session to
+  end. In Go the issuer and audience are usually compared by hand, because
+  `golang-jwt/jwt`'s switch turns every claim check off together. A DPoP proof
+  whose creation time is held to 5 minutes is exempt under the first and second
+  forms, because RFC 9449 bounds a proof's age by `iat` or a nonce the server
+  issued and asks for no `exp`, and a proof is the client's demonstration, for
+  one request, that it holds a key, not a bearer token kept working after it
+  lapsed. The 5 minutes is the module's reading of the RFC's "seconds or
+  minutes", the same figure as the clock skew, not a number the RFC gives. No
   scanner read covers the defect: `gosec` has no JWT rule, and no CodeQL Go
   query reads claims.
 - **bcrypt input past 72 bytes.** The candidate was input that can pass the

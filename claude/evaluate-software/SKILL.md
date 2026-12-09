@@ -77,22 +77,26 @@ Decide the input kind and the phases before reading any module.
    - a phase of this run is in its `phases`, as `phases.requested` holds
      it after step 1;
    - a trigger matches the scope: a `files` glob matches a path in it (for a
-     diff, a changed path); a `manifests` entry names a file present in it
-     (for a diff, a file present in the repository at the diff's head,
-     whether or not the diff changes it), with its marker inside that file
-     when one is written; a `documented-commands` entry names a file present
-     in it at any depth, by the same reading for a diff, with one command
-     line of a fenced shell block, among any others there, that the file
-     says does what the entry's purpose names, and that line is the declared
-     command, run unchanged at step 4 from the file's own directory, through
-     a POSIX shell when it carries a POSIX environment prefix; an `imports`
-     entry, written `language:module`, matches an import statement naming
-     that module or a submodule of it in a `.py` file or a notebook's code
-     cell in the scope (for a diff, anywhere in the repository at the diff's
-     head, whether or not the diff changes that file); or, for the two
-     design kinds, a `design-markers` entry appears anywhere in the design
-     read, as a word or a heading, or a `design-headings` entry appears there
-     only as a heading, never as a word in the prose.
+     diff, a changed path); a `manifests` entry names a file present in it (for
+     a diff, a file present in the repository at the diff's head, whether or not
+     the diff changes it), with its marker inside that file when one is written;
+     a `documented-commands` entry names a file present in it at any depth, by
+     the same reading for a diff, with one command line of a fenced shell block,
+     among any others there, that the file says does what the entry's purpose
+     names, and that line is the declared command, run unchanged at step 4 from
+     the file's own directory, through a POSIX shell when it carries a POSIX
+     environment prefix; an `imports` entry, written `language:module`, matches
+     an import statement naming that module or a submodule of it in a `.py` file
+     or a notebook's code cell in the scope (for a diff, anywhere in the
+     repository at the diff's head, whether or not the diff changes that file),
+     where a `.pyi` stub does not match, a `%run` matches nothing itself, as a
+     magic and not an import, and a file under a directory holding a
+     `pyvenv.cfg`, or under a `site-packages` or `dist-packages` directory at
+     any depth, does not match, an exclusion of this trigger's alone that leaves
+     the scope unchanged; or, for the two design kinds, a `design-markers` entry
+     appears anywhere in the design read, as a word or a heading, or a
+     `design-headings` entry appears there only as a heading, never as a word in
+     the prose.
 4. Record each chosen module in `modules.loaded`, its reason the trigger that
    matched, quoted. Record every other listed module in `modules.skipped`,
    its reason the header field that ruled it out: the input kind, the phase,

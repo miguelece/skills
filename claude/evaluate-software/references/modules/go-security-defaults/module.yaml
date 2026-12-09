@@ -294,71 +294,95 @@ checks:
       valid, or was issued for another application, is still accepted.
     evidence: >-
       The parse or verify call quoted with its file and line, showing one of
-      three forms. First, a `go-jose` v3 or v4 `JSONWebToken.Claims` call
-      given a key, whose claims are used, in the code read, with no
-      `Claims.Validate` or `Claims.ValidateWithLeeway` call on them before
-      the use. Second, claims validation turned off on a token traced in the
-      code read to the request, such as an `Authorization` header, a cookie
-      or the body: a `golang-jwt/jwt` parser given
-      `jwt.WithoutClaimsValidation()`, a `golang-jwt/jwt` v4 `Parser` whose
-      `SkipClaimsValidation` field is set true, or a `jwx` v2 or v3
-      `jwt.Parse` given `jwt.WithValidate(false)`; or a `jwx` v1
-      `jwt.Parse` given no `jwt.WithValidate(true)`, since v1 validates no
-      claim unless asked. Either is this form only where no later check of
-      the token's time claims comes before its other claims are used: a
-      validation call on its claims, such as `jwx`'s `jwt.Validate`, or the
-      `exp` and `nbf` it carries compared, in the code read, with the
-      current time and a token outside them refused, either allowing at
-      most 5 minutes of clock skew. A check of its audience, issuer or any
-      other claim alone is not one. An allowance read from configuration is
-      judged by the value the code read gives it when none is configured,
-      and leaves the case unresolved where the code read gives none.
-      Third, a verify whose key comes from a third-party identity provider's key
-      set (JWKS), with no expected audience: no `jwt.WithAudience` option for
-      `golang-jwt/jwt` v5 or `jwx` v2 or v3, no `jwt.WithAudience` on a
-      `jwx` v1 validation, given with `jwt.WithValidate(true)` or to
-      `jwt.Validate`, which a v1 parse with neither also lacks, no
-      `VerifyAudience(aud, true)` call for `golang-jwt/jwt` v4, which has no
-      audience option, or, for `go-jose`, a `Validate` given an `Expected`
-      whose `Audience` (v3) or `AnyAudience` (v4) is empty. The key set is
-      shown by its URL in the code read, as passed to a `jwx` `jwk.Fetch` or
-      key cache or to a JWKS client, naming an identity provider the
-      repository does not run, such as Google, Microsoft, Auth0, Okta or
-      Amazon Cognito. A URL read from configuration whose value is not in
-      the code read leaves the case unresolved, and so does validation done
-      in a helper whose source cannot be read. Not this defect: a
-      `golang-jwt/jwt` call that only omits `jwt.WithExpirationRequired`,
-      since `exp` is checked whenever the token carries one, and whether the
-      issuer always sets it is not in the code; a refresh flow that reads an
-      expired token only to reissue one after a separate check, such as a
-      stored refresh token or session looked up and found valid; a verify in
-      a test; under the third form, a token the repository's own service
-      issues and verifies, with a key it holds or a key set it publishes;
-      under the first or second form, such a token only where the `exp` and
-      `nbf` it carries are compared, in the code read, with the current time,
-      allowing at most 5 minutes of clock skew, and a token outside them is
-      refused before its other claims are used,
-      or where its claims only choose the tokens or sessions to revoke or end
-      and it is not an `id_token_hint`, while any other such token under
-      those two forms is still reported; an `aud` compared, in the code read,
-      with the application's own client id before the claims are used; an
-      OpenID Connect `id_token_hint` read at the provider's own logout
+      three forms. First, a `go-jose` v3 or v4 `JSONWebToken.Claims` call given
+      a key, whose claims are used, in the code read, with no later check of
+      their time claims, as named below, before the use: a `Claims.Validate`
+      call, or a `Claims.ValidateWithLeeway` call allowing at most 5 minutes,
+      clears it, while a `ValidateWithLeeway` given more, or either given an
+      `Expected` whose `Time` is a fixed clock, as named below, is the first
+      form. Second, claims validation turned off, widened or given a fixed clock
+      on a token traced in the code read to the request, such as an
+      `Authorization` header, a cookie or the body. Turned off is a
+      `golang-jwt/jwt` parser given `jwt.WithoutClaimsValidation()`, a
+      `golang-jwt/jwt` v4 `Parser` whose `SkipClaimsValidation` field is set
+      true, or a `jwx` v2 or v3 `jwt.Parse` given `jwt.WithValidate(false)`; or
+      a `jwx` v1 `jwt.Parse` given no `jwt.WithValidate(true)`, since v1
+      validates no claim unless asked. Widened is a `golang-jwt/jwt` v5 parser
+      given `jwt.WithLeeway`, or a `jwx` `jwt.Parse` or `jwt.Validate` given
+      `jwt.WithAcceptableSkew`, allowing more than 5 minutes, such as
+      `24 * time.Hour`; each takes a `time.Duration`, so a bare number is
+      nanoseconds. A fixed clock sets the time the time claims are compared with
+      to a literal time or a time traced to the request: a `golang-jwt/jwt` v5
+      parser given `jwt.WithTimeFunc`, `golang-jwt/jwt` v4's package variable
+      `jwt.TimeFunc` assigned, a `jwx` `jwt.Parse` or `jwt.Validate` given
+      `jwt.WithClock`, or, under the first form, a `go-jose` `Expected` whose
+      `Time` holds one. An injected clock, such as a function or a `jwt.Clock`
+      passed in, leaves the case unresolved unless its source is read and shows
+      a literal time or the request. Each is this form only where no later check
+      of the token's time claims comes before its other claims are used. A later
+      check of the time claims, under the first or second form, is a validation
+      call on the claims, such as `go-jose`'s `Claims.Validate` or
+      `Claims.ValidateWithLeeway` or `jwx`'s `jwt.Validate`, or the `exp` and
+      `nbf` it carries compared, in the code read, with the current time and a
+      token outside them refused, either allowing at most 5 minutes of clock
+      skew and given no fixed clock. A comparison counts when it is made
+      whenever the token carries the claim, as the libraries make theirs, and
+      none is needed of a claim the code read shows its issuer never sets. A
+      check of its audience, issuer, `iat` or any other claim alone is not one.
+      An allowance read from configuration, a leeway or skew given to a call
+      under the first or second form included, is judged by the value the code
+      read gives it when none is configured, and leaves the case unresolved
+      where the code read gives none. Third, a verify whose key comes from a
+      third-party identity provider's key set (JWKS), with no expected audience:
+      no `jwt.WithAudience` option for `golang-jwt/jwt` v5 or `jwx` v2 or v3, no
+      `jwt.WithAudience` on a `jwx` v1 validation, given with
+      `jwt.WithValidate(true)` or to `jwt.Validate`, which a v1 parse with
+      neither also lacks, no `VerifyAudience(aud, true)` call for
+      `golang-jwt/jwt` v4, which has no audience option, or, for `go-jose`, a
+      `Validate` or `ValidateWithLeeway` given an `Expected` whose `Audience`
+      (v3) or `AnyAudience` (v4) is empty, which a `Claims` call followed by
+      neither also lacks. The key set is shown by its URL in the code read, as
+      passed to a `jwx` `jwk.Fetch` or key cache or to a JWKS client, naming an
+      identity provider the repository does not run, such as Google, Microsoft,
+      Auth0, Okta or Amazon Cognito. A URL read from configuration whose value
+      is not in the code read leaves the case unresolved, and so does validation
+      done in a helper whose source cannot be read. Not this defect: a
+      `golang-jwt/jwt` call that only omits `jwt.WithExpirationRequired`, since
+      `exp` is checked whenever the token carries one, and whether the issuer
+      always sets it is not in the code; a refresh flow that reads an expired
+      token only to reissue one after a separate check, such as a stored refresh
+      token or session looked up and found valid; a verify in a test; under the
+      third form, a token the repository's own service issues and verifies, with
+      a key it holds or a key set it publishes; under the first or second form,
+      such a token only where its claims only choose the tokens or sessions to
+      revoke or end and it is not an `id_token_hint`, while any other such token
+      under those two forms is not exempt on this ground; an `aud` compared, in
+      the code read, with the application's own client id before the claims are
+      used; an OpenID Connect `id_token_hint` read at the provider's own logout
       endpoint, under the first or second form, with its expiry unchecked and
-      its signature, issuer and audience still checked, `iss` compared, in
-      the code read, with the provider's own issuer and `aud` matched to a
-      client registered with it, since RP-Initiated Logout lets the provider
-      accept the hint after its `exp` and its claims only choose the session
-      to end, while a hint with its audience or issuer unchecked as well is
-      still reported; under any of the three forms, a token read from the
-      response of a token request the server itself sends to the identity
+      its signature, issuer and audience still checked, `iss` compared, in the
+      code read, with the provider's own issuer and `aud` matched to a client
+      registered with it, since RP-Initiated Logout lets the provider accept the
+      hint after its `exp` and its claims only choose the session to end, while
+      a hint with its audience or issuer unchecked as well is still reported;
+      under the first or second form, a DPoP proof, typed `dpop+jwt` and
+      verified with the key in its own `jwk` header, whose creation time, its
+      `iat` or the time a nonce the server issued carries, is compared, in the
+      code read, with the current time and a proof dated more than 5 minutes
+      from it refused before its other claims are used, a window read from
+      configuration judged by the value the code read gives it, since RFC 9449
+      bounds a proof's age that way and the proof only shows, for one request,
+      that the client holds its key, while a proof allowed a longer window or
+      none is still reported; under any of the three forms, a token read from
+      the response of a token request the server itself sends to the identity
       provider's token endpoint, a code exchange or a refresh, traced in the
-      code read to an `oauth2.Config` `Exchange` or `TokenSource` refresh,
-      read by `Extra("id_token")`, or to the body of a POST the code sends to
-      the token URL, over an HTTP client that does not set
+      code read to an `oauth2.Config` `Exchange` or `TokenSource` refresh, read
+      by `Extra("id_token")`, or to the body of a POST the code sends to the
+      token URL, over an HTTP client that does not set
       `InsecureSkipVerify: true` and a token URL not written `http://`, since
-      the server fetched it for itself and no one presents it, while a client
-      or token URL whose source cannot be read leaves the case unresolved;
-      and a call with signature verification off, which
+      the server fetched it for itself and no one presents it, while a client or
+      token URL whose source cannot be read leaves the case unresolved; and a
+      call with signature verification off, which
       `go-security-defaults/jwt-signature-not-verified` reads. A call through
       any other JWT library is named as unresolved.
     severity: high
@@ -383,7 +407,20 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
-    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, logout-hint-is-accepted-after-expiry]
+      - https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3
+      - https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/validator.go
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/parser_option.go
+      - https://github.com/golang-jwt/jwt/blob/v4.5.2/token.go
+      - https://github.com/golang-jwt/jwt/blob/v4.5.2/claims.go
+      - https://github.com/go-jose/go-jose/blob/v4.1.9/jwt/validation.go
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/validate.go
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/options.go
+      - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/validate.go
+      - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/options_gen.go
+      - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/validate.go
+      - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options_gen.go
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`

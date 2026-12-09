@@ -257,7 +257,8 @@ The library reads Python, TypeScript and Go, so the triggers name relational
 database clients for those three:
 
 - **Python:** SQLAlchemy, SQLModel, Django, Peewee, Tortoise ORM, Psycopg,
-  asyncpg, PyMySQL, mysqlclient, aiosqlite and Supabase.
+  asyncpg, PyMySQL, mysqlclient, aiosqlite, Supabase and the standard
+  library's `sqlite3`.
 - **TypeScript and JavaScript:** Prisma, Supabase, Drizzle, TypeORM, Sequelize,
   MikroORM, Kysely, Knex, node-postgres, pg-promise, Postgres.js, mysql2,
   better-sqlite3 and sqlite3.
@@ -268,6 +269,14 @@ A package may be written with capitals in a Python manifest, so the common
 spellings are listed too. `schema.prisma` loads the module for a Prisma client
 in any language.
 
+The Python clients are looked for twice: in a dependency file, and as an
+import in a `.py` file or a notebook cell. A Python project can reach a
+database while declaring no dependency at all, but its code cannot avoid
+importing the client, and the standard library's `sqlite3` is in no dependency
+file, so only its import can name it. An import entry names what code imports:
+`MySQLdb` for mysqlclient, `tortoise` for Tortoise ORM, and both `psycopg` and
+`psycopg2`, since the second is not a submodule of the first.
+
 The Prisma markers also match a MongoDB project, which no check judges: Prisma
 names the database in the schema's `datasource` block, and neither marker reads
 it. They are kept because a marker on the schema's provider would miss a
@@ -276,11 +285,22 @@ Prisma allows, and a skipped module reads like a clean result.
 
 Left out:
 
-- **Python's own `sqlite3`**, which no manifest names. A file name such as
-  `db.py` says too little to stand in for it.
+- **A file name such as `db.py`**, which says too little to stand in for a
+  client.
 - **MongoDB, DynamoDB, Firestore and Redis clients.** Their transactions and
   their queries follow other rules, and none of the sources covers them.
 - **SQL Server and Oracle clients**, whose isolation levels were not read.
+
+What the triggers still miss:
+
+- **A client loaded without an import statement**, through `importlib` or
+  `__import__` with a computed name, or code run from a string.
+- **A client named only in a dependency file the triggers do not read**, such
+  as `setup.py`, `setup.cfg` or a `Pipfile`, with no `.py` file or notebook
+  importing it.
+- **The built-in SQLite modules of the JavaScript runtimes**, `node:sqlite` and
+  `bun:sqlite`, which no `package.json` names and the import trigger does not
+  read, since it reads only Python.
 
 ## What this does not cover
 

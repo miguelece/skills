@@ -444,6 +444,87 @@ func sessionUser(r *http.Request) (string, error) {
 }
 ```
 
+**Bad, leeway.** `golang-jwt/jwt` v5 checks `exp` on the bearer token, but
+the leeway lets a token that expired a day ago still act as its user:
+
+```go
+import (
+    "strings"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+func bearerUser(r *http.Request) (string, error) {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    tok, err := jwt.Parse(raw, keyFunc,
+        jwt.WithValidMethods([]string{"ES256"}),
+        jwt.WithLeeway(24*time.Hour))
+    if err != nil {
+        return "", err
+    }
+    return tok.Claims.GetSubject()
+}
+```
+
+**Good, leeway.** The leeway covers clock skew between servers and no more:
+
+```go
+func bearerUser(r *http.Request) (string, error) {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    tok, err := jwt.Parse(raw, keyFunc,
+        jwt.WithValidMethods([]string{"ES256"}),
+        jwt.WithLeeway(30*time.Second))
+    if err != nil {
+        return "", err
+    }
+    return tok.Claims.GetSubject()
+}
+```
+
+**Bad, fixed clock.** A clock left from a test holds the time `jwx` compares
+`exp` with at a literal date, so a token that expired after it keeps working:
+
+```go
+import (
+    "github.com/lestrrat-go/jwx/v3/jwa"
+    "github.com/lestrrat-go/jwx/v3/jwt"
+)
+
+var fixedNow = time.Date(2025, time.January, 1, 0, 0, 0, 0, time.UTC)
+
+func sessionUser(r *http.Request) (string, error) {
+    c, err := r.Cookie("session")
+    if err != nil {
+        return "", err
+    }
+    tok, err := jwt.Parse([]byte(c.Value), jwt.WithKey(jwa.ES256(), publicKey),
+        jwt.WithClock(jwt.ClockFunc(func() time.Time { return fixedNow })))
+    if err != nil {
+        return "", err
+    }
+    sub, _ := tok.Subject()
+    return sub, nil
+}
+```
+
+**Good, fixed clock.** With no clock given, `jwx` compares the time claims
+with the current time:
+
+```go
+func sessionUser(r *http.Request) (string, error) {
+    c, err := r.Cookie("session")
+    if err != nil {
+        return "", err
+    }
+    tok, err := jwt.Parse([]byte(c.Value), jwt.WithKey(jwa.ES256(), publicKey))
+    if err != nil {
+        return "", err
+    }
+    sub, _ := tok.Subject()
+    return sub, nil
+}
+```
+
 ## go-security-defaults/bcrypt-input-past-72-bytes
 
 **Bad.** The email is joined before the password, and `go.mod` requires a
