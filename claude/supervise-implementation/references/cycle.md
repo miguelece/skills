@@ -58,7 +58,14 @@ grant at about $2.4 and a large one at about $9, integration included; these
 are estimates for the default model, and another model's prices move them.
 An overshoot by the attempt already running is accepted.
 
-The spend is what each attempt's transcript prices, not scaled to the bill.
+The spend is what each attempt's transcripts price, not scaled to the bill:
+its own and every descendant's, the agents it launched at any depth, which
+`account_attempt.py` finds by their meta files' parent chain and sums into
+the record's `total`. When the total is incomplete (`null`, with its floor
+in `total.priced_cost_usd`), hold the task's next admission for one cycle
+and account the attempt again. Check the cap against the floor only when
+waiting cannot complete the figure: a transcript that cannot be attributed,
+or a call the price table cannot price.
 The harness bills calls no transcript holds, so the priced figure reads a few
 percent under the bill and the cap acts a little above its stated figure.
 Those calls belong to the session, not to any one attempt, and the session's

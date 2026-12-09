@@ -212,7 +212,10 @@ unmerged is an attempt with no progress; streams behind it are unaffected.
 Write each verdict into the record's *Integrator verdicts* in the form
 [references/run-state.md](references/run-state.md) gives, date first:
 `<date>, <task> attempt <n>:`. `scripts/scan_tranche.py` reads that form
-and exits 2 on any other, so a task-first verdict stops the gate.
+and exits 2 on any other, so a task-first verdict stops the gate. A merge
+in a repository other than the record's reads `merged <sha> in
+<repository>`, the repository named by its main checkout's directory name,
+so each repository's scan attributes its own merges and lists the rest.
 
 ## Escalation
 

@@ -430,6 +430,17 @@ it is invisible to all of them by construction. It rots exactly as a range
 does. `citation-prose-line-reference` scans raw lines for the word followed by a
 single number, and it is an `error` like its neighbours.
 
+**`citation-prose-line-reference` skips a reference carrying a second number,
+and that exclusion is load-bearing.** A citation points at one line; a sentence
+*about* how a range rotted carries two by its nature — a span, a
+before-and-after, or a pair. Such a sentence records how a citation rotted and
+is not itself a citation, and counting numbers drops every one of them without
+an allowlist and without anything written down about them. **Do not "tighten"
+the rule to catch them.** A before-and-after joined by a word rather than an
+arrow is the one shape this misses; the safe harbour for it is a code span,
+which is invisible to `citation-code-span-range` too because that rule needs a
+colon before its digits and a prose reference has none.
+
 **The fourth rule does not close the whole gap, and calling it closed is what
 would hide the rest.** Three rules read line *references*; only one reads a
 citation in the prescribed **name** form, and it reaches it solely through link
@@ -440,31 +451,17 @@ differs, so a reader has no way to tell the two apart, and such an instance
 passes an audit in which every check passes.
 `citation-code-span-name-missing` closes it, as a fifth rule and an `error`.
 
-**A sixth rule reads the form with no link, no span and no word.** A path, a
-colon and a line number written bare, in a table cell or a sentence, carries
-no "line" for the prose rule to key on, so a document citing lines that way
-would validate clean. `citation-bare-line-reference` matches a
-last path segment `name.ext`, a colon and digits with an optional range, which
-keeps times, ports and versions out by construction. One shape after the
-digits is a permitted form and skipped: `@` (a commit pin). A numbered list
-item's name, digits then a full stop and a space, has the shape of a sentence
-that ends on a bare line number, so it is written in a code span. The rule reads
-around links, URLs, fences and generated regions, and it is the one traversal
-that follows a code span wrapped onto the next line, because a span's second
-half, read as a line of its own, looks like prose and is the shape a false hit
-takes. It is an `error` like its neighbours.
-
-**Its resolution is permissive, and the reason is coverage rather than taste.**
-A link carries a path; a code span carries a basename. Strict resolution — check
-only a basename unique in the tree — leaves every repeated basename unchecked,
-and some kinds of file repeat theirs across a repository by convention, such as
-a test configuration or a package manifest. The citation is therefore satisfied
-when the cited name appears in **at least one** file of that basename, searched
-from the nearest directory holding `.git`, from the board upward, or from the
-board's parent where none does, and skipping generated output. Skipping
-generated output is load-bearing: a tree routinely holds a built copy of the
-file a citation means, and a stale copy could satisfy a citation its source no
-longer does.
+**`citation-code-span-name-missing`'s resolution is permissive, and the reason
+is coverage rather than taste.** A link carries a path; a code span carries a
+basename. Strict resolution — check only a basename unique in the tree — leaves
+every repeated basename unchecked, and some kinds of file repeat theirs across a
+repository by convention, such as a test configuration or a package manifest.
+The citation is therefore satisfied when the cited name appears in **at least
+one** file of that basename, searched from the nearest directory holding `.git`,
+from the board upward, or from the board's parent where none does, and skipping
+generated output. Skipping generated output is load-bearing: a tree routinely
+holds a built copy of the file a citation means, and a stale copy could satisfy
+a citation its source no longer does.
 
 **Three things it does not cover, written down here so that the rule is not
 trusted for more than it checks.**
@@ -482,24 +479,27 @@ trusted for more than it checks.**
   backticks and no link is not syntactically a citation, and no rule here reads
   it. Unlike the four forms above, there is nothing to key on.
 
-**It skips a reference carrying a second number, and that exclusion is
-load-bearing.** A citation points at one line; a sentence *about* how a range
-rotted carries two by its nature — a span, a before-and-after, or a pair. Such a
-sentence records how a citation rotted and is not itself a citation, and
-counting numbers drops every one of them without an allowlist and without
-anything written down about them. **Do not "tighten" the rule to catch them.** A
-before-and-after joined by a word rather than an arrow is the one shape this
-misses; the safe harbour for it is a code span, which is invisible to
-`citation-code-span-range` too because that rule needs a colon before its digits
-and a prose reference has none.
+**A sixth rule reads the form with no link, no span and no word.** A path, a
+colon and a line number written bare, in a table cell or a sentence, carries
+no "line" for the prose rule to key on, so a document citing lines that way
+would validate clean. `citation-bare-line-reference` matches a
+last path segment `name.ext`, a colon and digits with an optional range, which
+keeps times, ports and versions out by construction. One shape after the
+digits is a permitted form and skipped: `@` (a commit pin). A numbered list
+item's name, digits then a full stop and a space, has the shape of a sentence
+that ends on a bare line number, so it is written in a code span. The rule reads
+around links, URLs, fences and generated regions, and it is the one traversal
+that follows a code span wrapped onto the next line, because a span's second
+half, read as a line of its own, looks like prose and is the shape a false hit
+takes. It is an `error` like its neighbours.
 
-**This rule is an error while `link-target-missing` beside it is only a warning,
-and the asymmetry is deliberate.** A moved file leaves a legitimate window
-between the `git mv` and the repair, so a hard failure there would redden the
-board during ordinary work. A citation naming something that does not exist has
-no such window: a rename and its citations are edited in one pass by one person,
-and where they are not, the citation is a false statement in the record for as
-long as nobody looks.
+**`citation-name-missing` and `citation-code-span-name-missing` are errors while
+`link-target-missing` beside them is only a warning, and the asymmetry is
+deliberate.** A moved file leaves a legitimate window between the `git mv` and
+the repair, so a hard failure there would redden the board during ordinary work.
+A citation naming something that does not exist has no such window: a rename and
+its citations are edited in one pass by one person, and where they are not, the
+citation is a false statement in the record for as long as nobody looks.
 
 ## Severity: two kinds of warning, and everything else an error
 

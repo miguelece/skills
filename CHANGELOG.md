@@ -16,6 +16,20 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — task-board-management (cross-repository verdicts, descendant agents' cost, citation rules)
+
+- **Behaviour change.** An integrator verdict whose merge sits in another
+  repository reads `merged <sha> in <repository>`; `scan_tranche.py`
+  resolves only the scanned repository's merges and lists the rest, and
+  `check_test_changes.py` loads only the scanned repository's declarations.
+  The verdict form, the integrator brief and the tranche gate's inputs say
+  so.
+- **Behaviour change.** `account_attempt.py` prices an attempt's descendant
+  agents into its cap total, and the supervisor's cycle holds a lease for
+  one cycle when that total is incomplete.
+- `board-model.md`'s citation rules carry each exclusion paragraph beside
+  the rule it belongs to, and one line is rewrapped.
+
 ### 2026-12-09 — quality-of-life (delete what a change leaves with no caller)
 
 - **Behaviour change.** `working-conventions` adds a convention for when a

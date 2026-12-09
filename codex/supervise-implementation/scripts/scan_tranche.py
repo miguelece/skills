@@ -18,6 +18,16 @@ verifies each against the code before it acts on it.
   continuation lines, and its sha may be backticked. `record.attributed`
   counts the tasks so found. Without a record, or for a first-parent commit
   no task owns, each first-parent commit of base..tip is a unit of its own.
+  A verdict reading `merged <sha> in <repository>`, the name optionally
+  backticked, belongs to that repository; one naming none belongs to the
+  repository holding the record, or to the scanned one when the record sits
+  in none. A repository is named by the directory holding its common git
+  directory, so a linked worktree reads as its main checkout. A verdict
+  belonging to the scanned repository resolves strictly; one belonging to
+  another is not resolved, since that repository is checked out somewhere
+  this one cannot see, and is listed under `record.elsewhere` as
+  `<task> merged <sha> in <repository>`, counted in neither `attributed` nor
+  `ignored`.
 - **churn** (D1): files two or more units changed, and lines one commit added
   and a later one removed inside the tranche, followed across renames.
 - **clones** (D3): Python functions and methods whose syntax trees are equal
@@ -368,6 +378,7 @@ VERDICT = re.compile(
     r"^-\s+.*?,\s*(?P<task>[A-Za-z0-9][\w.-]*)\s+attempt\s+(?P<attempt>\d+)\s*(?:\([^)]*\)\s*)?:"
     r".*?(?<![A-Za-z])merged\s+`?(?P<sha>[0-9a-f]{7,40})\b"
 )
+IN_REPOSITORY = re.compile(r"`?\s+in\s+`?(?P<repository>\.?[\w-]+(?:\.[\w-]+)*)")
 NAMES_MERGED = re.compile(r"(?<![A-Za-z])merged\b")
 UNMERGED = re.compile(r"(?<![A-Za-z])unmerged:")
 
@@ -389,13 +400,15 @@ def verdict_bullets(text: str) -> list[str]:
     return bullets
 
 
-def merged_attempts(text: str) -> list[tuple[str, int, str]]:
-    """(task, attempt, sha) for each `merged <sha>` verdict, in the record's order.
+def merged_verdicts(text: str) -> list[tuple[str, int, str, str | None]]:
+    """(task, attempt, sha, repository) for each `merged <sha>` verdict, in the record's order.
 
     A bullet runs over its indented continuation lines, and the sha may be
-    backticked. An `unmerged:` verdict is no merge, whatever its reason
-    names. A bullet that names `merged` but yields no task and sha is a
-    record that cannot be read: ValueError, naming the bullet.
+    backticked. The repository is the name a `merged <sha> in <repository>`
+    verdict gives, optionally backticked, or None when it gives none. An
+    `unmerged:` verdict is no merge, whatever its reason names. A bullet
+    that names `merged` but yields no task and sha is a record that cannot
+    be read: ValueError, naming the bullet.
     """
     merges = []
     for bullet in verdict_bullets(text):
@@ -403,10 +416,54 @@ def merged_attempts(text: str) -> list[tuple[str, int, str]]:
             continue
         match = VERDICT.match(bullet)
         if match:
-            merges.append((match.group("task"), int(match.group("attempt")), match.group("sha")))
+            named = IN_REPOSITORY.match(bullet, match.end())
+            merges.append((
+                match.group("task"), int(match.group("attempt")), match.group("sha"),
+                named.group("repository") if named else None,
+            ))
         elif NAMES_MERGED.search(bullet):
             raise ValueError(f"an integrator verdict names merged but yields no task and sha: {bullet}")
     return merges
+
+
+def merged_attempts(text: str) -> list[tuple[str, int, str]]:
+    """(task, attempt, sha) for each `merged <sha>` verdict, as `merged_verdicts` reads them."""
+    return [(task, attempt, sha) for task, attempt, sha, _ in merged_verdicts(text)]
+
+
+def repository_name(path: Path) -> str | None:
+    """The name of the repository holding `path`, or None when none holds it.
+
+    A repository is named by the directory holding its common git directory,
+    so a linked worktree reads as its main checkout.
+    """
+    try:
+        common = git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    except (GitError, OSError):
+        return None
+    return Path(common.decode().strip()).parent.name
+
+
+def scanned_merges(repo: Path, record: Path) -> tuple[list[tuple[str, int, str]], list[str]]:
+    """The record's merged attempts that belong to `repo`, and the rest as lines.
+
+    A verdict with no repository belongs to the repository holding the
+    record, or to `repo` when the record sits in none. A merge elsewhere is
+    not resolved, because its repository is checked out somewhere this one
+    cannot see; it is listed as `<task> merged <sha> in <repository>`.
+    """
+    merges = merged_verdicts(record.read_text(encoding="utf-8"))
+    scanned = repository_name(repo)
+    home = repository_name(record.resolve().parent) or scanned
+    here: list[tuple[str, int, str]] = []
+    elsewhere: list[str] = []
+    for task, attempt, sha, named in merges:
+        owner = named or home
+        if owner == scanned:
+            here.append((task, attempt, sha))
+        else:
+            elsewhere.append(f"{task} merged {sha} in {owner}")
+    return here, elsewhere
 
 
 def record_merges(text: str) -> list[tuple[str, str]]:
@@ -1015,8 +1072,8 @@ def unit_files(diffs: list[list[tuple[FilePatch, FilePatch]]]) -> dict[str, list
 def report(repo: Path, base: str, tip: str, record: Path | None, board: str | None = None,
            shipped: list[str] = (), skipped: list[str] = (), checklists: list[str] = ()) -> dict:
     gen = Regions(repo)
-    merges = record_merges(record.read_text(encoding="utf-8")) if record is not None else None
-    units, ignored, attributed = build_units(repo, base, tip, merges)
+    merges, elsewhere = scanned_merges(repo, record) if record is not None else (None, [])
+    units, ignored, attributed = build_units(repo, base, tip, merges and [(task, sha) for task, _, sha in merges])
 
     unit_of: dict[str, str] = {}
     per_unit: list[tuple[Unit, dict[str, list[int]]]] = []
@@ -1061,7 +1118,9 @@ def report(repo: Path, base: str, tip: str, record: Path | None, board: str | No
         "base": base,
         "tip": tip,
         "attribution": "record" if record is not None else "first-parent",
-        "record": None if record is None else {"path": record.as_posix(), "ignored": ignored, "attributed": attributed},
+        "record": None if record is None else {
+            "path": record.as_posix(), "ignored": ignored, "attributed": attributed, "elsewhere": elsewhere,
+        },
         "excluded": [{"path": path, "side": side, "lines": list(span)} for path, side, span in sorted(hit)],
         "size": size_of(repo, base, tip, diff, board),
         "units": unit_rows,

@@ -23,6 +23,15 @@ Read [references/board-model.md](references/board-model.md).
   record, each task's `## Acceptance criteria` section and every integrator
   verdict under the record's integrator verdicts. Each `merged <sha>` in a
   verdict attributes that merge to its task.
+  - **Scan every repository the record's verdicts name.** A verdict reading
+    `merged <sha> in <repository>` merged there; one naming none merged into
+    the repository holding the record. Run the scan and the test check once
+    per repository, each with the same `--record`: each attributes its own
+    merges, and lists the others under the scan's `record.elsewhere`.
+  - **A repository named under `elsewhere` that the gate cannot find is
+    reported, not skipped**, under `Not checked:`, with the verdicts that
+    name it, since a mistyped name sends a verdict to `elsewhere` in every
+    scan and would otherwise go unread.
 - **After any other batch**: base, tip and, optionally, the task ids the
   batch worked.
   - **On a repository with a board**, file a minimal plan task as the
@@ -44,14 +53,15 @@ Read [references/board-model.md](references/board-model.md).
   - **With a supervisor's run state**, pass its declared directory as
     `--declared-dir` and the tranche record as `--record`. The script reads
     the record's integrator verdicts and loads `<task>-<attempt>.json` for
-    each merged one, each entry's `reason` prefixed with its task id: a row
-    carries no task, so the reason is where it goes. **Only merged attempts
-    count**, because the directory holds a file for every attempt, and an
-    unmerged attempt's declaration would let a change that never landed
-    explain a flag in the range. A merged attempt with no file contributes
-    nothing, and `declared_files` in the verdict lists what was loaded and
-    what was missing. `--declared` is the integrator's, for one attempt, and
-    does not go with `--declared-dir`.
+    each one merged into the scanned repository, each entry's `reason`
+    prefixed with its task id: a row carries no task, so the reason is where
+    it goes. **Only merged attempts count**, because the directory holds a
+    file for every attempt, and an unmerged attempt's declaration would let
+    a change that never landed explain a flag in the range; one merged in
+    another repository explains nothing here either. A merged attempt with
+    no file contributes nothing, and `declared_files` in the verdict lists
+    what was loaded and what was missing. `--declared` is the integrator's,
+    for one attempt, and does not go with `--declared-dir`.
   - **Without one**, run it with no declarations.
 - **Without criteria**, D5 and D7 are marked "not checked: no criteria" for
   each task that has none. They are never judged against a guessed standard.

@@ -11,7 +11,10 @@ one JSON record with the figures the supervisor's allocation log needs:
 - the effort the calls ran at;
 - the tool calls, the verification calls among them, and their share, a
   logged figure that never escalates;
-- the episodes in which the attempt was stuck, and whether there were any.
+- the episodes in which the attempt was stuck, and whether there were any;
+- the agents the attempt launched, at any depth, each priced, and the total
+  of the attempt and its descendants, the figure the per-task cap is checked
+  against.
 
     scripts/account_attempt.py <transcript.jsonl>
     scripts/account_attempt.py <transcript.jsonl> --grant "standard: 40 calls" \\
@@ -46,6 +49,22 @@ Counting rules:
 - **A call the table cannot price is reported, never priced as zero.** An
   unknown model, an unknown inference geography, or fast mode on a model with
   no fast price makes the total `null`; `priced_cost_usd` still sums the rest.
+- **An attempt's descendants are the agents whose parent chain reaches it.**
+  Every `agent-<id>.meta.json` under the session's `subagents/`, at any
+  depth, is walked up its `parentAgentId` chain. `descendants` lists each
+  agent whose chain reaches the attempt, with its id, depth and priced cost,
+  and their count and sum; `total` adds them to the attempt's own figures.
+  The attempt's own fields stay its own transcript's, and its tool calls,
+  verification share and stuck episodes are never merged with its
+  descendants'. A transcript with no readable meta, or a nested agent's meta
+  with no parent, cannot be attributed: it is named under `unattributed`.
+  That, a descendant with no transcript, one whose meta lacks
+  `"finished": true`, or an unpriced call makes `total.cost_usd` `null`, and
+  `total.priced_cost_usd` keeps the attributed sum as its floor. A running
+  descendant's transcript is priced so far. A `Workflow` run's agents carry
+  no parent, so they are attributed to no attempt, and a run a worker
+  launched is left out of its total. The meta file is undocumented harness
+  output and may change or disappear.
 
 `--reconcile` prices the whole session the transcript belongs to (the main
 transcript, every subagent's, and those of a `Workflow` run's agents, nested
@@ -904,12 +923,117 @@ def stuck_episodes(
     return episodes
 
 
+# --- an attempt's descendants ------------------------------------------------------
+
+
+def _agent_id(path: Path) -> str:
+    """The agent id in `agent-<id>.jsonl` or `agent-<id>.meta.json`."""
+    return path.name.split(".", 1)[0].removeprefix("agent-")
+
+
+def _read_meta(path: Path) -> dict | None:
+    """A meta file's record, or None when it does not read as one."""
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(record, dict):
+        return None
+    parent, depth = record.get("parentAgentId"), record.get("spawnDepth", 1)
+    if parent is not None and not isinstance(parent, str):
+        return None
+    if not isinstance(depth, int) or isinstance(depth, bool):
+        return None
+    return record
+
+
+def _lineage(agent_id: str, own: str, metas: dict) -> str:
+    """`own` when the agent's parent chain reaches the attempt, `root` when it
+    ends at a top-level agent, else why the agent cannot be attributed."""
+    seen = set()
+    while agent_id not in seen:
+        seen.add(agent_id)
+        if agent_id not in metas:
+            return "no meta file"
+        record = metas[agent_id]
+        if record is None:
+            return "malformed meta file"
+        parent = record.get("parentAgentId")
+        if parent is None:
+            return "root" if record.get("spawnDepth", 1) <= 1 else "no parent above depth 1"
+        if parent == own:
+            return "own"
+        agent_id = parent
+    return "parent chain loops"
+
+
+def _price(paths: list[Path], table: dict) -> dict:
+    """Calls, tokens by class and cost of some transcripts, cost None if unpriced."""
+    calls, _, _, _ = collect(paths)
+    models, _, incomplete = tally(calls, table)
+    priced = round(sum(row["cost_usd"] for row in models.values()), 9)
+    return {
+        "api_calls": len(calls),
+        "tokens": {k: sum(row[k] for row in models.values()) for k in TOKEN_CLASSES},
+        "cost_usd": None if incomplete else priced,
+        "priced_cost_usd": priced,
+    }
+
+
+def descendants(transcript: Path, table: dict) -> dict:
+    """The agents an attempt launched, at any depth, each priced.
+
+    Every `agent-*.meta.json` under the session's `subagents/`, a `Workflow`
+    run's tree included, is walked up its `parentAgentId` chain; the agents
+    whose chain reaches the attempt are its descendants. A transcript that
+    cannot be attributed, a descendant with no transcript or not yet
+    `finished`, or an unpriced call leaves `cost_usd` None.
+    """
+    root = next((p for p in transcript.parents if p.name == "subagents"), None)
+    found: list[dict] = []
+    unattributed: list[dict] = []
+    if root is not None:
+        own = _agent_id(transcript)
+        transcripts = {_agent_id(p): p for p in sorted(root.rglob("agent-*.jsonl"))}
+        metas = {_agent_id(p): _read_meta(p) for p in sorted(root.rglob("agent-*.meta.json"))}
+        for agent_id in sorted((set(transcripts) | set(metas)) - {own}):
+            lineage = _lineage(agent_id, own, metas)
+            path = transcripts.get(agent_id)
+            if lineage == "own":
+                record = metas[agent_id]
+                found.append({
+                    "agent_id": agent_id,
+                    "depth": record.get("spawnDepth"),
+                    "finished": record.get("finished") is True,
+                    "transcript": path is not None,
+                    **_price([path] if path else [], table),
+                })
+            elif lineage != "root":
+                unattributed.append({"agent_id": agent_id, "reason": lineage})
+    found.sort(key=lambda d: (d["depth"] if isinstance(d["depth"], int) else 0, d["agent_id"]))
+    priced = round(sum(d["priced_cost_usd"] for d in found), 9)
+    complete = not unattributed and all(
+        d["finished"] and d["transcript"] and d["cost_usd"] is not None for d in found
+    )
+    return {
+        "agents": found,
+        "count": len(found),
+        "api_calls": sum(d["api_calls"] for d in found),
+        "tokens": {k: sum(d["tokens"][k] for d in found) for k in TOKEN_CLASSES},
+        "cost_usd": priced if complete else None,
+        "priced_cost_usd": priced,
+        "unattributed": unattributed,
+    }
+
+
 def account(
     transcript: Path, also: set[str], table: dict, also_check: frozenset[str] = frozenset()
 ) -> dict:
     calls, tools, efforts, _ = collect([transcript])
     models, unpriced, incomplete = tally(calls, table)
     priced = round(sum(row["cost_usd"] for row in models.values()), 9)
+    family = descendants(transcript, table)
+    total_priced = round(priced + family["priced_cost_usd"], 9)
     verification = sum(
         1
         for block in tools.values()
@@ -930,6 +1054,18 @@ def account(
         "verification_share": round(verification / len(tools), 6) if tools else None,
         "stuck": bool(episodes),
         "stuck_episodes": episodes,
+        "descendants": family,
+        "total": {
+            "api_calls": len(calls) + family["api_calls"],
+            "tokens": {
+                k: sum(row[k] for row in models.values()) + family["tokens"][k]
+                for k in TOKEN_CLASSES
+            },
+            "cost_usd": (
+                None if incomplete or family["cost_usd"] is None else total_priced
+            ),
+            "priced_cost_usd": total_priced,
+        },
         "prices": {"read_on": table["read_on"], "source": table["source"]},
     }
 

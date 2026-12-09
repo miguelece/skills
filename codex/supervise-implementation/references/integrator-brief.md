@@ -12,6 +12,8 @@ that commits to the main line while you run, and you never push.
 ## The stream
 
 - Repository, main checkout: <path>; main line: <branch>
+- Repository the stream merges into: <its main checkout's directory name>;
+  the tranche record's: <the record's repository's directory name>
 - Task file: <path>; its criteria are under `## Acceptance criteria`
 - Lease: <task> attempt <n>, state <state>, start commit <sha>
 - Worker's branch and tip: <branch> <sha>
@@ -62,6 +64,11 @@ that commits to the main line while you run, and you never push.
    - suite: <passed | failed: summary>
    - result: <merged <sha> | merged <sha>; close left: <finding> |
      unmerged: reason>
+
+   After `merged <sha>`, add the optional `in <repository>`, with the name
+   *The stream* gives, only when the stream merges into a repository other
+   than the tranche record's: `merged <sha> in <repository>`. A verdict
+   naming none belongs to the record's repository.
 
 Follow the repository's commit convention. Do not push, publish, set or
 clear an `owner` or `manual` gate, or edit another stream's files.

@@ -86,6 +86,13 @@ these, in this order:
 | Date | Cycle | Task | Attempt | Event | Model, effort | Calls | Tokens in / write / read / out | Cost | Verif. | Grant, justification |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
+<An attempt row's `Calls`, `Tokens` and `Cost` carry the record's `total`,
+the attempt with its descendants. When it launched agents of its own, its
+`Event` cell names their count and cost, and its grant cell the worker's
+own calls beside the grant, since a grant budgets the worker's own calls.
+An incomplete total is entered as its floor, marked incomplete with the
+cause.>
+
 <Session costs, printed at the close by `account_attempt.py --sessions
 <run-dir>/leases.md --project <project-dir>`, one row per session the
 attempts ran in. Each `Cost` above stays transcript-priced, not scaled.>
@@ -112,8 +119,12 @@ stays absent, with no estimate.>
 ## Integrator verdicts
 
 - <date>, <task> attempt <n>: criteria moved <list>; tests <verdict>;
-  <merged sha | unmerged: reason>.
+  <merged sha [in <repository>] | unmerged: reason>.
 ```
+
+A merge in a repository other than the one holding the record names it:
+`merged <sha> in <repository>`, by its main checkout's directory name, never
+a path. A verdict naming none belongs to the record's own repository.
 
 `Event` is `grant`, `re-grant`, `top-up`, `stall: <diagnosis>`, `escalated
 E<n>` or `released`. The execution log stays last, as in every task.

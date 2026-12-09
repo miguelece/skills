@@ -35,12 +35,16 @@ declarations at once:
         --declared-dir <run-state>/declared --record <board>/<tranche-record>.md
 
 It reads the record's `merged <sha>` integrator verdicts with
-`scan_tranche.py`'s parser and loads `<task>-<attempt>.json` for each, its
-entries' `reason` prefixed with the task id. A file with no merged verdict is
-left out, so a declaration for a change that never landed explains nothing; a
-merged verdict with no file contributes nothing. `declared_files` lists the
-files loaded and missing. `--declared-dir` and `--record` go together, and
-neither goes with `--declared`.
+`scan_tranche.py`'s parser and loads `<task>-<attempt>.json` for each verdict
+that merged into the scanned repository, its entries' `reason` prefixed with
+the task id. A verdict belongs to the repository its `in <repository>` names,
+or to the one holding the record when it names none, as `scan_tranche.py`
+reads it. A file with no merged verdict here is left out, so a declaration
+for a change that never landed, or landed in another repository, explains
+nothing; a merged verdict with no file contributes nothing, and one elsewhere
+is not listed as missing. `declared_files` lists the files loaded and
+missing. `--declared-dir` and `--record` go together, and neither goes with
+`--declared`.
 
 Python is parsed exactly with `ast`; JS/TS and Go are found by anchored
 patterns, each only in its own language's test files. `--language` and
@@ -61,7 +65,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from scan_tranche import merged_attempts
+from scan_tranche import scanned_merges
 
 
 @dataclass
@@ -464,15 +468,16 @@ def read_declared(path: Path) -> list:
     return declared
 
 
-def tranche_declared(directory: Path, record: Path) -> tuple[list[dict], dict]:
-    """Every merged attempt's declarations, each reason prefixed with its task id.
+def tranche_declared(directory: Path, record: Path, repo: Path) -> tuple[list[dict], dict]:
+    """Every attempt merged into `repo`, its declarations, each reason prefixed with its task id.
 
     Returns the union and `declared_files`: the file names loaded and missing.
     """
     declared: list[dict] = []
     loaded: list[str] = []
     missing: list[str] = []
-    for task, attempt, _ in merged_attempts(record.read_text(encoding="utf-8")):
+    here, _ = scanned_merges(repo, record)
+    for task, attempt, _ in here:
         name = f"{task}-{attempt}.json"
         if name in loaded or name in missing:
             continue
@@ -534,7 +539,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.declared is not None:
             declared = read_declared(args.declared)
         elif args.declared_dir is not None:
-            declared, files = tranche_declared(args.declared_dir, args.record)
+            declared, files = tranche_declared(args.declared_dir, args.record, args.repo)
         for commit in (args.base, args.tip):
             git(args.repo, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}")
         result = verdict(args.repo, args.base, args.tip, declared, languages)
