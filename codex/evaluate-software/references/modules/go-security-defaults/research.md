@@ -128,6 +128,10 @@ sources:
     title: "RFC 8725: JSON Web Token Best Current Practices (BCP 225), February 2020"
     url: https://www.rfc-editor.org/rfc/rfc8725.html
     date: 2026-11-28
+  - id: rfc-7519
+    title: "RFC 7519: JSON Web Token (JWT), May 2015"
+    url: https://www.rfc-editor.org/rfc/rfc7519.html
+    date: 2026-11-26
   - id: golang-jwt-docs
     title: "github.com/golang-jwt/jwt v5.3.1 documentation (WithValidMethods, UnsafeAllowNoneSignatureType, ParseUnverified, WithAudience, WithoutClaimsValidation)"
     url: https://pkg.go.dev/github.com/golang-jwt/jwt/v5
@@ -538,6 +542,13 @@ findings:
       it.
     confidence: strong
     sources: [rfc-8725]
+  - id: jwt-time-claims-use-the-current-time
+    claim: >-
+      RFC 7519 sections 4.1.4 and 4.1.5 require the current date and time
+      to be before `exp` and on or after `nbf`, and allow implementers some
+      small leeway for clock skew, usually no more than a few minutes.
+    confidence: strong
+    sources: [rfc-7519]
   - id: golang-jwt-v5-checks-audience-only-when-named
     claim: >-
       `golang-jwt/jwt` v5's validator checks `exp` and `nbf` whenever the
@@ -818,7 +829,17 @@ longer passes a path that never writes it.
   token's unchecked expiry is still reported, because a leaked one then keeps
   working, but two reads are passed, one whose time claims are compared by
   hand and one whose claims only choose what to revoke or end, since neither
-  lets a lapsed token act as its user. `golang-jwt/jwt` checks `exp` whenever
+  lets a lapsed token act as its user. A later check clears a switch only if
+  it is of the time claims, a validation call or `exp` and `nbf` compared by
+  hand with a token outside them refused, since a check of the audience or
+  issuer alone leaves a lapsed token working. Such a check, and the hand
+  comparison that passes a token the repository issues, may allow at most 5
+  minutes of clock skew, and that threshold is the module's reading of RFC
+  7519's "usually no more than a few minutes", the TypeScript module's own
+  threshold, not a number any source gives. An allowance read from
+  configuration is read by the default the code read gives it, as the
+  TypeScript module reads a tolerance, and leaves the case unresolved where
+  the code read gives none. `golang-jwt/jwt` checks `exp` whenever
   the token carries it, so a call that only omits `WithExpirationRequired` is
   not reported, as the Python module rules for PyJWT's `require`. `jwx`'s
   page does not say whether a missing `exp` is refused, so no form rests on
@@ -888,7 +909,11 @@ longer passes a path that never writes it.
   A code checked at one step and consumed at a later one that the grant
   depends on is cleared by that later write. A code that only confirms the
   setup of a factor is read like any other: unless its use is recorded, the
-  factor's sign-in accepts it again within its window.
+  factor's sign-in accepts it again within its window. A state the acceptance
+  saves on the account, such as a verified flag, does not consume the code:
+  the check's statement is a verifier that accepts a code again, and a replay
+  that changes nothing while the state holds acts again once something clears
+  it with the code still valid.
 - **XML external entities: dropped.** The hypothesis was that the standard
   `encoding/xml` resolves none, and the reading confirms it. The package
   documentation, read 2026-11-26 at

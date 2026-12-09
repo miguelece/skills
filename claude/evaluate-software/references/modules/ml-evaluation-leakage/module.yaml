@@ -1,10 +1,14 @@
 # Test data that reaches the training, preprocessing or tuning of a model in
 # Python, so that its score looks better than it is. The code is read and never
 # run. Each check rests on a finding in research.md beside this file, which also
-# says which libraries the triggers name. Unit tests are not judged, but a
-# script that scores a model is, even one named `test.py`. A notebook's cells
-# are read in the order written. What a check reads for a diff follows the
-# module contract's `diff` input kind.
+# says which libraries the triggers name. The triggers look for each library
+# twice: in a dependency file, and as an import in a `.py` file or a notebook
+# cell, because a project can train a model while declaring no dependency at
+# all, and its training code cannot avoid importing the library it trains with.
+# An import entry names what code imports, such as `sklearn` for scikit-learn.
+# Unit tests are not judged, but a script that scores a model is, even one named
+# `test.py`. A notebook's cells are read in the order written. What a check
+# reads for a diff follows the module contract's `diff` input kind.
 #
 # Three terms used in the checks:
 #
@@ -58,6 +62,15 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports:
+    - "python:sklearn"
+    - "python:torch"
+    - "python:tensorflow"
+    - "python:keras"
+    - "python:optax"
+    - "python:xgboost"
+    - "python:lightgbm"
+    - "python:catboost"
 inputs: [diff, repository]
 phases: [static]
 checks:

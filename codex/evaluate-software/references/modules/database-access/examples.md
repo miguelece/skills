@@ -96,6 +96,10 @@ async function transfer(from: number, to: number, amount: number) {
 }
 ```
 
+Sending `BEGIN` through `pool.query` first would not help, since each call can
+take another connection; that case is judged by
+`write-outside-its-transaction`.
+
 **Good.** Both updates are in one transaction, on one connection:
 
 ```typescript

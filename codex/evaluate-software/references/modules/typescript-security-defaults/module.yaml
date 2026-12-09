@@ -19,6 +19,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [diff, repository]
 phases: [static]
 checks:
@@ -279,12 +280,14 @@ checks:
       consumes the code, such as a delete, a used mark, a stored last time
       step or an advanced counter. A check against such a record before
       acceptance, such as `otplib`'s `afterTimeStep`, does not replace the
-      write. The write counts in the verifier, in the caller that accepts
-      the code, or in a later step without which the acceptance grants
-      nothing. For a backup or recovery code, the write that consumes it
-      removes the matched code from the stored list or marks it used. Where
-      the write may sit in code that cannot be read, the case is named as
-      unresolved.
+      write. A state the acceptance saves on the account, such as a verified
+      flag, is not that write while the verifier still accepts the code; a
+      replay that the state makes change nothing is still this defect. The
+      write counts in the verifier, in the caller that accepts the code, or
+      in a later step without which the acceptance grants nothing. For a
+      backup or recovery code, the write that consumes it removes the
+      matched code from the stored list or marks it used. Where the write
+      may sit in code that cannot be read, the case is named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,

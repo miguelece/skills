@@ -35,7 +35,7 @@ references/modules/
 | `id` | kebab-case, equal to the module's directory name, unique in the library |
 | `languages` | a list of kebab-case language names, or exactly `[language-neutral]` |
 | `concept` | one kebab-case name for what the module evaluates, such as `testing` |
-| `triggers` | a mapping writing all five trigger kinds below; at least one is non-empty |
+| `triggers` | a mapping writing all six trigger kinds below; at least one is non-empty |
 | `inputs` | the input kinds the module supports, a non-empty subset of the four below |
 | `phases` | the phases the module serves, a non-empty subset of the two below |
 
@@ -43,7 +43,7 @@ references/modules/
 architecture or a design practice. It is never listed with a language.
 
 **Triggers** say when the router loads the module. Each kind is a list of
-strings, and every header writes all five, as `[]` where empty, so a header
+strings, and every header writes all six, as `[]` where empty, so a header
 that omits a kind is refused:
 
 - `files`: glob patterns over paths, such as `**/test_*.py`.
@@ -65,6 +65,16 @@ that omits a kind is refused:
   A README is not a manifest: no tool executes it, so the trigger is its
   own kind, and the router runs the line unchanged, from that file's
   directory.
+- `imports`: a module that code imports, written `language:module`, such as
+  `python:sklearn`. It names the import name, which is what code writes,
+  not the package name a manifest lists (`sklearn`, not `scikit-learn`). For
+  Python it matches an `import` or `from ... import` statement naming that
+  module or a submodule of it, in a `.py` file or in a notebook's code cell.
+  Use it where code must import a library to do what the module judges, so
+  the module loads where the repository declares no dependency. For a diff,
+  the import may sit anywhere in the repository at the diff's head, as a
+  manifest is read, since the evidence a check rests on may lie outside the
+  changed lines.
 
 **Input kinds**, as the report schema enumerates them:
 

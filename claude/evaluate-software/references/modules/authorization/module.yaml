@@ -31,6 +31,7 @@ triggers:
     - Security
     - Users
   documented-commands: []
+  imports: []
 inputs: [diff, repository, design-document]
 phases: [static]
 checks:

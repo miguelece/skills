@@ -71,6 +71,7 @@ triggers:
     - Queues
     - Event flow
   documented-commands: []
+  imports: []
 inputs: [diff, repository, design-document]
 phases: [static]
 checks:

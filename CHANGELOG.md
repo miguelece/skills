@@ -16,6 +16,33 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — software-evaluation (JWT claims, one-time codes, the leakage module's imports trigger)
+
+- **Behaviour change.** Go `jwt-claims-not-validated`: a later check of the
+  token's time claims, allowing at most 5 minutes of clock skew, is now the
+  only check that clears the second form's switches; a check of the audience
+  or issuer alone no longer does. An allowance read from configuration is
+  judged by its default in the code read.
+- **Behaviour change.** Python `jwt-claims-not-validated`: the own-issued
+  item now passes hand-compared expiry and revocation reads, in line with
+  the TypeScript and Go checks of the same id, for the `verify_exp` form and
+  the Authlib or joserfc form with no `validate()` call.
+- **Behaviour change.** The Go, Python and TypeScript
+  `one-time-code-accepted-twice` checks say that a state the acceptance
+  saves on the account, such as a verified flag, does not consume the code:
+  a replay that changes nothing while the state holds is still reported.
+- **Behaviour change.** A sixth trigger kind, `imports`, written
+  `language:module`, matches an import statement in a `.py` file or a
+  notebook code cell. `ml-evaluation-leakage` now loads on its libraries'
+  imports, so it loads on a project that declares no dependencies.
+- **Behaviour change.** Each error and database case has one owner:
+  `exit-request-swallowed` hands off around an await only the clause that
+  swallows `CancelledError`; `related-writes-not-atomic` hands a pool
+  `BEGIN` to `write-outside-its-transaction`; `database-access` states that
+  no check judges MongoDB code.
+- The held-read definition and the in-turn promise reason are corrected,
+  and four lines are rewrapped.
+
 ### 2026-12-09 — research-tooling (glossary, graph, re-read, name suggestions, pre-commit hook)
 
 - **Behaviour change.** `synthesize-research` re-reads a finding, filed or

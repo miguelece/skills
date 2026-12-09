@@ -606,7 +606,11 @@ narrowed is below.
   works for as long as the list does. A check against a used mark or a stored
   step refuses nothing until something writes that record, so only the write
   clears a path. A code checked at one step and consumed at a later one that
-  the grant depends on is cleared by that later write.
+  the grant depends on is cleared by that later write. A state the acceptance
+  saves on the account, such as a verified flag, does not consume the code:
+  the check's statement is a verifier that accepts a code again, and a replay
+  that changes nothing while the state holds acts again once something clears
+  it with the code still valid.
 - **XML external entities.** Of Node's XML parsers, the sources read name
   `libxmljs`, whose defaults are safe and whose options and flags turn
   substitution on, and its `libxmljs2` fork, whose source maps its options

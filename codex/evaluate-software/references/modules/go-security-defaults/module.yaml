@@ -19,6 +19,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [diff, repository]
 phases: [static]
 checks:
@@ -301,12 +302,19 @@ checks:
       or the body: a `golang-jwt/jwt` parser given
       `jwt.WithoutClaimsValidation()`, a `golang-jwt/jwt` v4 `Parser` whose
       `SkipClaimsValidation` field is set true, or a `jwx` v2 or v3
-      `jwt.Parse` given `jwt.WithValidate(false)`, with no check of the
-      claims after it; or a `jwx` v1 `jwt.Parse` given no
-      `jwt.WithValidate(true)` and followed by no `jwt.Validate` call on the
-      token, since v1 validates no claim unless asked. Third, a verify whose
-      key comes from a third-party identity provider's key set (JWKS), with
-      no expected audience: no `jwt.WithAudience` option for
+      `jwt.Parse` given `jwt.WithValidate(false)`; or a `jwx` v1
+      `jwt.Parse` given no `jwt.WithValidate(true)`, since v1 validates no
+      claim unless asked. Either is this form only where no later check of
+      the token's time claims comes before its other claims are used: a
+      validation call on its claims, such as `jwx`'s `jwt.Validate`, or the
+      `exp` and `nbf` it carries compared, in the code read, with the
+      current time and a token outside them refused, either allowing at
+      most 5 minutes of clock skew. A check of its audience, issuer or any
+      other claim alone is not one. An allowance read from configuration is
+      judged by the value the code read gives it when none is configured,
+      and leaves the case unresolved where the code read gives none.
+      Third, a verify whose key comes from a third-party identity provider's key
+      set (JWKS), with no expected audience: no `jwt.WithAudience` option for
       `golang-jwt/jwt` v5 or `jwx` v2 or v3, no `jwt.WithAudience` on a
       `jwx` v1 validation, given with `jwt.WithValidate(true)` or to
       `jwt.Validate`, which a v1 parse with neither also lacks, no
@@ -327,8 +335,9 @@ checks:
       a test; under the third form, a token the repository's own service
       issues and verifies, with a key it holds or a key set it publishes;
       under the first or second form, such a token only where the `exp` and
-      `nbf` it carries are compared, in the code read, with the current time
-      and a token outside them is refused before its other claims are used,
+      `nbf` it carries are compared, in the code read, with the current time,
+      allowing at most 5 minutes of clock skew, and a token outside them is
+      refused before its other claims are used,
       or where its claims only choose the tokens or sessions to revoke or end
       and it is not an `id_token_hint`, while any other such token under
       those two forms is still reported; an `aud` compared, in the code read,
@@ -361,6 +370,8 @@ checks:
       one's backend as that user.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9
+      - https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.4
+      - https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.5
       - https://pkg.go.dev/github.com/golang-jwt/jwt/v5
       - https://github.com/golang-jwt/jwt/blob/main/validator.go
       - https://pkg.go.dev/github.com/golang-jwt/jwt/v4
@@ -372,7 +383,7 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
-    findings: [jwt-audience-must-be-validated, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, logout-hint-is-accepted-after-expiry]
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, logout-hint-is-accepted-after-expiry]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`
@@ -477,12 +488,14 @@ checks:
       its return, showing no write that consumes the code, such as a delete,
       a used mark, a stored last accepted time step or an advanced counter.
       A check against such a record before acceptance does not replace the
-      write. The write counts in the verifier, in the caller that accepts
-      the code, or in a later step without which the acceptance grants
-      nothing. For a backup or recovery code, the write that consumes it
-      removes the matched code from the stored list or marks it used. Where
-      the write may sit in code that cannot be read, the case is named as
-      unresolved.
+      write. A state the acceptance saves on the account, such as a verified
+      flag, is not that write while the verifier still accepts the code; a
+      replay that the state makes change nothing is still this defect. The
+      write counts in the verifier, in the caller that accepts the code, or
+      in a later step without which the acceptance grants nothing. For a
+      backup or recovery code, the write that consumes it removes the
+      matched code from the stored list or marks it used. Where the write
+      may sit in code that cannot be read, the case is named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,

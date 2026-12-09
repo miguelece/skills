@@ -19,6 +19,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [diff, repository]
 phases: [static]
 checks:

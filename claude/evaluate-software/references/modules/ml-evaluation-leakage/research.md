@@ -178,11 +178,29 @@ Keras, XGBoost, LightGBM, CatBoost, and Optax for JAX. Each is looked for in
 `pyproject.toml`, `requirements.txt`, `environment.yml` and `setup.py`. The
 marker `torch` also matches conda's `pytorch` and `transformers[torch]`.
 
+Each is also looked for as an import, in a `.py` file or a notebook's code
+cell, by its import name: `sklearn`, `torch`, `tensorflow`, `keras`, `optax`,
+`xgboost`, `lightgbm` and `catboost`. A project can train a model while its
+dependency files declare nothing, its `pyproject.toml` holding only test
+settings, say, and its training code still has to import the library.
+
 Left out:
 
 - **`jax` itself**, which also matches any name that holds `ajax`.
 - **NumPy, pandas and SciPy**, which much code uses with no model.
 - **Any notebook or `train.py`**, whose name alone does not show a model.
+
+What the triggers still miss:
+
+- **A library loaded without an import statement**, through `importlib` or
+  `__import__` with a computed name, or code run from a string.
+- **A library named only in a dependency file the triggers do not read**,
+  such as `setup.cfg`, a `Pipfile`, `environment.yaml` or
+  `requirements-dev.txt`, with no `.py` file or notebook importing it.
+- **Training code in a file the import trigger does not read**, such as a
+  `.pyx` file or a notebook in a format other than Jupyter's.
+- **A library the triggers do not name**, such as `transformers` on its own
+  or JAX without Optax, under either trigger.
 
 ## What this does not cover
 

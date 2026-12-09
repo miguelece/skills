@@ -84,7 +84,11 @@ Decide the input kind and the phases before reading any module.
      line of a fenced shell block, among any others there, that the file
      says does what the entry's purpose names, and that line is the declared
      command, run unchanged at step 4 from the file's own directory, through
-     a POSIX shell when it carries a POSIX environment prefix; or, for the two
+     a POSIX shell when it carries a POSIX environment prefix; an `imports`
+     entry, written `language:module`, matches an import statement naming
+     that module or a submodule of it in a `.py` file or a notebook's code
+     cell in the scope (for a diff, anywhere in the repository at the diff's
+     head, whether or not the diff changes that file); or, for the two
      design kinds, a `design-markers` entry appears anywhere in the design
      read, as a word or a heading, or a `design-headings` entry appears there
      only as a heading, never as a word in the prose.

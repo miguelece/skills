@@ -16,6 +16,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [diff, repository]
 phases: [static]
 checks:
@@ -172,18 +173,25 @@ checks:
       and verifies, with a key it holds or a key set it publishes, where the
       issuer serves only this one party or the code read fixes which of its
       parties' tokens are accepted, such as a stored token row looked up
-      among the providers this one trusts, while `verify_exp` set false on
-      such a token is still reported; `verify_aud` set false with the `aud`
-      claim compared, in the code read, with the application's own client
-      id before the claims are used; an OpenID Connect `id_token_hint`
-      decoded at the provider's own logout endpoint with `verify_exp` false
-      and its signature, issuer and audience still checked, an `issuer` and
-      an `audience` passed and `verify_aud` left on, since RP-Initiated
-      Logout lets the provider accept the hint after its `exp` and its
-      claims only choose the session to end, while a hint decoded with its
-      audience or issuer unchecked as well is still reported; and a decode
-      with signature verification off, which
-      `python-security-defaults/jwt-signature-not-verified` reads.
+      among the providers this one trusts; `verify_exp` set false on such a
+      token, or such a token decoded by Authlib or `joserfc` with no
+      `validate()` call where its parties are bounded the same way, only
+      where the `exp` it carries, and its `nbf` where the decode leaves that
+      unchecked, are compared, in the code read, with the current time and a
+      token outside them is refused before its other claims are used, or
+      where its claims only choose the tokens or sessions to revoke or end
+      and it is not an `id_token_hint`, while any other such token with
+      `verify_exp` set false or no `validate()` call is still reported;
+      `verify_aud` set false with the `aud` claim compared, in the code
+      read, with the application's own client id before the claims are used;
+      an OpenID Connect `id_token_hint` decoded at the provider's own logout
+      endpoint with `verify_exp` false and its signature, issuer and
+      audience still checked, an `issuer` and an `audience` passed and
+      `verify_aud` left on, since RP-Initiated Logout lets the provider
+      accept the hint after its `exp` and its claims only choose the session
+      to end, while a hint decoded with its audience or issuer unchecked as
+      well is still reported; and a decode with signature verification off,
+      which `python-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
       A token that leaked, was revoked by expiry, or was minted for another
@@ -270,12 +278,15 @@ checks:
       success path read to its return, showing no write that consumes the
       code, such as a delete, a used mark, a stored last accepted time code
       or an advanced counter. A check against such a record before
-      acceptance does not replace the write. The write counts in the
-      verifier, in the caller that accepts the code, or in a later step
-      without which the acceptance grants nothing. For a backup or recovery
-      code, the write that consumes it removes the matched code from the
-      stored list or marks it used. Where the write may sit in code that
-      cannot be read, the case is named as unresolved.
+      acceptance does not replace the write. A state the acceptance saves on
+      the account, such as a verified flag, is not that write while the
+      verifier still accepts the code; a replay that the state makes change
+      nothing is still this defect. The write counts in the verifier, in the
+      caller that accepts the code, or in a later step without which the
+      acceptance grants nothing. For a backup or recovery code, the write
+      that consumes it removes the matched code from the stored list or
+      marks it used. Where the write may sit in code that cannot be read,
+      the case is named as unresolved.
     severity: high
     rationale: >-
       A code seen once, over a shoulder, in a log or by a phishing proxy,

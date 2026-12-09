@@ -27,6 +27,7 @@ triggers:
   design-headings: []
   documented-commands:
     - README.md:start
+  imports: []
 # A diff is run only when its head is the checked-out working tree. A design
 # has nothing to start, so neither design input kind is served.
 inputs: [diff, repository]

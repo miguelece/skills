@@ -18,6 +18,7 @@ triggers:
     - Architecture
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [design-document]
 phases: [static]
 checks:

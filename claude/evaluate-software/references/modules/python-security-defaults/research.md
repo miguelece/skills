@@ -484,15 +484,20 @@ narrowed is below.
   audience where one issuer serves more than one relying party, and where
   the code read fixes which of the issuer's parties' tokens are accepted,
   such as by looking the token up among the providers this one trusts, it
-  has already made the decision `aud` would make. Its expiry turned off is
-  still reported, because a leaked own-issued token then keeps working.
-  An OpenID Connect `id_token_hint` decoded at the provider's logout
-  endpoint with expiry off is excluded when its signature, issuer and
-  audience are still checked: RP-Initiated Logout requires the provider to
-  validate that it issued the hint and has it accept one whose `exp` has
-  passed, and the hint's claims grant no identity or access, only choose
-  the session to end. With its audience or issuer off as well, it is
-  reported.
+  has already made the decision `aud` would make. Such a token's expiry
+  turned off is still reported, because a leaked one then keeps working,
+  but two reads are passed, one whose time claims are compared by hand and
+  one whose claims only choose what to revoke or end, since neither lets a
+  lapsed token act as its user. An Authlib or `joserfc` decode with no
+  `validate()` call leaves the audience unchecked too, so there the two
+  reads are passed only where the issuer's parties are bounded as for the
+  audience form. An OpenID Connect `id_token_hint` decoded at the
+  provider's logout endpoint with expiry off is excluded when its
+  signature, issuer and audience are still checked: RP-Initiated Logout
+  requires the provider to validate that it issued the hint and has it
+  accept one whose `exp` has passed, and the hint's claims grant no
+  identity or access, only choose the session to end. With its audience or
+  issuer off as well, it is reported.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -519,7 +524,11 @@ narrowed is below.
   works for as long as the list does. A check against a used mark or a stored
   step refuses nothing until something writes that record, so only the write
   clears a path. A code checked at one step and consumed at a later one that
-  the grant depends on is cleared by that later write.
+  the grant depends on is cleared by that later write. A state the acceptance
+  saves on the account, such as a verified flag, does not consume the code:
+  the check's statement is a verifier that accepts a code again, and a replay
+  that changes nothing while the state holds acts again once something clears
+  it with the code still valid.
 - **XML external entities.** The scoped candidate named the standard
   library and `lxml`. The standard library's parsers rely on Expat, which
   does not load files or the network by default, so only an explicit

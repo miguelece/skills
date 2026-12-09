@@ -268,6 +268,12 @@ A package may be written with capitals in a Python manifest, so the common
 spellings are listed too. `schema.prisma` loads the module for a Prisma client
 in any language.
 
+The Prisma markers also match a MongoDB project, which no check judges: Prisma
+names the database in the schema's `datasource` block, and neither marker reads
+it. They are kept because a marker on the schema's provider would miss a
+relational project whose schema has another name or sits in several files, as
+Prisma allows, and a skipped module reads like a clean result.
+
 Left out:
 
 - **Python's own `sqlite3`**, which no manifest names. A file name such as

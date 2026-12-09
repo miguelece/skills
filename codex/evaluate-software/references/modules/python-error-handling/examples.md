@@ -119,6 +119,11 @@ def run_jobs(jobs):
             logger.exception("job %s failed", job.id)
 ```
 
+Around an `await`, the same bare `except:` also swallows the task's
+cancellation, and `cancellation-swallowed` judges it. After a clause that raises
+`asyncio.CancelledError` again, it sees only the requests to exit, and this
+check judges it.
+
 **Good.** `Exception` leaves out the requests to exit:
 
 ```python

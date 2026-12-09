@@ -3,7 +3,10 @@
 # happen, and a query run once per item of a list. Each check rests on a
 # finding in research.md beside this file, which also says which database
 # clients the triggers name. The checks judge no test file and no schema
-# migration. They read migrations only to learn what the schema enforces. A
+# migration. They read migrations only to learn what the schema enforces. No
+# check judges code reaching MongoDB, whether through Prisma, with `mongodb` as
+# the provider of its schema's `datasource` block, or through any other
+# client; the Prisma triggers load the module for such a project too. A
 # database write and a message published beside it belong to a messaging
 # module. What a check reads for a diff follows the module contract's `diff`
 # input kind.
@@ -90,6 +93,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [diff, repository]
 phases: [static]
 checks:
@@ -168,7 +172,9 @@ checks:
       this defect: writes inside a transaction the client, the framework or a
       caller opens; and a remainder that a later run, named, completes. Code
       that undoes the first write when the second fails is still this defect,
-      since it does not run when the process stops.
+      since it does not run when the process stops. A `BEGIN` sent through a
+      connection pool, with the writes after it sent the same way, is judged
+      by `write-outside-its-transaction`.
     severity: high
     rationale: >-
       A crash, a timeout or a refused second write leaves an order with no

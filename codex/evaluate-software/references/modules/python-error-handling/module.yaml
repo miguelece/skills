@@ -21,6 +21,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [diff, repository]
 phases: [static]
 checks:
@@ -127,8 +128,10 @@ checks:
       next turn of a loop or the caller's next step. Not this defect: a
       handler after which the program ends; one that keeps the exception for
       other code, named, to raise; and one that follows a clause raising
-      `KeyboardInterrupt` and `SystemExit` again. Around an `await`, it is
-      judged by `cancellation-swallowed`.
+      `KeyboardInterrupt` and `SystemExit` again. Around an `await`, a clause
+      that swallows `CancelledError` is judged by `cancellation-swallowed`; a
+      clause after one that raises the cancellation again sees only the
+      requests to exit, and is still this defect.
     severity: medium
     rationale: >-
       Ctrl-C and `sys.exit` stop working, so the program has to be killed,

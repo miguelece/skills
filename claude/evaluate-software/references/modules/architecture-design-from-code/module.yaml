@@ -23,6 +23,7 @@ triggers:
   design-markers: []
   design-headings: []
   documented-commands: []
+  imports: []
 inputs: [design-from-code]
 phases: [static]
 checks:
