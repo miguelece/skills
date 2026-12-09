@@ -310,10 +310,20 @@ skip the audit and log why in the record: the range changed no record.
 Otherwise launch a fresh agent at `high` that runs `research-base-audit` on
 the central knowledge base the user's instructions name, passing it that list
 of changed records, and append its report, questions included, to the record
-after the gate's, so the owner's review answers both: the gate's checklist is
-written for code, and the audit re-verifies the claims the tranche wrote.
-Push once when the report is ready. The next tranche opens only on the
-owner's word.
+after the gate's: the gate's checklist is written for code, and the audit
+re-verifies the claims the tranche wrote. Then, on a digest tranche, whether
+the audit ran or was skipped, list yourself the ideas the owner has not yet
+reviewed: in the layer the knowledge base's `base.json` declares for ideas,
+each idea still at the layer's first status whose *Fate* records no earlier
+review. Append the list to the record after the audit's report, or after the
+gate's where the audit was skipped, each idea one question for the owner's
+review: keep it, or move it to another status the layer declares. Where the
+base declares no idea layer, or no idea is left to review, append no list and
+log why in the record. This is a default: where the repository's or the
+user's instructions set another time for the review of ideas, follow them
+instead. The owner's review then answers all three in one pass: the gate's
+findings, the audit's questions and each idea's fate. Push once when the
+report is ready. The next tranche opens only on the owner's word.
 
 The gate leaves the record `in-progress`, because the owner's review closes
 it. The record goes `done` after the owner's decisions on the gate's findings
@@ -327,6 +337,10 @@ ruled, `transferable:` or `this repository:`. A candidate the owner ruled
 pass, its *Source* naming the board entry in the cross-repository form: one
 commit in each repository, each push asked of the owner. That register's
 location is read from the user's own instructions; with none, ask the owner.
+On a digest tranche the same session writes each of the owner's decisions on
+an idea as a dated line in the idea's *Fate*, a keep naming the record whose
+review kept it, so the next close does not put the idea again, and moves an
+idea's status only as the owner answered.
 
 A guidance candidate the owner rules in goes where its ruled scope says:
 *this repository* into that repository's `CLAUDE.md`, its rules or a check;

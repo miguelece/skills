@@ -36,9 +36,10 @@ fields:
     values: [ticket, spec, digest]
     note: >-
       ticket = a role/portion (usually implementation, sometimes research or a
-      spike); spec = architecture/composition/vision; digest = a ticket that
-      turns captured items into cited findings in a research base, leased and
-      composed like a ticket, on any board. Does not affect folder derivation.
+      spike); spec = architecture/composition/vision; digest = a ticket doing
+      a digest, the pass the synthesize-research skill runs over a research
+      base's undigested captures, leased and composed like a ticket, on any
+      board. Does not affect folder derivation.
 
   status:
     type: enum

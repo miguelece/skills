@@ -39,6 +39,27 @@ that commits to the main line while you run, and you never push.
    weakened assertion.
 4. **Confirm which criteria moved**, each against its fixed check, from the
    diff and the suite, not from the worker's claim.
+
+   Before you confirm them, re-read each research record the stream's diff,
+   start commit to tip, adds or changes. A file is a research record when a
+   `base.json` above it declares its directory as a tracked layer, it sits at
+   that layer's top level, it is not the layer's `README.md` or
+   `TEMPLATE.md`, and it carries an *Evidence* section. For each one:
+
+   - re-read it from its title through its last section, and check every
+     count, scope line and summary against its own *Evidence* and its
+     *Caveats* or *Prior art*;
+   - check against the source it cites each claim and summary line the
+     stream added or changed; check a record the stream created whole;
+   - correct in the merge, before it is committed, what the re-read finds:
+     bring a summary, count or scope line into line with the *Evidence*, and
+     narrow an overstated claim to what its source states. Never rewrite an
+     append-only line, such as an idea's earlier *Fate* lines;
+   - after correcting, re-run the checks the criteria name over the base,
+     and name each correction in the task's execution log at the close;
+   - where a record's claim cannot stand once narrowed to its sources, the
+     criterion that filed it has not moved: return the stream unmerged, with
+     the record named.
 5. **Merge and close, or return it unmerged.** Merge only when the suite
    passes, the verdict is not `blocked`, no weakened test was found and at
    least one criterion moved. Then commit the merge, and close the task under

@@ -16,6 +16,25 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — task-board-management (a digest tranche's ideas, research records re-read at a merge)
+
+- **Behaviour change.** `supervise-implementation`: at a digest tranche's
+  close the supervisor lists the knowledge base's ideas the owner has not yet
+  reviewed, from the layer its `base.json` declares for ideas, and appends
+  each to the record as one question, after the gate's report and the
+  audit's. Each decision is written as a dated line in the idea's *Fate*.
+  A repository's or the user's instructions may set another time for it.
+- **Behaviour change.** The integrator brief: before confirming a stream's
+  criteria, the integrator re-reads each research record the stream added or
+  changed, checks its counts, scope lines and summary against its own
+  *Evidence* and its claims against the sources it cites, corrects them in
+  the merge, and returns the stream unmerged when a claim cannot stand once
+  narrowed.
+- The `digest` kind is defined by pointing at the pass `synthesize-research`
+  runs over a research base's undigested captures, in the board model, the
+  task schema and `to-task`.
+- `scan_tranche.py` drops two helpers nothing called.
+
 ### 2026-12-09 — software-evaluation (JWT claims, one-time codes, the leakage module's imports trigger)
 
 - **Behaviour change.** Go `jwt-claims-not-validated`: a later check of the

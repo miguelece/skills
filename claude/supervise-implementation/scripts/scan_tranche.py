@@ -426,11 +426,6 @@ def merged_verdicts(text: str) -> list[tuple[str, int, str, str | None]]:
     return merges
 
 
-def merged_attempts(text: str) -> list[tuple[str, int, str]]:
-    """(task, attempt, sha) for each `merged <sha>` verdict, as `merged_verdicts` reads them."""
-    return [(task, attempt, sha) for task, attempt, sha, _ in merged_verdicts(text)]
-
-
 def repository_name(path: Path) -> str | None:
     """The name of the repository holding `path`, or None when none holds it.
 
@@ -464,11 +459,6 @@ def scanned_merges(repo: Path, record: Path) -> tuple[list[tuple[str, int, str]]
         else:
             elsewhere.append(f"{task} merged {sha} in {owner}")
     return here, elsewhere
-
-
-def record_merges(text: str) -> list[tuple[str, str]]:
-    """(task, sha) for each `merged <sha>` verdict, as `merged_attempts` reads them."""
-    return [(task, sha) for task, _, sha in merged_attempts(text)]
 
 
 @dataclass

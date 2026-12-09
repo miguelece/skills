@@ -53,7 +53,7 @@ role:
 | --- | --- |
 | `ticket` | A particular role or portion — usually implementation, sometimes exploratory (research, a spike). The smallest ticket is still worth a subagent or a fresh session. **Default** when `kind` is absent. |
 | `spec` | Architecture and composition: the vision, the decisions, how steps compose to a result. A spec keeps residual work of its own that may be too small to ticket. |
-| `digest` | A ticket whose work is a digest: turning captured items into cited findings in a research base. Leased and composed like a ticket, on any board; the value marks it so a reader and a tranche can tell it apart. |
+| `digest` | A ticket whose work is a digest: the pass the `synthesize-research` skill runs over a research base's undigested captures, whose *When this applies* owns what a digest produces. Leased and composed like a ticket, on any board; the value marks it so a reader and a tranche can tell it apart. |
 
 `kind` does **not** affect which folder a task derives — a spec, a ticket and a
 digest all file by their own `status` and `revisit` like any task. It affects
