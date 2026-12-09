@@ -89,7 +89,24 @@ either way, so one that yields only an idea needs no decline.
    in `sources`, never in `authority`. Mark `status` and `confidence`, and fill
    `sources` and `informs`. Re-read the evidence section and check every claim
    in it is marked at the confidence the evidence actually supports.
-6. **Regenerate the index and check the base.** Run
+6. **Re-read the record before returning it, filed or amended alike.** An
+   amendment to an existing finding works in three moves, then takes this
+   re-read as a new record does:
+   - add the capture to the finding's `sources`;
+   - add what is new to *Evidence*, and to *Caveats and limits* where it
+     bears on them;
+   - move `updated` when the claim changes.
+
+   Read the whole record from its title through *Status and graduation*.
+   Check every count, scope line and summary in it against the record's own
+   *Evidence* and *Caveats and limits*, and check each claim the filing or
+   amendment added or changed, and each summary line it rewrote, against the
+   source it cites. A new record is checked whole against its sources. Where a
+   title or summary says more or less than the evidence now does, bring it into
+   line, or narrow the claim; an amendment that adds evidence and leaves the
+   title, Claim, counts or *Status and graduation* describing the older
+   evidence returns a record that disagrees with itself.
+7. **Regenerate the index and check the base.** Run
    `python ${CLAUDE_SKILL_DIR}/scripts/index.py --base <base>`, where
    `${CLAUDE_SKILL_DIR}` is this skill's own directory, which a Codex agent
    resolves itself. Then run the same command with `--check` to confirm it is
@@ -99,7 +116,7 @@ either way, so one that yields only an idea needs no decline.
    no `base.json` is refused with exit 2. Then run
    `python ${CLAUDE_SKILL_DIR}/scripts/validate_base.py --base <base>` and read
    its output, not only its exit code.
-7. **Assess promotion.** If the finding is `supported`, `evidenced` or better,
+8. **Assess promotion.** If the finding is `supported`, `evidenced` or better,
    and generalizes past one case, say so and propose the exact one-line rule.
    Name the guidance and the section it would join only where the repository's
    instructions name a promotion target; where they name none, say the finding
@@ -120,7 +137,8 @@ leave it unfiled.
    amends the idea it repeats, as a duplicate capture amends a finding:
    - add the capture to its `sources`;
    - add what is new to *Evidence* or *Prior art*;
-   - add a dated line to *Fate*, and move `updated`.
+   - add a dated line to *Fate*, and move `updated`;
+   - then take the re-read in step 6 below.
 
    If the idea it repeats is closed, leave that record as it is and tell the
    user the capture proposes it again; a closed idea is kept so that it cannot
@@ -134,16 +152,28 @@ leave it unfiled.
 4. **Fill the frontmatter honestly.** `status` is the layer's first open
    status, `proposed` by default, and `regime: living`. `confidence` grades the
    evidence that the problem is real, never the idea's merit, and an idea never
-   raises the confidence of the findings it cites. `authority` names the
-   findings and prior-art pages it rests on, which an audit re-checks. Set
+   raises the confidence of the findings it cites. `authority` names every
+   finding its *Evidence* rests on, and beside them the prior-art pages it
+   rests on, which an audit re-checks; a page cited only as an example goes
+   in *Evidence* or *Prior art*, never in `authority`. Set
    `target` to `base` when the idea improves this base or its tooling, and to
    `external` when it would be a project of its own.
 5. **Record; do not act.** Planning and building belong to the board the user
    keeps, through a task the user asks for. Move an idea past its first status
    only on the user's word, with a dated line in *Fate*.
-6. **Regenerate the index and check the base** as the *Procedure*'s step 6 does.
+6. **Re-read the idea, then regenerate the index and check the base.** Whether
+   drafted or amended, re-read the idea from its title through *Fate*, as the
+   *Procedure*'s step 6 re-reads a finding: check every summary line in
+   *Problem*, *Proposal* and *Risks and appetite* against its *Evidence* and
+   *Prior art*, and each claim this filing added or changed against the
+   source it cites. *Fate* is append-only, so read its earlier lines and
+   never rewrite them; bring only the dated line this amendment adds into
+   line. Then regenerate the index and check the base as the *Procedure*'s
+   step 7 does.
    `python ${CLAUDE_SKILL_DIR}/scripts/index.py --base <base> --outflow` then
-   shows, for each record, the records in other layers that cite it.
+   shows, for each record, the records in other layers that cite it, and
+   `--graph <layer>/<file>` draws the idea with its findings and their
+   captures as Mermaid source, for a reader to check what it rests on.
 
 ## Guardrails
 
@@ -153,6 +183,8 @@ leave it unfiled.
   can reproduce.
 - Do not name an authority the synthesis did not read and check against the
   claim.
+- Do not return an amended record whose title or summary still describes only
+  the older evidence.
 - Do not copy a whole third-party source into a committed finding.
 - Do not edit the repository's guidance to promote a finding without explicit
   approval.
@@ -171,11 +203,14 @@ leave it unfiled.
 
 - What a research base is, and what a record carries:
   [references/research-base-model.md](references/research-base-model.md)
+- What each word of the base's vocabulary means, and where its rule is:
+  [references/research-base-glossary.md](references/research-base-glossary.md)
 - Every frontmatter key and rule, as a schema:
   [references/record.schema.yaml](references/record.schema.yaml)
 - Finding template: [assets/finding.md](assets/finding.md)
 - Idea template: [assets/idea.md](assets/idea.md)
 - Index generator:
-  `scripts/index.py --base <base> [--check | --undigested | --outflow]`
+  `scripts/index.py --base <base> [--check | --undigested | --outflow |
+  --graph <layer>/<file> [--depth N]]`
 - The base's checker, and the one frontmatter parser the index reads through:
   `scripts/validate_base.py --base <base>`

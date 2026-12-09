@@ -54,6 +54,21 @@ is a URL or a repository path, with an optional `path:Name` locator:
 A frozen record is not resolved: it pins its citations to a moment, when what it
 names existed.
 
+**A name that does not resolve is reported with its nearest valid names**, up
+to three, appended as `; did you mean: ...` after the message, which still
+says the name is missing, so a guess is never taken for a match. They are found
+with `difflib.get_close_matches` at its default cutoff:
+
+- for a missing `authority` or `covers` path, only the first component that
+  does not exist is matched, against the entries of the directory above it, and
+  each suggestion is the typed path with that one component replaced. The
+  filesystem is read; git is not called. An `authority` is never offered a path
+  inside one of the base's untracked layers, which the contract keeps out of
+  `authority`, and a `covers` entry is never offered one outside the base;
+- for a heading or a symbol locator, the names are the file's headings or its
+  symbols. A whole-word locator is offered none, because any word in the file
+  would be a candidate.
+
 `references/record.schema.yaml` restates these rules as documentation. This
 script does not read it -- a bundled script has no YAML parser -- and a test in
 the authoring repository pins the two in agreement.
@@ -68,6 +83,7 @@ from __future__ import annotations
 import argparse
 import ast
 import datetime
+import difflib
 import json
 import re
 import sys
@@ -351,8 +367,50 @@ def check_url(entry: str) -> tuple[str, str] | None:
     return None
 
 
-def check_authority(entry: str, root: Path) -> tuple[str, str] | None:
-    """Why a repository-path authority entry does not resolve, or None."""
+def did_you_mean(wanted: str, names: set[str] | list[str]) -> list[str]:
+    """Up to three of `names` near `wanted`, nearest first, at difflib's default cutoff."""
+    return difflib.get_close_matches(wanted, sorted(names), n=3)
+
+
+def suggest(matches: list[str]) -> str:
+    """The tail a missing-name message gains, or nothing when nothing is near."""
+    return "; did you mean: " + ", ".join(f"`{m}`" for m in matches) if matches else ""
+
+
+def nearest_paths(start: Path, relative: str, within: Path,
+                  excluded: tuple[Path, ...] = ()) -> list[str]:
+    """`relative` with its first missing component replaced by a near sibling.
+
+    Only that one component is matched, against the entries of the directory
+    above it, the way a shell's spelling correction fixes one directory at a
+    time. A sibling resolving outside `within`, or inside any of `excluded`, is
+    never offered.
+    """
+    def offered(child: Path) -> bool:
+        child = child.resolve()
+        return child.is_relative_to(within) and not any(
+            child.is_relative_to(path) for path in excluded)
+
+    parts = Path(relative).parts
+    directory = start
+    for index, part in enumerate(parts):
+        if not (directory / part).exists():
+            if not directory.is_dir():
+                return []
+            names = [child.name for child in directory.iterdir() if offered(child)]
+            matches = did_you_mean(part, names)
+            return ["/".join((*parts[:index], match, *parts[index + 1:])) for match in matches]
+        directory = directory / part
+    return []
+
+
+def check_authority(entry: str, root: Path,
+                    private: tuple[Path, ...] = ()) -> tuple[str, str] | None:
+    """Why a repository-path authority entry does not resolve, or None.
+
+    `private` holds the base's untracked layers, never offered as a near match,
+    because the contract names private material in `sources`, never here.
+    """
     if ABSOLUTE.match(entry):
         return "authority-outside-root", (
             f"`{entry}` is absolute; name it from the repository root")
@@ -361,7 +419,9 @@ def check_authority(entry: str, root: Path) -> tuple[str, str] | None:
     if not target.is_relative_to(root):
         return "authority-outside-root", f"`{relative}` resolves outside the repository"
     if not target.exists():
-        return "authority-target-missing", f"`{relative}` does not exist in the repository"
+        return "authority-target-missing", (
+            f"`{relative}` does not exist in the repository"
+            + suggest(nearest_paths(root, relative, root, private)))
     if not has_name:
         return None
 
@@ -373,27 +433,34 @@ def check_authority(entry: str, root: Path) -> tuple[str, str] | None:
     except UnicodeDecodeError:
         return unresolved, f"`{relative}` does not decode as UTF-8, so nothing in it is found"
     suffix = target.suffix.lower()
+    # A heading or a symbol has a bounded set of names to suggest from; a whole
+    # word could be any word in the file, so it is offered none.
+    names: set[str] = set()
     if suffix == ".py":
         words = name.split()
         wanted, what = (words[0] if words else ""), "symbol"
         try:
-            found = wanted in symbols(ast.parse(text))
+            names = symbols(ast.parse(text))
         except (SyntaxError, ValueError) as error:
             return unresolved, (
                 f"`{relative}` does not parse as Python ({error}), "
                 f"so `{wanted}` cannot be found")
+        found = wanted in names
     elif suffix in MARKDOWN:
         wanted, what = name.strip(), "heading"
-        found = wanted in headings(text)
+        names = headings(text)
+        found = wanted in names
     else:
         wanted, what = name.strip(), "whole word"
         found = bool(re.search(rf"(?<!\w){re.escape(wanted)}(?!\w)", text))
     if wanted and found:
         return None
-    return unresolved, f"`{entry}`: `{relative}` has no {what} `{wanted}`"
+    return unresolved, (f"`{entry}`: `{relative}` has no {what} `{wanted}`"
+                        + suggest(did_you_mean(wanted, names)))
 
 
-def check_record(base: Path, path: Path, layer: dict, root: Path | None) -> list[Finding]:
+def check_record(base: Path, path: Path, layer: dict, root: Path | None,
+                 private: tuple[Path, ...] = ()) -> list[Finding]:
     name = path.relative_to(base).as_posix()
     text, unreadable = read_record(base, path)
     if text is None:
@@ -443,7 +510,7 @@ def check_record(base: Path, path: Path, layer: dict, root: Path | None) -> list
                 # Collapsed by `validate` into one finding for the whole base.
                 problem = ("authority-root-missing", f"`{entry}` cannot be resolved")
             else:
-                problem = check_authority(entry, root)
+                problem = check_authority(entry, root, private)
             if problem:
                 report(*problem)
 
@@ -468,7 +535,8 @@ def check_record(base: Path, path: Path, layer: dict, root: Path | None) -> list
             if not target.is_relative_to(root):
                 report("covers-outside-base", f"`{entry}` resolves outside the base")
             elif not target.exists():
-                report("covers-target-missing", f"`{entry}` does not exist")
+                report("covers-target-missing", f"`{entry}` does not exist"
+                       + suggest(nearest_paths(path.parent, entry, root)))
     return findings
 
 
@@ -478,6 +546,8 @@ def validate(base: Path) -> list[Finding]:
     if layers is None:
         return findings
     repository = repository_root(base)
+    private = tuple((base / directory).resolve()
+                    for directory, layer in layers.items() if not layer["tracked"])
     for directory in sorted(layers):
         layer = layers[directory]
         root = base / directory
@@ -491,7 +561,7 @@ def validate(base: Path) -> list[Finding]:
             continue
         for path in sorted(root.glob("*.md")):
             if path.name.lower() not in NON_RECORDS:
-                findings.extend(check_record(base, path, layer, repository))
+                findings.extend(check_record(base, path, layer, repository, private))
     rootless = {name for name, rule, _ in findings if rule == "authority-root-missing"}
     if rootless:
         findings = [finding for finding in findings if finding[1] != "authority-root-missing"]

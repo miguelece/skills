@@ -1,0 +1,71 @@
+#!/bin/sh
+#
+# pre-commit: refuse a commit while the research base fails its own checks.
+#
+# Runs, from the working tree's root and on every commit:
+#
+#   validate_base.py --base <base>          the base against its contract
+#   index.py --base <base> --check          exit 1 if the index is stale
+#
+# and refuses the commit if either fails. It checks the working tree as it
+# stands, not the staged snapshot: a broken record staged and then fixed
+# without re-staging is committed, and an unstaged broken record the commit
+# does not include still refuses it.
+#
+# Every commit, not only one touching the base, because a living record's
+# authority can name any path in the repository.
+#
+# Three git config keys, each optional:
+#
+#   research-base.scripts   directory holding validate_base.py and index.py;
+#                           default: the research-base-init skill's scripts/
+#                           under ~/.claude/skills
+#   research-base.base      the base's directory, relative to the working
+#                           tree's root; default: the root itself
+#   research-base.python    the Python to run them with; default: python3,
+#                           else python
+#
+# Enable it by committing this file as .githooks/pre-commit with its
+# executable bit, then setting core.hooksPath to .githooks in each clone.
+# `git commit --no-verify` skips it deliberately.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+default_scripts="$HOME/.claude/skills/research-base-init/scripts"
+scripts=$(git config --get research-base.scripts)
+[ -n "$scripts" ] || scripts=$default_scripts
+
+if [ ! -f "$scripts/validate_base.py" ] || [ ! -f "$scripts/index.py" ]; then
+    {
+        echo "pre-commit: the research base's checks were not found."
+        echo "  tried: $scripts"
+        echo "  default: $default_scripts"
+        echo "Set the directory holding validate_base.py and index.py with"
+        echo "  git config research-base.scripts <directory>"
+        echo "or skip this check deliberately with git commit --no-verify."
+    } >&2
+    exit 1
+fi
+
+base=$(git config --get research-base.base)
+[ -n "$base" ] || base=.
+
+python=$(git config --get research-base.python)
+if [ -z "$python" ]; then
+    if python3 -c "" >/dev/null 2>&1; then
+        python=python3
+    else
+        python=python
+    fi
+fi
+
+"$python" "$scripts/validate_base.py" --base "$base" || {
+    echo "pre-commit: validate_base.py found problems in the base; commit refused." >&2
+    exit 1
+}
+"$python" "$scripts/index.py" --base "$base" --check || {
+    echo "pre-commit: the base's index is stale; regenerate it with" >&2
+    echo "  $python $scripts/index.py --base $base" >&2
+    exit 1
+}

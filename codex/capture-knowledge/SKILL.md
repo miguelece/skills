@@ -15,6 +15,9 @@ first. *Kind and tracking are independent axes* says why a capture is raw input
 and goes in the private layer, *Declaring the layers* says how a base names its
 layers, and *Citations, and which direction they are pinned in* gives the one
 form for naming a record in another repository.
+[references/research-base-glossary.md](references/research-base-glossary.md)
+glosses the base's vocabulary, capture and digest among it, and points at
+where each rule is.
 
 **The expensive failure is a capture that reaches a commit.** It may quote
 another repository's private material, and a commit is removable only by

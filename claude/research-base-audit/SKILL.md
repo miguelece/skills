@@ -197,6 +197,8 @@ retired to frozen. None of those is a step of this skill.
 
 - What a research base is, and what its audit is for:
   [references/research-base-model.md](references/research-base-model.md)
+- What each word of the base's vocabulary means, and where its rule is:
+  [references/research-base-glossary.md](references/research-base-glossary.md)
 - Every frontmatter key and rule, as a schema:
   [references/record.schema.yaml](references/record.schema.yaml)
 - The base's checker: `scripts/validate_base.py --base <base>`

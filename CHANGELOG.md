@@ -16,6 +16,25 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — research-tooling (glossary, graph, re-read, name suggestions, pre-commit hook)
+
+- **Behaviour change.** `synthesize-research` re-reads a finding, filed or
+  amended, against its own evidence and caveats and checks what the filing
+  changed against its cited sources, and an amended record's summary may
+  not describe only the older evidence.
+- **Behaviour change.** `research-base-init` offers a pre-commit hook,
+  `assets/pre-commit`, that runs `validate_base.py` and `index.py --check`
+  on every commit and fails closed when the scripts are absent.
+- `validate_base.py` suggests the nearest valid names when an authority,
+  `covers` path or locator does not resolve.
+- `index.py --graph RECORD [--depth N]` draws one record's citation
+  neighbourhood as Mermaid.
+- A pointer-only glossary of the research-base vocabulary,
+  `references/research-base-glossary.md`, ships with all four skills;
+  `index.py` writes it into a base `README.md` between its own
+  `GENERATED GLOSSARY` markers, and `--check` reports it stale when the
+  glossary changes.
+
 ### 2026-12-09 — task-board-management (cross-repository verdicts, descendant agents' cost, citation rules)
 
 - **Behaviour change.** An integrator verdict whose merge sits in another

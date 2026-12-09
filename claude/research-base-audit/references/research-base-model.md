@@ -349,6 +349,16 @@ names. A tracked record is named by its base-relative path, `<layer>/<file>`,
 with or without `.md`. A stored back-link would be a second copy of each
 citation, and the two would disagree as soon as one side was edited.
 
+**One record's neighbourhood can be drawn as well as listed.**
+`index.py --graph <layer>/<file>` prints Mermaid `flowchart` source for the
+record and every node within `--depth` steps of it, two by default, following
+`sources` both ways, so an idea is drawn with its findings and their captures.
+It draws the edges `--outflow` lists, a same-layer citation dropped, plus one
+to each `sources` entry that names no tracked record, labelled by its text and
+never looked up in the private layer, so the picture is the same on a fresh
+clone. A URL or a cross-repository reference is left out: it is readable in
+the record it sits in, and the picture is of the base's own pipeline.
+
 **The base records a proposal and its fate; planning stays on a board.** An
 idea's *Fate* is an append-only log of its reviews and status changes, and
 `target` says where it would land: `base` for an idea that improves the base or
@@ -367,11 +377,63 @@ records, and a hand-off is recorded only once it has happened, as
 | A record's regime, status, confidence | **no** — declared in frontmatter |
 | The undigested captures: each untracked-layer file no tracked record's `sources` names, less those `declined-captures.txt` names | **yes** — listed by `index.py --undigested`, never stored; the decline list it subtracts is hand-written and tracked at the base root, one line per declined capture, its name and the date |
 | The outflow: each tracked record, with the records in other layers whose `sources` name it, and the records nothing names | **yes** — listed by `index.py --outflow`, never stored |
+| The citation graph around one record: tracked records and the private-layer names their `sources` give, within a depth | **yes** — drawn by `index.py --graph` as Mermaid source, never stored |
+| The glossary in a base's `README.md`: the entries of `research-base-glossary.md`, which ships beside this contract | **yes** — written by `index.py` between the glossary markers, only where a README carries them, and reported stale by `--check` when the glossary changes |
 
 **Generated regions are delimited and never hand-edited.** Narrative outside the
 markers is hand-written and never touched by the generator. Regenerating is how
 a stale index is fixed; editing one by hand reintroduces the drift the rule
 exists to prevent.
+
+## Enforcing the checks at commit time
+
+**The base's two checks can gate every commit, through a git `pre-commit`
+hook.** Without one, a record that breaks the base is caught only if whoever
+wrote it remembered to run the checks. `research-base-init` ships the hook as
+its `assets/pre-commit` and offers it at adoption; any base can enable it the
+same way.
+
+**What it newly runs**, from the working tree's root, on every commit:
+
+```text
+<python> <scripts>/validate_base.py --base <base>
+<python> <scripts>/index.py --base <base> --check
+```
+
+It refuses the commit when either exits non-zero. It runs on every commit,
+not only one touching the base, because a living record's authority can name
+any path in the repository. It reads three git config keys, each optional:
+
+| Key | Default |
+| --- | --- |
+| `research-base.scripts`, the directory holding both scripts | the `research-base-init` skill's `scripts/` under `~/.claude/skills` |
+| `research-base.base`, the base's directory from the root | the repository's root |
+| `research-base.python`, the interpreter | `python3`, else `python` |
+
+**When the scripts are not found it refuses the commit**, naming the key, the
+path it tried and the default, and `git commit --no-verify` as the deliberate
+bypass. A check that silently skipped itself would be the remembered check
+again. No script is copied into the base: the hook reaches an installed skill.
+
+**To enable it**, in each clone that wants the gate:
+
+1. Copy the hook to `.githooks/pre-commit` at the repository's root.
+2. Commit it with its executable bit, because git ignores a hook without one
+   on Linux and macOS:
+   `git add .githooks/pre-commit` then
+   `git update-index --chmod=+x .githooks/pre-commit`.
+3. Point git at it: `git config core.hooksPath .githooks`. A relative path
+   is taken from the working tree's root, so one setting serves every
+   worktree.
+4. If the skills are installed elsewhere, set
+   `git config research-base.scripts <directory>`; if the base is not at the
+   root, set `git config research-base.base <directory>`.
+
+**It checks the working tree as it stands, not the staged snapshot.** A broken
+record that was staged and then fixed without re-staging is committed broken,
+and an unstaged broken record the commit does not include still refuses it.
+Staging everything a change wrote closes the first gap; the second is a visible
+refusal, not a false pass.
 
 ## Audit means re-verification, not reconciliation
 

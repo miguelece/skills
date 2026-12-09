@@ -5,6 +5,7 @@
     scripts/index.py --base <base> --check
     scripts/index.py --base <base> --undigested
     scripts/index.py --base <base> --outflow
+    scripts/index.py --base <base> --graph <layer>/<file> [--depth N]
 
 Derives the index tables from each record's frontmatter, so the one place a
 record's status and confidence are recorded is the record itself. Everything
@@ -12,8 +13,14 @@ between the BEGIN/END markers is owned by this script; everything outside them �
 the pipeline description, the privacy split, the conventions — is hand-written
 and never touched.
 
-`--check` rewrites nothing and exits 1 if the index is stale, for use as a
-pre-commit or review gate.
+**The glossary is a second region, written only where its own markers are**,
+`<!-- BEGIN GENERATED GLOSSARY -->` and `<!-- END GENERATED GLOSSARY -->`: the
+entries under *Terms* in `references/research-base-glossary.md`, which ships
+one directory up from this script. A README without those markers gets no
+glossary and is not refused for it.
+
+`--check` rewrites nothing and exits 1 if either region is stale, the glossary's
+included when the glossary has changed, for use as a pre-commit or review gate.
 
 **The index lists every record in every tracked layer the base's `base.json`
 declares** — exactly the population `validate_base.py` checks, read through its
@@ -53,6 +60,21 @@ counted. The reverse view is therefore derived, never stored: no record carries
 the list of what cites it. A record that does not decode is refused with exit 2,
 as the index refuses it.
 
+**`--graph RECORD [--depth N]` draws one record's citation neighbourhood** as
+bare Mermaid `flowchart` source on stdout, without a Markdown fence, and writes
+nothing. `RECORD` is named as `--outflow` names a record; one naming no tracked
+record is refused with exit 2, and so is a record that does not decode. Nodes
+are tracked records, labelled `<layer>/<file>`, and the `sources` entries that
+name no tracked record, labelled by their entry text, read from frontmatter
+alone: the untracked layer is never opened, not even for names. An entry
+naming a URL or another repository (`<repo>:<path>`, `<repo>@<sha>`) is left
+out. An edge runs from a record to each entry its `sources` names, less a
+citation from its own layer, as `--outflow` drops it; `informs` is not read.
+The neighbourhood is `RECORD` and every node within `--depth` steps of it, the
+edges followed both ways; `--depth` defaults to 2, which reaches an idea's
+findings and their captures, and is refused without `--graph`. Node ids are
+generated and labels quoted, so no file name can break the syntax.
+
 **The base is an argument, not a location.** This script is bundled into a skill
 payload, where no base exists at any depth, so deriving one from `__file__`
 would find nothing. `validate_base.py --base` takes the directory it operates on
@@ -74,6 +96,13 @@ import validate_base
 
 BEGIN = "<!-- BEGIN GENERATED INDEX -->"
 END = "<!-- END GENERATED INDEX -->"
+
+# The glossary sits in references/, a sibling of this script's scripts/
+# directory, in a source tree and in a bundle alike.
+GLOSSARY = Path(__file__).resolve().parent.parent / "references" / "research-base-glossary.md"
+GLOSSARY_BEGIN = "<!-- BEGIN GENERATED GLOSSARY -->"
+GLOSSARY_END = "<!-- END GENERATED GLOSSARY -->"
+TERMS = "## Terms"
 
 # Open work first, settled last, so what can still be acted on is read first.
 # A layer that declares its own `statuses` ranks them in its declaration order
@@ -239,14 +268,80 @@ def outflow(
     records, refusals = tracked_records(base, layers)
     if refusals:
         return [], refusals
-    cited = [(directory, linked, sources_of(text)) for directory, linked, _, text in records]
+    edges = citations(records)
     return [
-        (linked, [
-            citer for other, citer, entries in cited
-            if other != directory and any(names_entry(e, linked) for e in entries)
-        ])
-        for directory, linked, _, _ in records
+        (linked, list(dict.fromkeys(
+            citer for citer, cited, tracked in edges if tracked and cited == linked
+        )))
+        for _, linked, _, _ in records
     ], []
+
+
+# A `sources` entry naming a URL (`https://...`) or another repository
+# (`<repo>:<path>`, `<repo>@<sha>`), told apart by its form alone.
+ELSEWHERE = re.compile(r"^[^/\s:@]+(?::|@[0-9a-fA-F]{7,40}$)")
+
+
+def citations(
+    records: list[tuple[str, str, Path, str]],
+) -> list[tuple[str, str, bool]]:
+    """Every `sources` edge, as (citer, cited, whether cited is a tracked record).
+
+    A tracked record is cited as `outflow` names it, less a citation from the
+    citer's own layer. An entry naming no tracked record is cited by its own
+    text, read from frontmatter alone, unless it names a URL or another
+    repository, which is left out.
+    """
+    edges: list[tuple[str, str, bool]] = []
+    for directory, citer, _, text in records:
+        for entry in sources_of(text):
+            named = [
+                (other, linked) for other, linked, _, _ in records
+                if names_entry(entry, linked)
+            ]
+            edges += [
+                (citer, linked, True) for other, linked in named if other != directory
+            ]
+            if not named and not ELSEWHERE.match(entry):
+                edges.append((citer, entry, False))
+    return edges
+
+
+def graph(
+    base: Path, layers: dict[str, dict], record: str, depth: int
+) -> tuple[list[str], list[validate_base.Finding]]:
+    """One record's citation neighbourhood, as Mermaid `flowchart` source lines.
+
+    The neighbourhood is the record and every node within `depth` steps of it
+    through `citations`, followed both ways. Node ids are generated and labels
+    quoted, so no name can break the syntax.
+    """
+    records, refusals = tracked_records(base, layers)
+    if refusals:
+        return [], refusals
+    matches = [
+        linked for _, linked, _, _ in records
+        if not record.endswith("/") and names_entry(record, linked)
+    ]
+    if not matches:
+        return [], [(record, "record-unknown", "names no tracked record")]
+    edges = {(citer, cited) for citer, cited, _ in citations(records)}
+    reached, frontier = {matches[0]}, {matches[0]}
+    for _ in range(depth):
+        frontier = {
+            far for near_a, near_b in edges
+            for near, far in ((near_a, near_b), (near_b, near_a))
+            if near in frontier and far not in reached
+        }
+        reached |= frontier
+    ids = {label: f"n{i}" for i, label in enumerate(sorted(reached))}
+    lines = ["flowchart LR"]
+    lines += [f'    {ids[label]}["{label.replace(chr(34), "#quot;")}"]' for label in ids]
+    lines += [
+        f"    {ids[citer]} --> {ids[cited]}"
+        for citer, cited in sorted(edges) if citer in reached and cited in reached
+    ]
+    return lines, []
 
 
 def declined_entries(base: Path) -> tuple[list[str], list[validate_base.Finding]]:
@@ -302,14 +397,31 @@ def undigested(
     return sorted(names), []
 
 
-def splice(text: str, block: str) -> str:
-    start, end = text.find(BEGIN), text.find(END)
-    if start == -1 or end == -1 or end < start:
+def render_glossary(glossary: str) -> str:
+    """The glossary's entries, everything under its *Terms* heading, delimited."""
+    entries = glossary.split(f"\n{TERMS}\n", 1)[1].strip()
+    return "\n".join([
+        GLOSSARY_BEGIN,
+        "",
+        f"*Generated by `scripts/index.py` from `references/{GLOSSARY.name}` — "
+        "do not edit by hand.*",
+        "",
+        entries,
+        "",
+        GLOSSARY_END,
+    ])
+
+
+def splice(text: str, block: str, begin: str = BEGIN, end: str = END) -> str:
+    """Replace what lies between `begin` and `end`, the markers included."""
+    start, stop = text.find(begin), text.find(end)
+    if start == -1 or stop == -1 or stop < start:
+        name = "index" if begin == BEGIN else "glossary"
         raise SystemExit(
-            f"README.md has no generated-index block. Add these markers where the "
-            f"index belongs:\n\n{BEGIN}\n{END}"
+            f"README.md has no generated-{name} block. Add these markers where "
+            f"the {name} belongs:\n\n{begin}\n{end}"
         )
-    return text[:start] + block + text[end + len(END) :]
+    return text[:start] + block + text[stop + len(end) :]
 
 
 def main() -> int:
@@ -336,7 +448,21 @@ def main() -> int:
         action="store_true",
         help="list each tracked record with the records in other layers citing it",
     )
+    mode.add_argument(
+        "--graph",
+        metavar="RECORD",
+        help="print RECORD's citation neighbourhood as Mermaid flowchart source",
+    )
+    parser.add_argument(
+        "--depth",
+        type=int,
+        help="with --graph, the steps from RECORD to draw, both ways (default 2)",
+    )
     args = parser.parse_args()
+    if args.depth is not None and args.graph is None:
+        parser.error("--depth is valid only with --graph")
+    if args.depth is not None and args.depth < 0:
+        parser.error("--depth must not be negative")
 
     base = args.base
     if not base.is_dir():
@@ -380,6 +506,16 @@ def main() -> int:
             print(f"{record} <- {', '.join(citers) or 'nothing'}")
         return 0
 
+    if args.graph is not None:
+        depth = 2 if args.depth is None else args.depth
+        lines, refusals = graph(base, layers, args.graph, depth)
+        for name, rule, message in refusals:
+            print(f"{name}: [{rule}] {message}", file=sys.stderr)
+        if refusals:
+            return 2
+        print("\n".join(lines))
+        return 0
+
     readme = base / "README.md"
     if not readme.is_file():
         print(f"no README.md at {readme}", file=sys.stderr)
@@ -395,10 +531,19 @@ def main() -> int:
 
     current = readme.read_text(encoding="utf-8")
     updated = splice(current, render(rows, layers))
+    # The glossary region is opt-in: a README without its markers is left
+    # without one, never refused.
+    if GLOSSARY_BEGIN in updated:
+        if not GLOSSARY.is_file():
+            print(f"no glossary at {GLOSSARY}", file=sys.stderr)
+            return 2
+        glossary = render_glossary(GLOSSARY.read_text(encoding="utf-8"))
+        updated = splice(updated, glossary, GLOSSARY_BEGIN, GLOSSARY_END)
 
     if args.check:
         if current != updated:
-            print(f"STALE: {readme} index does not match the base's records")
+            print(f"STALE: {readme} generated regions do not match the base's "
+                  "records and the glossary")
             print(f"Run `index.py --base {base}` to regenerate.")
             return 1
         print("OK: index matches")
