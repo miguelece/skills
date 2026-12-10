@@ -144,6 +144,18 @@ sources:
     title: "joserfc documentation: JSON Web Token guide (decode, JWTClaimsRegistry)"
     url: https://jose.authlib.org/en/guide/jwt/
     date: 2026-11-26
+  - id: rfc-7519
+    title: "RFC 7519: JSON Web Token (JWT), May 2015"
+    url: https://www.rfc-editor.org/rfc/rfc7519.html
+    date: 2026-11-26
+  - id: authlib-1-9-11-claims-source
+    title: "Authlib v1.9.11 source, authlib/jose/rfc7519/claims.py (JWTClaims.validate, validate_aud)"
+    url: https://github.com/authlib/authlib/blob/v1.9.11/authlib/jose/rfc7519/claims.py
+    date: 2026-12-09
+  - id: joserfc-1-8-0-claims-source
+    title: "joserfc 1.8.0 source, src/joserfc/_rfc7519/claims.py (JWTClaimsRegistry.validate, validate_aud, check_value)"
+    url: https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/_rfc7519/claims.py
+    date: 2026-12-09
   - id: codeql-py-xml-bomb
     title: "CodeQL query help: XML internal entity expansion (py/xml-bomb)"
     url: https://codeql.github.com/codeql-query-help/python/py-xml-bomb/
@@ -276,6 +288,21 @@ findings:
       `JWTClaimsRegistry`'s `validate` after the decode.
     confidence: evidenced
     sources: [authlib-jwt-docs, joserfc-jwt-guide]
+  - id: jwt-time-claims-use-the-current-time
+    claim: >-
+      RFC 7519 sections 4.1.4 and 4.1.5 require the current date and time
+      to be before `exp` and on or after `nbf`, and allow implementers some
+      small leeway for clock skew, usually no more than a few minutes.
+    confidence: strong
+    sources: [rfc-7519]
+  - id: authlib-and-joserfc-validate-checks-audience-only-when-named
+    claim: >-
+      Authlib's `JWTClaims.validate()` and `joserfc`'s `JWTClaimsRegistry`
+      `validate` compare `exp` and `nbf` with the current time, but check
+      `aud` only when an `aud` option naming an expected `value` or
+      `values` was given, returning without a check when none was.
+    confidence: evidenced
+    sources: [authlib-1-9-11-claims-source, joserfc-1-8-0-claims-source]
   - id: pyjwt-checks-exp-only-when-present
     claim: >-
       PyJWT checks `exp` only when the token carries one and `verify_exp`
@@ -484,20 +511,39 @@ narrowed is below.
   audience where one issuer serves more than one relying party, and where
   the code read fixes which of the issuer's parties' tokens are accepted,
   such as by looking the token up among the providers this one trusts, it
-  has already made the decision `aud` would make. Such a token's expiry
-  turned off is still reported, because a leaked one then keeps working,
-  but two reads are passed, one whose time claims are compared by hand and
-  one whose claims only choose what to revoke or end, since neither lets a
-  lapsed token act as its user. An Authlib or `joserfc` decode with no
-  `validate()` call leaves the audience unchecked too, so there the two
-  reads are passed only where the issuer's parties are bounded as for the
-  audience form. An OpenID Connect `id_token_hint` decoded at the
-  provider's logout endpoint with expiry off is excluded when its
-  signature, issuer and audience are still checked: RP-Initiated Logout
-  requires the provider to validate that it issued the hint and has it
-  accept one whose `exp` has passed, and the hint's claims grant no
-  identity or access, only choose the session to end. With its audience or
-  issuer off as well, it is reported.
+  has already made the decision `aud` would make. Both expiry forms, an
+  Authlib or `joserfc` decode with no `validate()` call and `verify_exp` set
+  false, are cleared by a later check of the token's time claims before its
+  other claims are used, a validation call or `exp` and `nbf` compared by
+  hand with the current time, whoever issued the token, since a check that
+  refuses a lapsed token answers the `rationale`. A hand comparison may
+  allow at most 5 minutes of skew: RFC 7519 compares `exp` and `nbf` with
+  the current time and allows "usually no more than a few minutes" of
+  leeway, and 5 minutes is the module's reading of that, the threshold the
+  TypeScript module reports a `clockTolerance` above, not a number any
+  source gives. Clearing `verify_exp` opens no audience gap, because PyJWT
+  and python-jose still refuse a token carrying `aud` when no audience is
+  passed. Clearing the first form does need an audience branch: Authlib's
+  `JWTClaims.validate()` and `joserfc`'s `JWTClaimsRegistry` `validate`
+  compare `exp` and `nbf` with the current time but check no audience
+  unless an `aud` option names an expected value, so a bare `validate()`
+  on a third-party identity provider's token leaves the gap RFC 8725 names
+  open. That branch is read as the TypeScript module's audience form is,
+  on a key set whose URL in the code read names a provider the repository
+  does not run, a URL read from configuration leaving the case unresolved,
+  and it covers a decode with no `validate()` call too, which names no
+  audience either. An own-issued token's expiry turned off is still
+  reported, because a leaked one then keeps working, and the only read
+  passed for it is one whose claims only choose what to revoke or end,
+  since that lets no lapsed token act as its user; with Authlib or `joserfc`
+  it is passed only where the issuer's parties are bounded as for the
+  audience form, since the audience is unchecked there too. An OpenID
+  Connect `id_token_hint` decoded at the provider's logout endpoint with
+  expiry off is excluded when its signature, issuer and audience are still
+  checked: RP-Initiated Logout requires the provider to validate that it
+  issued the hint and has it accept one whose `exp` has passed, and the
+  hint's claims grant no identity or access, only choose the session to
+  end. With its audience or issuer off as well, it is reported.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a

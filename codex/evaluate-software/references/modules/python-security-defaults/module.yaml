@@ -161,7 +161,33 @@ checks:
       for Authlib or a `JWTClaimsRegistry`'s `validate` for joserfc; or a
       PyJWT `jwt.decode` or `jwt.decode_complete`, or a python-jose
       `jwt.decode`, with signature verification left on and `verify_exp` or
-      `verify_aud` set false in its `options`. Validation done in a helper
+      `verify_aud` set false in its `options`. The first form, and the second
+      with `verify_exp` set false, are reported only where no later check of
+      the token's time claims comes before its other claims are used: a
+      validation call, a `validate()` call under the first form or a second
+      decode of the same token with `verify_exp` left on under the second,
+      or the `exp` it carries, and its `nbf` where the decode leaves that
+      unchecked, compared, in the code read, with the current time and a
+      token outside them refused, allowing at most 5 minutes of clock skew
+      and given no fixed clock. A comparison counts when it is made whenever
+      the token carries the claim, as the libraries make theirs, and none is
+      needed of a claim the code read shows its issuer never sets. A check
+      of its audience, issuer, `iat` or any other claim alone is not one. An
+      allowance read from configuration is judged by the value the code read
+      gives it when none is configured, and leaves the case unresolved where
+      the code read gives none. An Authlib or `joserfc` decode whose key
+      comes from a third-party identity provider's key set (JWKS) is also
+      reported, with or without a `validate()` call, where its validation
+      names no expected `aud` value: no `aud` entry giving a `value` or
+      `values` in Authlib's `claims_options` or among the `JWTClaimsRegistry`'s
+      claims, which a decode with no `validate()` call also lacks, since
+      `validate()` checks no audience unless one is named. The key set
+      is shown by its URL in the code read, as fetched and imported as
+      the key set, such as by Authlib's `JsonWebKey.import_key_set` or
+      `joserfc`'s `KeySet.import_key_set`, naming an identity provider the
+      repository does not run, such as Google, Microsoft, Auth0, Okta or
+      Amazon Cognito. A URL read from configuration whose value is not in
+      the code read leaves the case unresolved. Validation done in a helper
       whose source cannot be read leaves the case unresolved. Not this
       defect: a PyJWT call that only omits `require=["exp"]`, since PyJWT
       checks `exp` whenever the token carries one, and whether the issuer
@@ -176,14 +202,12 @@ checks:
       among the providers this one trusts; `verify_exp` set false on such a
       token, or such a token decoded by Authlib or `joserfc` with no
       `validate()` call where its parties are bounded the same way, only
-      where the `exp` it carries, and its `nbf` where the decode leaves that
-      unchecked, are compared, in the code read, with the current time and a
-      token outside them is refused before its other claims are used, or
       where its claims only choose the tokens or sessions to revoke or end
       and it is not an `id_token_hint`, while any other such token with
-      `verify_exp` set false or no `validate()` call is still reported;
-      `verify_aud` set false with the `aud` claim compared, in the code
-      read, with the application's own client id before the claims are used;
+      `verify_exp` set false or no `validate()` call is not exempt on this
+      ground; `verify_aud` set false, or a validation naming no expected
+      `aud` value, with the `aud` claim compared, in the code read,
+      with the application's own client id before the claims are used;
       an OpenID Connect `id_token_hint` decoded at the provider's own logout
       endpoint with `verify_exp` false and its signature, issuer and
       audience still checked, an `issuer` and an `audience` passed and
@@ -200,11 +224,15 @@ checks:
       accepted.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9
+      - https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.4
+      - https://www.rfc-editor.org/rfc/rfc7519.html#section-4.1.5
       - https://docs.authlib.org/en/latest/jose/jwt.html
       - https://jose.authlib.org/en/guide/jwt/
+      - https://github.com/authlib/authlib/blob/v1.9.11/authlib/jose/rfc7519/claims.py
+      - https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/_rfc7519/claims.py
       - https://github.com/jpadilla/pyjwt/blob/master/jwt/api_jwt.py
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
-    findings: [jwt-audience-must-be-validated, authlib-and-joserfc-decode-leaves-claims-unvalidated, pyjwt-checks-exp-only-when-present, logout-hint-is-accepted-after-expiry]
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, authlib-and-joserfc-decode-leaves-claims-unvalidated, authlib-and-joserfc-validate-checks-audience-only-when-named, pyjwt-checks-exp-only-when-present, logout-hint-is-accepted-after-expiry]
   - id: python-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by

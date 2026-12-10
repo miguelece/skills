@@ -6,15 +6,18 @@
 # file, and as an import in a `.py` file or a notebook cell, because a Python
 # project can reach a database while declaring no dependency at all, its code
 # cannot avoid importing the client, and the standard library's `sqlite3` is in
-# no dependency file. An import entry names what code imports, such as `MySQLdb`
-# for mysqlclient; `psycopg2` is named beside `psycopg` because it is not one of
-# its submodules. The checks judge no test file and no schema migration. They
-# read migrations only to learn what the schema enforces. No check judges code
-# reaching MongoDB, whether through Prisma, with `mongodb` as the provider of
-# its schema's `datasource` block, or through any other client; the Prisma
-# triggers load the module for such a project too. A database write and a
-# message published beside it belong to a messaging module. What a check reads
-# for a diff follows the module contract's `diff` input kind.
+# no dependency file. The built-in SQLite modules of Node and Bun, `node:sqlite`
+# and `bun:sqlite`, are in no `package.json` either, so they are looked for only
+# as an import in a JavaScript or TypeScript file. An import entry names what
+# code imports, such as `MySQLdb` for mysqlclient; `psycopg2` is named beside
+# `psycopg` because it is not one of its submodules. The checks judge no test
+# file and no schema migration. They read migrations only to learn what the
+# schema enforces. No check judges code reaching MongoDB, whether through
+# Prisma, with `mongodb` as the provider of its schema's `datasource` block, or
+# through any other client; the Prisma triggers load the module for such a
+# project too. A database write and a message published beside it belong to a
+# messaging module. What a check reads for a diff follows the module contract's
+# `diff` input kind.
 #
 # Two terms used in the checks' evidence:
 #
@@ -112,6 +115,8 @@ triggers:
     - "python:aiosqlite"
     - "python:supabase"
     - "python:sqlite3"
+    - "javascript:node:sqlite"
+    - "javascript:bun:sqlite"
 inputs: [diff, repository]
 phases: [static]
 checks:

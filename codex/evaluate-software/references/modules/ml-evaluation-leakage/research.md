@@ -198,8 +198,7 @@ What the triggers still miss:
   such as `setup.cfg`, a `Pipfile`, `environment.yaml` or
   `requirements-dev.txt`, with no `.py` file or notebook importing it.
 - **Training code in a file the import trigger does not read**, such as a
-  `.pyx` file, an IPython `.ipy` script, which a notebook's `%run` can run,
-  or a notebook in a format other than Jupyter's.
+  `.pyx` file or a notebook in a format other than Jupyter's.
 - **A library the triggers do not name**, such as `transformers` on its own
   or JAX without Optax, under either trigger.
 

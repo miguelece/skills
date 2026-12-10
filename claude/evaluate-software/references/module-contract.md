@@ -44,7 +44,13 @@ architecture or a design practice. It is never listed with a language.
 
 **Triggers** say when the router loads the module. Each kind is a list of
 strings, and every header writes all six, as `[]` where empty, so a header
-that omits a kind is refused:
+that omits a kind is refused. Every kind matches within the scope only, and
+the scope leaves out an installed environment, since the packages installed
+there are not the project's code: a directory holding a `pyvenv.cfg`, a
+`site-packages` or `dist-packages` directory, or a `node_modules` directory,
+at any depth, or a Go `vendor` directory, one with a `vendor/modules.txt`
+file. Each one's root directory is recorded in `input.excluded`, and a scope
+the request itself names inside one is read as asked:
 
 - `files`: glob patterns over paths, such as `**/test_*.py`.
 - `manifests`: a manifest file, optionally with a marker inside it, written
@@ -66,23 +72,34 @@ that omits a kind is refused:
   own kind, and the router runs the line unchanged, from that file's
   directory.
 - `imports`: a module that code imports, written `language:module`, such as
-  `python:sklearn`. It names the import name, which is what code writes,
-  not the package name a manifest lists (`sklearn`, not `scikit-learn`). For
-  Python it matches an `import` or `from ... import` statement naming that
-  module or a submodule of it, in a `.py` file or in a notebook's code cell.
-  Three cases at its edges do not match. A `.pyi` stub does not match, since
-  a stub declares types for a checker and holds no code to judge. A notebook
-  magic is not an import statement, so a `%run` matches nothing itself, and
-  the file it runs matches only as a file of its own in the scope, since the
-  trigger reads files by kind rather than following what runs. A file inside
-  an installed environment does not match, which is a file under a directory
-  holding a `pyvenv.cfg`, or under a `site-packages` or `dist-packages`
-  directory, at any depth, since the packages installed there are not the
-  project's code. Use it where code must import a library to do what the
-  module judges, so the module loads where the repository declares no
-  dependency. For a diff, the import may sit anywhere in the repository at
-  the diff's head, as a manifest is read, since the evidence a check rests
-  on may lie outside the changed lines.
+  `python:sklearn`. It names the import name, which is what code writes, not the
+  package name a manifest lists (`sklearn`, not `scikit-learn`). For Python it
+  matches an `import` or `from ... import` statement naming that module or a
+  submodule of it, in a `.py` file or in a notebook's code cell. Two more script
+  types are read too: a `.pyw` script is read as a `.py` file, since it is the
+  same Python, run without a console window; and an IPython `.ipy` script is
+  read as a notebook's code cell is, since it holds imports beside magics and
+  shell escapes as a cell may, its magics and shell escapes matching nothing.
+  Two cases at its edges do not match. A `.pyi` stub does not match, since a
+  stub declares types for a checker and holds no code to judge. A notebook magic
+  is not an import statement, so a `%run` matches nothing itself, and the file
+  it runs matches only as a file of its own in the scope, since the trigger
+  reads files by kind rather than following what runs. An entry's language is
+  the text before its first colon, so `javascript:node:sqlite` names
+  `node:sqlite`. A `javascript` entry covers JavaScript and TypeScript alike,
+  since TypeScript writes its imports in JavaScript's grammar and resolves the
+  same specifiers. It matches, in a `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`,
+  `.mts`, `.cts` or `.tsx` file, an `import` declaration, a side-effect import
+  among them; an `export ... from`; TypeScript's `import x = require('x')`; and
+  a `require()` call or a dynamic `import()` with a string-literal specifier.
+  Each matches the specifier or a subpath of it, as Python's matches a
+  submodule. Two cases do not match: a type-only import or export, which
+  TypeScript erases, so it loads nothing; and a `.d.ts`, `.d.mts` or `.d.cts`
+  declaration file, which declares types and holds no code, as a stub does. Use
+  it where code must import a library to do what the module judges, so the
+  module loads where the repository declares no dependency. For a diff, the
+  import may sit anywhere in the repository at the diff's head, as a manifest is
+  read, since the evidence a check rests on may lie outside the changed lines.
 
 **Input kinds**, as the report schema enumerates them:
 

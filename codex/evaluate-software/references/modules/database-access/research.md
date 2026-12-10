@@ -277,6 +277,12 @@ file, so only its import can name it. An import entry names what code imports:
 `MySQLdb` for mysqlclient, `tortoise` for Tortoise ORM, and both `psycopg` and
 `psycopg2`, since the second is not a submodule of the first.
 
+The built-in SQLite modules of the JavaScript runtimes, Node's `node:sqlite`
+and Bun's `bun:sqlite`, are looked for as imports too, since no `package.json`
+names a runtime's built-in, so only the code's import can name it. Their
+entries are `javascript:node:sqlite` and `javascript:bun:sqlite`, read in any
+JavaScript or TypeScript source file.
+
 The Prisma markers also match a MongoDB project, which no check judges: Prisma
 names the database in the schema's `datasource` block, and neither marker reads
 it. They are kept because a marker on the schema's provider would miss a
@@ -298,9 +304,12 @@ What the triggers still miss:
 - **A client named only in a dependency file the triggers do not read**, such
   as `setup.py`, `setup.cfg` or a `Pipfile`, with no `.py` file or notebook
   importing it.
-- **The built-in SQLite modules of the JavaScript runtimes**, `node:sqlite` and
-  `bun:sqlite`, which no `package.json` names and the import trigger does not
-  read, since it reads only Python.
+- **A JavaScript or TypeScript client loaded through a computed specifier**,
+  such as `require(name)` or `import(name)` with a name built at run time,
+  since only a string-literal specifier names what is loaded.
+- **A client imported only in a Vue or Svelte component's `<script>` block**,
+  since the import trigger reads JavaScript and TypeScript source files, and a
+  component file is neither.
 
 ## What this does not cover
 

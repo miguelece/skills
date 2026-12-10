@@ -54,7 +54,14 @@ Decide the input kind and the phases before reading any module.
   the kind decides which modules can load.
 - **The scope**, in `input.scope`, exact enough to repeat the run: the
   revision range, the root path and revision, or the document path. Anything
-  left out on purpose goes in `input.excluded`.
+  left out on purpose goes in `input.excluded`. An installed environment
+  inside the scope is left out of it, for every trigger kind and every check,
+  since the packages installed there are not the project's code, and each
+  one's root directory goes in `input.excluded`. One is a directory holding a
+  `pyvenv.cfg`, a `site-packages` or `dist-packages` directory, or a
+  `node_modules` directory, at any depth, or a Go `vendor` directory, one with
+  a `vendor/modules.txt` file. A scope the request itself names inside one is
+  read as asked.
 - **The phases asked for**, in `phases.requested`. A request that names no
   phase asks for `static`.
 - **A request for the dynamic phase** runs at step 4, after the static phase
@@ -89,14 +96,20 @@ Decide the input kind and the phases before reading any module.
      an import statement naming that module or a submodule of it in a `.py` file
      or a notebook's code cell in the scope (for a diff, anywhere in the
      repository at the diff's head, whether or not the diff changes that file),
-     where a `.pyi` stub does not match, a `%run` matches nothing itself, as a
-     magic and not an import, and a file under a directory holding a
-     `pyvenv.cfg`, or under a `site-packages` or `dist-packages` directory at
-     any depth, does not match, an exclusion of this trigger's alone that leaves
-     the scope unchanged; or, for the two design kinds, a `design-markers` entry
-     appears anywhere in the design read, as a word or a heading, or a
-     `design-headings` entry appears there only as a heading, never as a word in
-     the prose.
+     where a `.pyw` script is read as a `.py` file and an IPython `.ipy` script
+     is read as a notebook's code cell is, its magics and shell escapes matching
+     nothing, and where a `.pyi` stub does not match and a `%run` matches
+     nothing itself, as a magic and not an import, and a `javascript` entry, its
+     language being the text before its first colon, so that
+     `javascript:node:sqlite` names `node:sqlite`, matches the specifier or a
+     subpath of it in an `import` declaration, a side-effect import among them,
+     an `export ... from`, an `import x = require('x')`, or a `require()` or
+     dynamic `import()` with a string-literal specifier, in a `.js`, `.mjs`,
+     `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` or `.tsx` file, never in a type-only
+     import or export or a `.d.ts`, `.d.mts` or `.d.cts` declaration file; or,
+     for the two design kinds, a `design-markers` entry appears anywhere in the
+     design read, as a word or a heading, or a `design-headings` entry appears
+     there only as a heading, never as a word in the prose.
 4. Record each chosen module in `modules.loaded`, its reason the trigger that
    matched, quoted. Record every other listed module in `modules.skipped`,
    its reason the header field that ruled it out: the input kind, the phase,

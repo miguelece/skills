@@ -565,11 +565,20 @@ narrowed is below.
   was not meant to be; it is not `critical`, because the attacker still
   needs a token the provider issued for that user. A token the repository's
   own service issues and verifies is excluded from the audience form only,
-  since there the issuer serves only this one party. Such a token's unchecked
-  expiry is still reported, because a leaked one then keeps working, but two
-  reads are passed, one whose time claims are compared by hand and one whose
-  claims only choose what to revoke or end, since neither lets a lapsed token
-  act as its user. A key-set URL read from configuration does not show whose
+  since there the issuer serves only this one party. Each expiry form is
+  cleared by a later check of the token's time claims before its other claims
+  are used, a second verify given none of the expiry options or `exp` and
+  `nbf` compared by hand with the current time, whoever issued the token,
+  since a check that refuses a lapsed token answers the `rationale`; the
+  expiry options leave the `audience` option alone, so clearing them opens no
+  audience gap. A hand comparison may allow at most 5 minutes of skew, the
+  same reading of the RFC's "few minutes" as the tolerance threshold, so a
+  comparison never clears what a `clockTolerance` of the same width is
+  reported under; a `maxAge` bounds `iat`, not `exp`, so it is not one. An
+  own-issued token's unchecked expiry is still reported, because a leaked one
+  then keeps working, and the only read passed for it is one whose claims only
+  choose what to revoke or end, since that lets no lapsed token act as
+  its user. A key-set URL read from configuration does not show whose
   provider it is, so it is unresolved. An OpenID Connect `id_token_hint`
   verified at the provider's logout endpoint with expiry off, by
   `ignoreExpiration` or a fixed clock, is excluded when its signature, issuer

@@ -16,6 +16,34 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — software-evaluation (imports for .pyw, .ipy, JavaScript and TypeScript; installed environments out of scope; Python and TypeScript JWT hand comparisons)
+
+- **Behaviour change.** `evaluate-software` leaves an installed environment
+  out of the evaluation's scope, for every trigger kind and every check, and
+  records each one's root in `input.excluded`: a directory holding a
+  `pyvenv.cfg`, a `site-packages`, `dist-packages` or `node_modules`
+  directory, or a Go `vendor` directory with a `vendor/modules.txt`. A
+  module whose only match sat inside one no longer loads, unless the request
+  names that directory as the scope.
+- **Behaviour change.** The `imports` trigger reads a `.pyw` script as a
+  `.py` file and an IPython `.ipy` script as a notebook's code cell, so a
+  module whose only matching import sits in one of those now loads.
+- **Behaviour change.** The `imports` trigger also reads JavaScript and
+  TypeScript, through a `javascript:` prefix (an entry's language ends at
+  its first colon). It matches string-literal `import`, `export ... from`,
+  `import = require`, `require()` and `import()` forms in `.js`, `.mjs`,
+  `.cjs`, `.jsx`, `.ts`, `.mts`, `.cts` and `.tsx` files, skipping
+  type-only imports and declaration files. `database-access` also loads on
+  an import of `node:sqlite` or `bun:sqlite`.
+- **Behaviour change.** The TypeScript and Python JWT claims checks no
+  longer report an expiry switch whose time claims are compared by hand on a
+  token the repository did not issue; they report a hand comparison allowing
+  more than 5 minutes of skew. The Python check also reports an Authlib or
+  `joserfc` decode on a third-party key set whose validation names no
+  audience, unless the code compares the `aud` claim by hand with the
+  application's own client id, as the TypeScript and Go checks already
+  allow.
+
 ### 2026-12-09 — software-evaluation (Go JWT leeway and clocks, DPoP proofs, database imports)
 
 - **Behaviour change.** Go `jwt-claims-not-validated`: the second form also

@@ -154,11 +154,21 @@ checks:
       literal constant time or is traced to the request; or a large clock
       tolerance, a `clockTolerance` on either library given as a literal of
       more than 5 minutes, a number of seconds above 300 or, for `jose`, a
-      duration string longer than 5 minutes. An injected or computed clock,
-      such as a `now` passed in, leaves the case unresolved unless its
-      source is read and shows a literal time or the request, and so does a
-      tolerance read from a constant or configuration whose value is not in
-      the code read. The audience form is a `jsonwebtoken` `verify`, or a
+      duration string longer than 5 minutes. Each is an expiry form only
+      where no later check of the token's time claims comes before its
+      other claims are used: a second `verify` or `jwtVerify` of the same
+      token given none of these options, or the `exp` and `nbf` it carries
+      compared, in the code read, with the current time and a token outside
+      them refused, allowing at most 5 minutes of clock skew and given no
+      fixed clock. A comparison counts when it is made whenever the token
+      carries the claim, as the libraries make theirs, and none is needed of
+      a claim the code read shows its issuer never sets. A check of its
+      audience, issuer, `iat` or any other claim alone is not one, a
+      `maxAge` included. An injected or computed clock, such as a `now`
+      passed in, leaves the case unresolved unless its source is read and
+      shows a literal time or the request, and so does a tolerance or a
+      comparison's skew read from a constant or configuration whose value is
+      not in the code read. The audience form is a `jsonwebtoken` `verify`, or a
       `jose` `jwtVerify`, whose key comes from a third-party identity
       provider's key set (JWKS), with no `audience` option. The key set is
       shown by its URL in the code read, as passed to `jose`'s
@@ -172,12 +182,10 @@ checks:
       refresh token or session looked up and found valid; a verify in a
       test, in any of the forms above; under the audience form, a token the
       repository's own service issues and verifies, with a key it holds or a
-      key set it publishes; under an expiry form, such a token only where the
-      `exp` and `nbf` it carries are compared, in the code read, with the
-      current time and a token outside them is refused before its other
-      claims are used, or where its claims only choose the tokens or sessions
-      to revoke or end and it is not an `id_token_hint`, while any other such
-      token under an expiry form is still reported; an `aud` compared, in the
+      key set it publishes; under an expiry form, such a token only where its
+      claims only choose the tokens or sessions to revoke or end and
+      it is not an `id_token_hint`, while any other such token under an
+      expiry form is not exempt on this ground; an `aud` compared, in the
       code read, with the application's own client id before the claims are
       used; an OpenID Connect `id_token_hint` verified at the provider's own
       logout endpoint with `ignoreExpiration: true`, or with a fixed
