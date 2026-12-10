@@ -33,13 +33,19 @@ Copy the skill directory you want into your runtime's skills directory:
 cp -r claude/<skill> ~/.claude/skills/<skill>
 
 # Codex
-cp -r codex/<skill> ~/.codex/skills/<skill>
+mkdir -p ~/.agents/skills
+cp -r codex/<skill> ~/.agents/skills/<skill>
 ```
 
 For Claude Code, `~/.claude/skills/` makes a skill available everywhere;
 `<project>/.claude/skills/` scopes it to one repository. Copy the whole
 directory — `references/`, `scripts/`, and `assets/` are part of the skill, and
 a `SKILL.md` on its own will fail partway through.
+
+For Codex, `~/.agents/skills/` makes a skill available everywhere;
+`<repo>/.agents/skills/` scopes it to one repository, and Codex before 0.95.0
+reads only `~/.codex/skills/`, which later versions still read for
+compatibility.
 
 Every skill triggers on description match, so you can simply describe the job
 ("audit the task board", "write a handoff"). The two exceptions are **commit**
