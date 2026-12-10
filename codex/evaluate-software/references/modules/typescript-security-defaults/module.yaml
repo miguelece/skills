@@ -119,10 +119,30 @@ checks:
       that is returned, logged in, granted or written to, such as a session, a
       counter or a last-seen time, before the verify succeeds or on its
       failure path is still this defect, as is a user looked up by `sub` with
-      no verify. Claims only logged or displayed are not this defect either. A
-      service that relies on a gateway or proxy in front of it to verify the
-      token is named as unresolved, since whether every route to it passes
-      that gateway is not in the code read.
+      no verify. Claims only logged or displayed are not this defect either.
+      Nor are claims read from an `id_token` in the response of a token
+      request the server itself sends to the identity provider's token
+      endpoint, a code exchange or a refresh, traced in the code read: a
+      field decoded from the body of a POST the code sends to the token URL,
+      through `fetch` or an HTTP client such as `https.request` or `axios`.
+      That holds only while the request keeps certificate checks on, with no
+      `rejectUnauthorized: false` in its options or those of the agent or
+      dispatcher it uses, such as an `https.Agent` or an undici `Agent`'s
+      `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0`, in the
+      code read or in the environment the repository starts it with, and the
+      token URL is not written `http://`, since OpenID Connect lets a
+      validated TLS channel to the token endpoint stand in for the signature,
+      and for no other ID token. A TLS switch or token URL read from
+      configuration is judged by the value the code read gives it when none is
+      configured, and leaves the case unresolved where the code read gives none.
+      A client or token URL whose source or value cannot be read, one taken from
+      a discovery document included, or a helper between the exchange and the
+      decode whose source cannot be read, leaves the case unresolved. An
+      `id_token` traced to the request, its header, a cookie, the body or the
+      query, such as one a browser or mobile app posts after signing in on its
+      own, is still this defect. A service that relies on a gateway or proxy in
+      front of it to verify the token is named as unresolved, since whether
+      every route to it passes that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -137,7 +157,13 @@ checks:
       - https://github.com/github/codeql/blob/main/javascript/ql/src/experimental/Security/CWE-347/decodeJwtWithoutVerification.qhelp
       - https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
       - https://github.com/auth0/jwt-decode/blob/v4.0.0/lib/index.ts
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, jwt-decode-functions-do-not-verify, jwt-simple-and-jwt-decode-skip-verification]
+      - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
+      - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
+      - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, jwt-decode-functions-do-not-verify, jwt-simple-and-jwt-decode-skip-verification, oidc-token-endpoint-id-token-rests-on-tls, node-tls-checks-certificates-unless-turned-off]
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -194,8 +220,21 @@ checks:
       since RP-Initiated Logout lets the provider accept the hint after its
       `exp` and its claims only choose the session to end, while a hint
       verified with its audience or issuer unchecked as well is still
-      reported; and a decode with no verify, which
-      `typescript-security-defaults/jwt-signature-not-verified` reads.
+      reported; under the audience form, a token read from the response of
+      a token request the server itself sends to the identity provider's
+      token endpoint, a code exchange or a refresh, traced in the code read
+      to the body of a POST the code sends to the token URL, through `fetch`
+      or an HTTP client, with no `rejectUnauthorized: false` on the request
+      or the agent or dispatcher it uses, no `NODE_TLS_REJECT_UNAUTHORIZED`
+      set to `0`, and a token URL not written `http://`, since the server
+      fetched it for itself and no one presents it, while a TLS switch or
+      token URL read from configuration is judged by the value the code read
+      gives it when none is configured and is unresolved where the code read
+      gives none, a client, token URL or helper whose source or value cannot
+      be read, a discovery document's included, leaves the case unresolved,
+      and a token traced to the request is still reported; and a decode with
+      no verify, which `typescript-security-defaults/jwt-signature-not-verified`
+      reads.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -211,7 +250,13 @@ checks:
       - https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/verify.js
       - https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
-    findings: [jwt-expiry-must-be-enforced, jwt-time-claims-use-the-current-time, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, verify-time-and-tolerance-options-move-the-check, audience-is-checked-only-when-named, logout-hint-is-accepted-after-expiry]
+      - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
+      - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
+      - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
+    findings: [jwt-expiry-must-be-enforced, jwt-time-claims-use-the-current-time, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, verify-time-and-tolerance-options-move-the-check, audience-is-checked-only-when-named, logout-hint-is-accepted-after-expiry, oidc-token-endpoint-id-token-rests-on-tls, node-tls-checks-certificates-unless-turned-off]
   - id: typescript-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by

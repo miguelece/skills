@@ -160,6 +160,39 @@ def user_by_token(token: str) -> User | None:
     return user
 ```
 
+**Not this defect, a token-endpoint ID token.** The server redeems the code
+itself, through an `httpx` POST to the provider's `https` token URL on a
+client that keeps its certificate checks, and reads the `id_token` from that
+response, so the validated TLS channel to the token endpoint stands in for
+the signature. The same decode of an `id_token` the browser posted would be
+reported, and so would this one if the client were built with `verify=False`:
+
+```python
+import httpx
+import jwt
+
+TOKEN_URL = "https://oauth2.googleapis.com/token"
+
+
+async def callback(request: Request) -> Response:
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            TOKEN_URL,
+            data={
+                "grant_type": "authorization_code",
+                "code": request.query_params["code"],
+                "redirect_uri": REDIRECT_URI,
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+            },
+        )
+    response.raise_for_status()
+    claims = jwt.decode(
+        response.json()["id_token"], options={"verify_signature": False}
+    )
+    return sessions.start(claims["sub"])
+```
+
 ## python-security-defaults/jwt-claims-not-validated
 
 **Bad.** Authlib verifies the signature, but the claims are used without
@@ -178,6 +211,84 @@ def current_user(token: str) -> User:
 
 **Good.** The claims are validated, expiry included, before `sub` is used,
 with the audience this service accepts required:
+
+```python
+from authlib.jose import JsonWebToken
+
+rs256_jwt = JsonWebToken(["RS256"])
+
+
+def current_user(token: str) -> User:
+    claims = rs256_jwt.decode(
+        token,
+        PUBLIC_KEY_PEM,
+        claims_options={"aud": {"essential": True, "value": "orders-api"}},
+    )
+    claims.validate()
+    return users.get(claims["sub"])
+```
+
+**Bad, leeway.** PyJWT checks `exp` on the bearer token, but the leeway lets
+a token that expired a day ago still act as its user:
+
+```python
+from datetime import timedelta
+
+import jwt
+
+
+def bearer_user(request: Request) -> User:
+    token = request.headers["Authorization"].removeprefix("Bearer ")
+    claims = jwt.decode(
+        token,
+        PUBLIC_KEY_PEM,
+        algorithms=["RS256"],
+        audience="orders-api",
+        leeway=timedelta(hours=24),
+    )
+    return users.get(claims["sub"])
+```
+
+**Good, leeway.** The leeway covers clock skew between servers and no more:
+
+```python
+import jwt
+
+
+def bearer_user(request: Request) -> User:
+    token = request.headers["Authorization"].removeprefix("Bearer ")
+    claims = jwt.decode(
+        token,
+        PUBLIC_KEY_PEM,
+        algorithms=["RS256"],
+        audience="orders-api",
+        leeway=30,
+    )
+    return users.get(claims["sub"])
+```
+
+**Bad, fixed clock.** A `now` left from a test holds the time Authlib
+compares `exp` with at a literal timestamp, so a token that expired after it
+keeps working:
+
+```python
+from authlib.jose import JsonWebToken
+
+rs256_jwt = JsonWebToken(["RS256"])
+
+
+def current_user(token: str) -> User:
+    claims = rs256_jwt.decode(
+        token,
+        PUBLIC_KEY_PEM,
+        claims_options={"aud": {"essential": True, "value": "orders-api"}},
+    )
+    claims.validate(now=1700000000)
+    return users.get(claims["sub"])
+```
+
+**Good, fixed clock.** With no `now` given, Authlib compares the time claims
+with the current time:
 
 ```python
 from authlib.jose import JsonWebToken

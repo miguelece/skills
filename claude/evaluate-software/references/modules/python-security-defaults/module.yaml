@@ -131,10 +131,31 @@ checks:
       granted or written to, such as a session, a counter or a last-seen time,
       before the verify succeeds or on its failure path is still this defect,
       as is a user looked up by `sub` with no verifying decode. Claims only
-      logged or displayed are not this defect either. A service that relies on
-      a gateway or proxy in front of it to verify the token is named as
-      unresolved, since whether every route to it passes that gateway is not
-      in the code read.
+      logged or displayed are not this defect either. Nor are claims read
+      from an `id_token` in the response of a token request the server itself
+      sends to the identity provider's token endpoint, a code exchange or a
+      refresh, traced in the code read: the token an Authlib `OAuth2Session`
+      or `AsyncOAuth2Client`, or a requests-oauthlib `OAuth2Session`,
+      returns from `fetch_token` or `refresh_token`, read by its `id_token`
+      key, or a field decoded from the body of a POST the code sends to the
+      token URL through `requests`, `httpx`, `aiohttp` or `urllib.request`.
+      That holds only while the request keeps certificate checks on, given
+      no `verify=False` on the `requests` call or session, the `httpx` client
+      or call, or the Authlib client built on either, no `ssl=False` in
+      `aiohttp`, and no unverified `ssl` context in `urllib.request`, and the
+      token URL is not written `http://`, since OpenID Connect lets a
+      validated TLS channel to the token endpoint stand in for the signature,
+      and for no other ID token. A TLS switch or token URL read from
+      configuration is judged by the value the code read gives it when none is
+      configured, and leaves the case unresolved where the code read gives none.
+      A client or token URL whose source or value cannot be read, one taken from
+      a discovery document included, or a helper between the exchange and the
+      decode whose source cannot be read, leaves the case unresolved. An
+      `id_token` traced to the request, its header, a cookie, the body or the
+      query, such as one a browser or mobile app posts after signing in on its
+      own, is still this defect. A service that relies on a gateway or proxy in
+      front of it to verify the token is named as unresolved, since whether
+      every route to it passes that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -147,7 +168,8 @@ checks:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10
       - https://github.com/jpadilla/pyjwt/blob/master/jwt/api_jwt.py
       - https://github.com/mpdavis/python-jose/blob/master/jose/jwt.py
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, pyjwt-unverified-decode-skips-every-check, python-jose-decodes-unverified-when-asked]
+      - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, pyjwt-unverified-decode-skips-every-check, python-jose-decodes-unverified-when-asked, oidc-token-endpoint-id-token-rests-on-tls]
   - id: python-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry or audience is not
@@ -155,34 +177,48 @@ checks:
       service, is still accepted.
     evidence: >-
       The decode call quoted with its file and line, showing one of two
-      forms: an Authlib `authlib.jose` `jwt.decode`, or a `joserfc`
+      forms. First, an Authlib `authlib.jose` `jwt.decode`, or a `joserfc`
       `jwt.decode`, whose returned claims are used, in the code read, with
       no `validate()` call on them before the use, `JWTClaims.validate()`
-      for Authlib or a `JWTClaimsRegistry`'s `validate` for joserfc; or a
-      PyJWT `jwt.decode` or `jwt.decode_complete`, or a python-jose
+      for Authlib or a `JWTClaimsRegistry`'s `validate` for joserfc, or with
+      one that is widened or given a fixed clock: an Authlib
+      `JWTClaims.validate` given a `leeway` of more than 5 minutes or a fixed
+      `now`, or a `joserfc` `JWTClaimsRegistry` constructed with either.
+      Second, a PyJWT `jwt.decode` or `jwt.decode_complete`, or a python-jose
       `jwt.decode`, with signature verification left on and `verify_exp` or
-      `verify_aud` set false in its `options`. The first form, and the second
-      with `verify_exp` set false, are reported only where no later check of
-      the token's time claims comes before its other claims are used: a
-      validation call, a `validate()` call under the first form or a second
-      decode of the same token with `verify_exp` left on under the second,
-      or the `exp` it carries, and its `nbf` where the decode leaves that
-      unchecked, compared, in the code read, with the current time and a
-      token outside them refused, allowing at most 5 minutes of clock skew
-      and given no fixed clock. A comparison counts when it is made whenever
-      the token carries the claim, as the libraries make theirs, and none is
-      needed of a claim the code read shows its issuer never sets. A check
-      of its audience, issuer, `iat` or any other claim alone is not one. An
-      allowance read from configuration is judged by the value the code read
-      gives it when none is configured, and leaves the case unresolved where
-      the code read gives none. An Authlib or `joserfc` decode whose key
-      comes from a third-party identity provider's key set (JWKS) is also
-      reported, with or without a `validate()` call, where its validation
-      names no expected `aud` value: no `aud` entry giving a `value` or
-      `values` in Authlib's `claims_options` or among the `JWTClaimsRegistry`'s
-      claims, which a decode with no `validate()` call also lacks, since
-      `validate()` checks no audience unless one is named. The key set
-      is shown by its URL in the code read, as fetched and imported as
+      `verify_aud` set false in its `options`, or with its time claims widened:
+      a PyJWT call given a `leeway`, or a python-jose call given an `options`
+      `"leeway"`, of more than 5 minutes. Neither PyJWT nor python-jose takes a
+      clock. A leeway of more than 5 minutes is a number of seconds above 300,
+      or, for PyJWT and python-jose, also a `timedelta` over 5 minutes, such as
+      `timedelta(hours=24)`; Authlib and `joserfc` take seconds only. A fixed
+      clock is a `now` that is a literal timestamp or a time traced to the
+      request, such as a header or the body; a callable or computed `now`, which
+      `joserfc` accepts as an injected clock, leaves the case unresolved unless
+      its source is read and shows one of those. The first form, and the second
+      with `verify_exp` set false or with its time claims widened, are reported
+      only where no later check of the token's time claims comes before its
+      other claims are used: a validation call, a `validate()` call under
+      the first form or a second decode of the same token with `verify_exp`
+      left on under the second, either allowing at most 5 minutes of leeway
+      and given no fixed clock, or the `exp` it carries, and its `nbf` where
+      the decode leaves that unchecked, compared, in the code read, with the
+      current time and a token outside them refused, allowing at most 5
+      minutes of clock skew and given no fixed clock. A comparison counts
+      when it is made whenever the token carries the claim, as the libraries
+      make theirs, and none is needed of a claim the code read shows its
+      issuer never sets. A check of its audience, issuer, `iat` or any other
+      claim alone is not one. An allowance read from configuration, a
+      leeway given to a call under the first or second form included, is
+      judged by the value the code read gives it when none is configured,
+      and leaves the case unresolved where the code read gives none. An
+      Authlib or `joserfc` decode whose key comes from a third-party identity
+      provider's key set (JWKS) is also reported, with or without a `validate()`
+      call, where its validation names no expected `aud` value: no `aud` entry
+      giving a `value` or `values` in Authlib's `claims_options` or among the
+      `JWTClaimsRegistry`'s claims, which a decode with no `validate()` call
+      also lacks, since `validate()` checks no audience unless one is named. The
+      key set is shown by its URL in the code read, as fetched and imported as
       the key set, such as by Authlib's `JsonWebKey.import_key_set` or
       `joserfc`'s `KeySet.import_key_set`, naming an identity provider the
       repository does not run, such as Google, Microsoft, Auth0, Okta or
@@ -192,30 +228,48 @@ checks:
       defect: a PyJWT call that only omits `require=["exp"]`, since PyJWT
       checks `exp` whenever the token carries one, and whether the issuer
       always sets it is not in the code; a refresh flow that decodes an
-      expired token with `verify_exp` false only to reissue one after a
-      separate check, such as a stored refresh token or session looked up
-      and found valid; a decode in a test, in any of the forms above;
-      `verify_aud` set false on a token the repository's own service issues
-      and verifies, with a key it holds or a key set it publishes, where the
-      issuer serves only this one party or the code read fixes which of its
-      parties' tokens are accepted, such as a stored token row looked up
-      among the providers this one trusts; `verify_exp` set false on such a
-      token, or such a token decoded by Authlib or `joserfc` with no
-      `validate()` call where its parties are bounded the same way, only
+      expired token with `verify_exp` false or its time claims widened only to
+      reissue one after a separate check, such as a stored refresh token or
+      session looked up and found valid; a decode in a test, in any of the forms
+      above; `verify_aud` set false on a token the repository's own service
+      issues and verifies, with a key it holds or a key set it publishes, where
+      the issuer serves only this one party or the code read fixes which of its
+      parties' tokens are accepted, such as a stored token row looked up among
+      the providers this one trusts; `verify_exp` set false, or the
+      time claims widened, on such a token, or such a token decoded by
+      Authlib or `joserfc` with no `validate()` call, or with one widened or
+      given a fixed clock, where its parties are bounded the same way, only
       where its claims only choose the tokens or sessions to revoke or end
       and it is not an `id_token_hint`, while any other such token with
-      `verify_exp` set false or no `validate()` call is not exempt on this
-      ground; `verify_aud` set false, or a validation naming no expected
-      `aud` value, with the `aud` claim compared, in the code read,
-      with the application's own client id before the claims are used;
-      an OpenID Connect `id_token_hint` decoded at the provider's own logout
-      endpoint with `verify_exp` false and its signature, issuer and
-      audience still checked, an `issuer` and an `audience` passed and
+      `verify_exp` set false, its time claims widened, no `validate()` call or
+      one widened or given a fixed clock is not exempt on this ground;
+      `verify_aud` set false, or a validation naming no expected `aud` value,
+      with the `aud` claim compared, in the code read, with the application's
+      own client id before the claims are used; an OpenID Connect
+      `id_token_hint` decoded at the provider's own logout endpoint with
+      `verify_exp` false or its time claims widened, and its signature, issuer
+      and audience still checked, an `issuer` and an `audience` passed and
       `verify_aud` left on, since RP-Initiated Logout lets the provider
       accept the hint after its `exp` and its claims only choose the session
       to end, while a hint decoded with its audience or issuer unchecked as
-      well is still reported; and a decode with signature verification off,
-      which `python-security-defaults/jwt-signature-not-verified` reads.
+      well is still reported; under any of the forms above, a leeway, a fixed
+      clock and an unnamed audience included, a token read from the response
+      of a token request the server itself sends to the identity provider's
+      token endpoint, a code exchange or a refresh, traced in the code read
+      to an Authlib `OAuth2Session` or `AsyncOAuth2Client`, or a
+      requests-oauthlib `OAuth2Session`, `fetch_token` or `refresh_token`,
+      read by its `id_token` key, or to the body of a POST the code sends to
+      the token URL through `requests`, `httpx`, `aiohttp` or
+      `urllib.request`, with no `verify=False`, `ssl=False` or unverified
+      `ssl` context on the request and a token URL not written `http://`,
+      since the server fetched it for itself and no one presents it, while a
+      TLS switch or token URL read from configuration is judged by the value
+      the code read gives it when none is configured and is unresolved where
+      the code read gives none, a client, token URL or helper whose source
+      or value cannot be read, a discovery document's included, leaves the
+      case unresolved, and a token traced to the request is still reported;
+      and a decode with signature verification off, which
+      `python-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
       A token that leaked, was revoked by expiry, or was minted for another
@@ -232,7 +286,11 @@ checks:
       - https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/_rfc7519/claims.py
       - https://github.com/jpadilla/pyjwt/blob/master/jwt/api_jwt.py
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
-    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, authlib-and-joserfc-decode-leaves-claims-unvalidated, authlib-and-joserfc-validate-checks-audience-only-when-named, pyjwt-checks-exp-only-when-present, logout-hint-is-accepted-after-expiry]
+      - https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/api_jwt.py
+      - https://github.com/jpadilla/pyjwt/blob/1.7.1/jwt/api_jwt.py
+      - https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jwt.py
+      - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, authlib-and-joserfc-decode-leaves-claims-unvalidated, authlib-and-joserfc-validate-checks-audience-only-when-named, pyjwt-checks-exp-only-when-present, logout-hint-is-accepted-after-expiry, python-jwt-leeway-widens-the-time-claims, authlib-and-joserfc-now-sets-the-compared-time, oidc-token-endpoint-id-token-rests-on-tls]
   - id: python-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by

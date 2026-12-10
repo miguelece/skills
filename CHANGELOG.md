@@ -16,6 +16,25 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-10 — software-evaluation (Python JWT leeway and clock; token-endpoint ID token exemption in Python and TypeScript)
+
+- **Behaviour change.** The Python JWT claims check
+  (`python-security-defaults/jwt-claims-not-validated`) now reports a
+  PyJWT, python-jose, Authlib or `joserfc` leeway of more than 5 minutes,
+  and an Authlib or `joserfc` `now` fixed to a literal time or a time
+  traced to the request; a validation call or second decode clears an
+  expiry finding only when it allows at most 5 minutes and has no fixed
+  clock.
+- **Behaviour change.** `evaluate-software`'s Python and TypeScript
+  `jwt-signature-not-verified` and `jwt-claims-not-validated` checks no
+  longer report an `id_token` the server read from its own code exchange or
+  refresh with the identity provider's token endpoint, over
+  certificate-checked TLS to a token URL not written `http://`, mirroring
+  the Go module. The exemption covers every Python form and the TypeScript
+  audience form. A token URL from configuration with no value in the code,
+  or from a discovery document, leaves the case unresolved, and an
+  `id_token` from the request is still reported.
+
 ### 2026-12-10 — research-tooling (capture-knowledge's description names the idea exit)
 
 - `capture-knowledge`: the description now names the idea exit beside the

@@ -262,6 +262,37 @@ function renderGreeting(token: string): string {
 }
 ```
 
+**Not this defect, a token-endpoint ID token.** The server redeems the code
+itself, through `fetch` to the provider's `https` token URL with Node's
+certificate checks left on, and decodes the `id_token` from that response by
+hand, so the validated TLS channel to the token endpoint stands in for the
+signature. The same decode of an `id_token` the browser posted would be
+reported, and so would this one if the request went through a dispatcher
+whose `connect` set `rejectUnauthorized: false`:
+
+```typescript
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+
+app.get("/callback", async (req, res) => {
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: String(req.query.code),
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID,
+      client_secret: CLIENT_SECRET,
+    }),
+  });
+  if (!response.ok) return res.sendStatus(401);
+  const { id_token: idToken } = (await response.json()) as { id_token: string };
+  const payload = idToken.split(".")[1];
+  const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  req.session.userId = claims.sub;
+  res.redirect("/");
+});
+```
+
 ## typescript-security-defaults/jwt-claims-not-validated
 
 **Bad, expiry.** The session cookie's token is verified with its expiry

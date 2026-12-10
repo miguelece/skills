@@ -68,6 +68,10 @@ sources:
     title: "python-jose source, jose/jwt.py (decode passes algorithms through)"
     url: https://github.com/mpdavis/python-jose/blob/master/jose/jwt.py
     date: 2026-11-26
+  - id: openid-connect-core
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
+    url: https://openid.net/specs/openid-connect-core-1_0.html
+    date: 2023-12-15
   - id: oidc-rp-initiated-logout
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
@@ -155,6 +159,14 @@ sources:
   - id: joserfc-1-8-0-claims-source
     title: "joserfc 1.8.0 source, src/joserfc/_rfc7519/claims.py (JWTClaimsRegistry.validate, validate_aud, check_value)"
     url: https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/_rfc7519/claims.py
+    date: 2026-12-09
+  - id: pyjwt-2-15-1-jwt-source
+    title: "PyJWT 2.15.1 source, jwt/api_jwt.py (decode, decode_complete, _validate_claims, leeway)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/api_jwt.py
+    date: 2026-12-09
+  - id: python-jose-3-5-0-jwt-source
+    title: "python-jose 3.5.0 source, jose/jwt.py (_validate_claims, _validate_nbf, _validate_exp, leeway)"
+    url: https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jwt.py
     date: 2026-12-09
   - id: codeql-py-xml-bomb
     title: "CodeQL query help: XML internal entity expansion (py/xml-bomb)"
@@ -310,6 +322,21 @@ findings:
       and checks the audience whenever `verify_aud` is on.
     confidence: evidenced
     sources: [pyjwt-jwt-source, pyjwt-api]
+  - id: oidc-token-endpoint-id-token-rests-on-tls
+    claim: >-
+      OpenID Connect Core 1.0 lets the TLS server validation of the
+      channel stand in for the check of an ID token's signature, as the
+      check of its issuer, only for a token the client receives by direct
+      communication with the token endpoint (sections 3.1.3.7, step 6, and
+      3.3.3.7); every other ID token, one from the authorization endpoint
+      in the implicit or hybrid flow included (sections 3.2.2.11 and
+      3.3.2.12), must have its signature validated. A refresh returns its
+      ID token in the same token response (section 12.2), and a TLS client
+      must check the server's certificate whenever TLS is used (section
+      16.17), so a client that skips the check has no validation to stand
+      in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
+    confidence: evidenced
+    sources: [openid-connect-core]
   - id: logout-hint-is-accepted-after-expiry
     claim: >-
       An OpenID Connect `id_token_hint` is an ID Token the provider issued,
@@ -319,6 +346,30 @@ findings:
       `sid` names has a current or recent session.
     confidence: strong
     sources: [oidc-rp-initiated-logout]
+  - id: python-jwt-leeway-widens-the-time-claims
+    claim: >-
+      Each Python library's leeway widens the time claims' comparisons by
+      adding or subtracting it, with no upper bound: PyJWT's `decode` and
+      `decode_complete` take a `leeway`, seconds or a `timedelta`, applied
+      to `exp`, `nbf` and `iat`, a keyword it also takes in 1.7.1; python-jose's
+      `decode` reads an `options` `"leeway"`, seconds or a `timedelta`, applied
+      to `exp` and `nbf`; Authlib's `JWTClaims.validate` takes a `leeway` in
+      seconds, and `joserfc`'s `JWTClaimsRegistry` is constructed with one, each
+      applied to `exp`, `nbf` and `iat`. An expired token is accepted for as
+      long as the leeway after its `exp`.
+    confidence: evidenced
+    sources: [pyjwt-2-15-1-jwt-source, pyjwt-1-7-1-jwt-source, python-jose-3-5-0-jwt-source, authlib-1-9-11-claims-source, joserfc-1-8-0-claims-source]
+  - id: authlib-and-joserfc-now-sets-the-compared-time
+    claim: >-
+      Authlib's `JWTClaims.validate` and `joserfc`'s `JWTClaimsRegistry`
+      take a `now` that replaces the current time the `exp`, `nbf` and `iat`
+      claims are compared with, the current time only when it is not given;
+      `joserfc` also accepts a callable `now`, called for the time. PyJWT
+      and python-jose always compare with the current time and take no
+      clock. A `now` fixed at a time accepts a token whose `exp` has passed
+      for as long as that time stays before it.
+    confidence: evidenced
+    sources: [authlib-1-9-11-claims-source, joserfc-1-8-0-claims-source, pyjwt-2-15-1-jwt-source, python-jose-3-5-0-jwt-source]
   - id: plain-equality-is-not-timing-safe
     claim: >-
       Python's `hmac` documentation names `compare_digest` in place of the
@@ -482,11 +533,26 @@ narrowed is below.
   the token is the common legitimate case the code cannot confirm, since
   whether every route passes the gateway is deployment, so it is named
   unresolved rather than reported or excused. PyJWT's `verify=False` did
-  something only in 1.x, so that form is gated on the lockfile. **Severity
-  `critical`**, matching `jwt-algorithm-not-pinned` here and in the TypeScript
-  and Go modules: the consequence is the same, a token the attacker wrote
-  accepted with any identity they chose, and needs less of them, no algorithm
-  trick at all.
+  something only in 1.x, so that form is gated on the lockfile. One source
+  exempts a token outright, as the Go module's check of the same name reads
+  it: OpenID Connect lets a validated TLS channel to the token endpoint stand
+  in for the signature of an ID token the client fetched there itself, and
+  for no other, so a token traced to the server's own code exchange or
+  refresh, through an OAuth client's `fetch_token` or `refresh_token` or a
+  POST to the token URL, is not reported, while one a client posts after
+  signing in elsewhere is. The channel is the condition, so a request that
+  turns certificate checks off, by `verify=False`, `ssl=False` or an
+  unverified `ssl` context, or a token URL written `http://`, undoes the
+  exemption. A switch or URL read from configuration is judged as the module
+  judges a configured allowance, by the value the code read gives it when
+  none is configured, and is unresolved where the code read gives none: a
+  token URL taken from a discovery document at run time is one, since the
+  code read does not show its scheme. Each HTTP client named checks
+  certificates unless told not to, so a request that names no switch keeps
+  the check on. **Severity `critical`**, matching `jwt-algorithm-not-pinned`
+  here and in the TypeScript and Go modules: the consequence is the same, a
+  token the attacker wrote accepted with any identity they chose, and needs
+  less of them, no algorithm trick at all.
 - **A JWT's claims left unvalidated.** Narrowed to forms the code states:
   Authlib and `joserfc` leave claim validation to a separate call, so its
   absence before the claims are used is quotable, and PyJWT and
@@ -521,29 +587,46 @@ narrowed is below.
   the current time and allows "usually no more than a few minutes" of
   leeway, and 5 minutes is the module's reading of that, the threshold the
   TypeScript module reports a `clockTolerance` above, not a number any
-  source gives. Clearing `verify_exp` opens no audience gap, because PyJWT
-  and python-jose still refuse a token carrying `aud` when no audience is
-  passed. Clearing the first form does need an audience branch: Authlib's
-  `JWTClaims.validate()` and `joserfc`'s `JWTClaimsRegistry` `validate`
-  compare `exp` and `nbf` with the current time but check no audience
-  unless an `aud` option names an expected value, so a bare `validate()`
-  on a third-party identity provider's token leaves the gap RFC 8725 names
-  open. That branch is read as the TypeScript module's audience form is,
-  on a key set whose URL in the code read names a provider the repository
-  does not run, a URL read from configuration leaving the case unresolved,
-  and it covers a decode with no `validate()` call too, which names no
-  audience either. An own-issued token's expiry turned off is still
-  reported, because a leaked one then keeps working, and the only read
-  passed for it is one whose claims only choose what to revoke or end,
-  since that lets no lapsed token act as its user; with Authlib or `joserfc`
-  it is passed only where the issuer's parties are bounded as for the
-  audience form, since the audience is unchecked there too. An OpenID
-  Connect `id_token_hint` decoded at the provider's logout endpoint with
-  expiry off is excluded when its signature, issuer and audience are still
-  checked: RP-Initiated Logout requires the provider to validate that it
-  issued the hint and has it accept one whose `exp` has passed, and the
-  hint's claims grant no identity or access, only choose the session to
-  end. With its audience or issuer off as well, it is reported.
+  source gives. A library's leeway is the same allowance given at the call, so
+  it is bounded by the same 5 minutes: a PyJWT or python-jose leeway, an Authlib
+  `validate` leeway or a `joserfc` registry's leeway of more than 5 minutes is
+  folded into the first and second forms rather than made a third, and every
+  exemption keyed to those forms reaches it as it reaches an unchecked expiry. A
+  `now` fixed to a literal time or the request, which only Authlib and `joserfc`
+  take, is folded in beside it, since it holds the compared time still; a
+  callable `now` whose source is not read leaves the case unresolved, as the
+  TypeScript and Go modules read an injected clock. An allowance read from
+  configuration, a library's leeway included, is read by the default the code
+  read gives it. Clearing `verify_exp` opens no audience gap, because PyJWT and
+  python-jose still refuse a token carrying `aud` when no audience is passed.
+  Clearing the first form does need an audience branch: Authlib's
+  `JWTClaims.validate()` and `joserfc`'s `JWTClaimsRegistry` `validate` compare
+  `exp` and `nbf` with the current time but check no audience unless an `aud`
+  option names an expected value, so a bare `validate()` on a third-party
+  identity provider's token leaves the gap RFC 8725 names open. That branch is
+  read as the TypeScript module's audience form is, on a key set whose URL in
+  the code read names a provider the repository does not run, a URL read from
+  configuration leaving the case unresolved, and it covers a decode with no
+  `validate()` call too, which names no audience either. An own-issued token's
+  expiry turned off is still reported, because a leaked one then keeps working,
+  and the only read passed for it is one whose claims only choose what to revoke
+  or end, since that lets no lapsed token act as its user; with Authlib or
+  `joserfc` it is passed only where the issuer's parties are bounded as for the
+  audience form, since the audience is unchecked there too. An OpenID Connect
+  `id_token_hint` decoded at the provider's logout endpoint with expiry off is
+  excluded when its signature, issuer and audience are still checked:
+  RP-Initiated Logout requires the provider to validate that it issued the hint
+  and has it accept one whose `exp` has passed, and the hint's claims grant no
+  identity or access, only choose the session to end. With its audience or
+  issuer off as well, it is reported. A token the server fetched itself from
+  the token endpoint, over a validated TLS channel, is exempt under every form,
+  a leeway, a fixed clock and the audience branch included, by the trace the
+  signature check uses, as the Go module reads it: the rationale is a token
+  someone presents, and no one presents that one, which was issued to this
+  client at that moment. OpenID Connect still asks the client to check its
+  `aud` and `exp`, so the exemption departs from the specification's letter
+  where no attack is in reach, and keeps the two checks from disagreeing about
+  one token.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a

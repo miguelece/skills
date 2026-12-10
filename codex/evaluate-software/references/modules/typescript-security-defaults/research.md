@@ -36,6 +36,30 @@ sources:
     title: "GHSA-hjrf-2m68-5959 (CVE-2022-23541): key retrieval function allows RSA to HMAC forgery"
     url: https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
     date: 2022-12-21
+  - id: openid-connect-core
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
+    url: https://openid.net/specs/openid-connect-core-1_0.html
+    date: 2023-12-15
+  - id: node-tls-v24
+    title: "Node.js v24.24.0 documentation, doc/api/tls.md (tls.connect, rejectUnauthorized)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
+    date: 2026-12-09
+  - id: node-https-v24
+    title: "Node.js v24.24.0 documentation, doc/api/https.md (https.request accepts tls.connect options)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
+    date: 2026-12-09
+  - id: node-cli-v24
+    title: "Node.js v24.24.0 documentation, doc/api/cli.md (NODE_TLS_REJECT_UNAUTHORIZED)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
+    date: 2026-12-09
+  - id: undici-client-v8
+    title: "undici v8.14.1 documentation, docs/docs/api/Client.md (connect accepts tls.connect options)"
+    url: https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
+    date: 2026-12-09
+  - id: undici-agent-v8
+    title: "undici v8.14.1 documentation, docs/docs/api/Agent.md (Agent inherits every Client option)"
+    url: https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
+    date: 2026-12-09
   - id: oidc-rp-initiated-logout
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
@@ -303,6 +327,32 @@ findings:
       the same user's data on another app's backend.
     confidence: strong
     sources: [rfc-8725, google-verify-id-token]
+  - id: oidc-token-endpoint-id-token-rests-on-tls
+    claim: >-
+      OpenID Connect Core 1.0 lets the TLS server validation of the
+      channel stand in for the check of an ID token's signature, as the
+      check of its issuer, only for a token the client receives by direct
+      communication with the token endpoint (sections 3.1.3.7, step 6, and
+      3.3.3.7); every other ID token, one from the authorization endpoint
+      in the implicit or hybrid flow included (sections 3.2.2.11 and
+      3.3.2.12), must have its signature validated. A refresh returns its
+      ID token in the same token response (section 12.2), and a TLS client
+      must check the server's certificate whenever TLS is used (section
+      16.17), so a client that skips the check has no validation to stand
+      in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
+    confidence: evidenced
+    sources: [openid-connect-core]
+  - id: node-tls-checks-certificates-unless-turned-off
+    claim: >-
+      Node's `tls.connect` verifies the server's certificate against the
+      supplied CAs unless `rejectUnauthorized` is `false`, its default being
+      `true`; `https.request` accepts that option, and undici's `Client`,
+      whose options an `Agent` takes, passes every `tls.connect` option
+      given in `connect`. Setting `NODE_TLS_REJECT_UNAUTHORIZED` to `0`
+      turns certificate validation off for every TLS connection, HTTPS
+      included.
+    confidence: evidenced
+    sources: [node-tls-v24, node-https-v24, node-cli-v24, undici-client-v8, undici-agent-v8]
   - id: logout-hint-is-accepted-after-expiry
     claim: >-
       An OpenID Connect `id_token_hint` is an ID Token the provider issued,
@@ -532,6 +582,23 @@ narrowed is below.
   displayed, are what keep an ordinary base64 decode quiet; a parser
   used before a separate verify is traced to that verify and not
   reported.
+- **A token-endpoint ID token.** One source exempts a token outright from
+  both JWT checks, as the Go module reads it: OpenID Connect lets a validated
+  TLS channel to the token endpoint stand in for the signature of an ID token
+  the client fetched there itself, and for no other, so a token traced to the
+  server's own code exchange or refresh, a POST to the token URL, is not
+  reported, while one a client posts after signing in elsewhere is. A hand
+  split-and-decode is the usual way such a token is read. The channel is the
+  condition: Node checks the server's certificate unless `rejectUnauthorized`
+  is `false` on the request, its agent or an undici dispatcher's `connect`,
+  or `NODE_TLS_REJECT_UNAUTHORIZED` is `0`, so either switch, or a token URL
+  written `http://`, undoes the exemption. A switch or URL read from
+  configuration is judged as the module judges a configured tolerance, by the
+  value the code read gives it when none is configured, and is unresolved
+  where the code read gives none: a token URL taken from a discovery document
+  at run time is one, since the code read does not show its scheme. An
+  environment variable the code read does not set is unset, so the default
+  holds.
 - **A JWT's expiry or audience left unchecked.** Named as the Python
   module's claims check is, and at its severity, **`high`**, one below the
   forged-token checks: the attacker needs a token once validly issued, so
@@ -586,7 +653,15 @@ narrowed is below.
   to validate that it issued the hint and has it accept one whose `exp` has
   passed, and the hint's claims grant no identity or access, only choose the
   session to end. With its audience or issuer unchecked as well, it is
-  reported.
+  reported. A token the server fetched itself from the token endpoint, over a
+  validated TLS channel, is exempt under the audience form by the trace the
+  signature check uses, as the Go module reads it: the rationale is a token
+  someone presents, and no one presents that one, which was issued to this
+  client at that moment. OpenID Connect still asks the client to check its
+  `aud` and `exp`, so the exemption departs from the specification's letter
+  where no attack is in reach, and keeps the two checks from disagreeing
+  about one token. The expiry forms need no such clause, since each already
+  needs a token traced to the request.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
