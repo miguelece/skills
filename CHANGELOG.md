@@ -16,6 +16,14 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-10 — task-board-management (briefs keep the board's names out of another repository's commits)
+
+- **Behaviour change.** `supervise-implementation`: the worker and
+  integrator briefs now keep the board's names out of a commit message in a
+  repository other than the one holding the task file, unless that
+  repository's convention says otherwise; provenance stays in the board's
+  records.
+
 ### 2026-12-10 — software-evaluation (Python JWT leeway and clock; token-endpoint ID token exemption in Python and TypeScript)
 
 - **Behaviour change.** The Python JWT claims check

@@ -100,5 +100,9 @@ never used outside the document that defines it, in any committed file, and
 a task id stays out of code, tests and the shipped prose the repository
 declares; docs may cite one. Fixture data a test parses is exempt. A
 reference that explains something is rewritten to state the reason it
-carried; provenance goes in the commit message.
+carried; provenance goes in the commit message. A commit in a repository
+other than the one holding the task file keeps the board's names out of its
+message too, unless that repository's own convention says otherwise: its
+readers cannot open the board, so provenance stays in the board's records,
+where the task's execution log names the commit.
 ```
