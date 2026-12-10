@@ -1,6 +1,6 @@
 ---
 name: capture-knowledge
-description: Capture one item learned in a session — a claim, a note, or a reference to a committed research finding at its commit — into a central knowledge base's private sources layer, named by date and slug, with its origin repository and record and the evidence it rests on, for a later digest to turn into a finding. Use when asked to "capture this", "file this in the knowledge base", "save this to .knowledge", or to promote a transferable finding from this repository by reference.
+description: Capture one item learned in a session — a claim, a note, or a reference to a committed research finding at its commit — into a central knowledge base's private sources layer, named by date and slug, with its origin repository and record and the evidence it rests on, for a later digest to turn into a finding or an idea. Use when asked to "capture this", "file this in the knowledge base", "save this to .knowledge", or to promote a transferable finding from this repository by reference.
 ---
 
 # Capture knowledge

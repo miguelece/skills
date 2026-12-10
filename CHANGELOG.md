@@ -16,6 +16,11 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-10 — research-tooling (capture-knowledge's description names the idea exit)
+
+- `capture-knowledge`: the description now names the idea exit beside the
+  finding, as the body already did.
+
 ### 2026-12-09 — research-tooling (synthesize-research's idea exit, validate-base's covers suggestion)
 
 - `synthesize-research`: the description, the Codex short description and
