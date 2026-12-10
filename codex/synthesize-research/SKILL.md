@@ -1,6 +1,6 @@
 ---
 name: synthesize-research
-description: Turn raw material in a research base's private sources layer into a cited, confidence-marked finding in its findings layer, regenerate the index, and flag anything ready to promote wherever the repository's instructions say promotion goes. Use when asked to "synthesize this research", "write this up as a finding", "compile the research", "turn these sources into a finding", or to review whether a finding is ready to promote.
+description: Turn raw material in a research base's private sources layer into a cited, confidence-marked finding in its findings layer, or into an idea in its ideas layer where the base declares one, regenerate the index, and flag anything ready to promote wherever the repository's instructions say promotion goes. Use when asked to "synthesize this research", "write this up as a finding", "compile the research", "turn these sources into a finding", "digest the captures", or to review whether a finding is ready to promote.
 ---
 
 # Synthesize research into a finding

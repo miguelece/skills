@@ -66,9 +66,10 @@ with `difflib.get_close_matches` at its default cutoff:
 - for a missing `authority` or `covers` path, only the first component that
   does not exist is matched, against the entries of the directory above it, and
   each suggestion is the typed path with that one component replaced. The
-  filesystem is read; git is not called. An `authority` is never offered a path
-  inside one of the base's untracked layers, which the contract keeps out of
-  `authority`, and a `covers` entry is never offered one outside the base;
+  filesystem is read; git is not called. Neither an `authority` nor a `covers`
+  entry is ever offered a path inside one of the base's untracked layers, which
+  the contract keeps out of both, and a `covers` entry is never offered one
+  outside the base;
 - for a heading or a symbol locator, the names are the file's headings or its
   symbols. A whole-word locator is offered none, because any word in the file
   would be a candidate.
@@ -557,7 +558,7 @@ def check_record(base: Path, path: Path, layer: dict, root: Path | None,
                        "which a fresh clone does not have")
             elif not target.exists():
                 report("covers-target-missing", f"`{entry}` does not exist"
-                       + suggest(nearest_paths(path.parent, entry, root)))
+                       + suggest(nearest_paths(path.parent, entry, root, private)))
     return findings
 
 

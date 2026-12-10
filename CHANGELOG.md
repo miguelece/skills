@@ -16,6 +16,15 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-09 — research-tooling (synthesize-research's idea exit, validate-base's covers suggestion)
+
+- `synthesize-research`: the description, the Codex short description and
+  the Codex default prompt name the idea exit beside the finding, and the
+  description adds the phrase "digest the captures".
+- `validate_base.py` no longer suggests a path inside one of the base's
+  untracked layers for a mistyped `covers` entry, matching what it already
+  did for `authority`.
+
 ### 2026-12-09 — software-evaluation (imports for .pyw, .ipy, JavaScript and TypeScript; installed environments out of scope; Python and TypeScript JWT hand comparisons)
 
 - **Behaviour change.** `evaluate-software` leaves an installed environment
