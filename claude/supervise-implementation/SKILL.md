@@ -291,16 +291,26 @@ transcript-priced costs and never scaling them. A session row that reads
 cost per closed ticket into the record's `Cost per closed ticket:` line, one
 entry for each task the tranche closed, summed from the allocation log's rows
 for that task, attempts and integrations together and transcript-priced: it
-is the baseline a later model or effort change is judged against. Commit the
-record, then launch a fresh agent at `high` that runs `tranche-gate` with the
-tranche's base and tip commits, the record, each task's acceptance criteria and
-every integrator verdict. Its report, appended to the record, lists the open
-entries first, then the candidate precedents, then that match rate. Then,
-on a digest tranche, one whose leased tickets are `kind: digest`, after the
-gate, run `git diff --name-only <base> HEAD` in the knowledge base's
-repository, with the gate's base commit, to list the records the tranche
-changed: the audit's grant runs no shell, so it cannot list them itself.
-Before reading the diff, check that the gate's base is a commit there, with
+is the baseline a later model or effort change is judged against. Then check
+the record's verdicts parse, because the gate's scan and test check read them
+with the same parser and stop on the same exit: from the repository holding
+the record, run `scripts/scan_tranche.py --repo <path> --base <tranche base>
+--tip HEAD --record <record>` once, its report redirected to a file in
+`<run-dir>`; only its exit code is read. On an exit 2 naming a verdict
+bullet, rewrite that verdict into the form
+[references/run-state.md](references/run-state.md) gives, every field kept,
+and re-run it until it exits 0. An exit 2 for any other cause, such as a
+commit the repository does not have, is logged in the record for the gate
+and does not block the close. Commit the record, then launch a fresh agent at
+`high` that runs `tranche-gate` with the tranche's base and tip commits, the
+record, each task's acceptance criteria and every integrator verdict. Its
+report, appended to the record, lists the open entries first, then the
+candidate precedents, then that match rate. Then, on a digest tranche,
+one whose leased tickets are `kind: digest`, after the gate, run
+`git diff --name-only <base> HEAD` in the knowledge base's repository,
+with the gate's base commit, to list the records the tranche changed:
+the audit's grant runs no shell, so it cannot list them itself. Before
+reading the diff, check that the gate's base is a commit there, with
 `git cat-file -e <base>^{commit}` in that repository. The usual case, a
 digest tranche on the knowledge base's own board, passes and uses the gate's
 base as it stands. Where the check fails, the tranche ran on a board in

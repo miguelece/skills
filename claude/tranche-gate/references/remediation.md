@@ -37,8 +37,13 @@ making it.
 
 1. **Hold one kind of change per commit**: consolidation, removal, leftover
    cleanup or convention fix, never two. Label it with its kind and its finding
-   ids, within the repository's commit convention. The gate's commits sit after
-   the tranche tip as their own range.
+   ids, within the repository's commit convention. A commit in a repository
+   other than the one holding the tranche record keeps the board's names, its
+   finding ids included, out of its message, unless that repository's own
+   convention says otherwise: its readers cannot open the board, so it names
+   its kind alone, and the report's *Remediation commits* table pairs it with
+   its findings. The gate's commits sit after the tranche tip as their own
+   range.
 2. **Re-verify it**: run the owning suite, then
 
    ```text

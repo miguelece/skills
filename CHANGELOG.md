@@ -16,6 +16,19 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-11 — task-board-management (the supervisor checks verdicts parse before its close; gate remediation in another repository)
+
+- **Behaviour change.** `supervise-implementation`: before committing a
+  closed tranche's record, the supervisor runs `scan_tranche.py --record`
+  over it once. A verdict the scan refuses is rewritten into the run-state
+  form, every field kept, and the scan re-run until it exits 0; an exit 2
+  for any other cause is logged for the gate and does not block the close.
+- **Behaviour change.** `tranche-gate`: a remediation commit made in a
+  repository other than the one holding the tranche record names its kind
+  alone, with no finding ids or other board names in its message unless
+  that repository's convention says otherwise, and the report's
+  *Remediation commits* table cites it as `<sha> in <repository>`.
+
 ### 2026-12-11 — software-evaluation (post-quantum key exchange in Go, Python and TypeScript; JWT hand decode; TLS switches)
 
 - **Behaviour change.** Each of the Go, Python and TypeScript security

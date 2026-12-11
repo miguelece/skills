@@ -63,6 +63,11 @@ any other batch.
 | --- | --- | --- | --- | --- | --- |
 | <sha> | consolidation | F<n>, F<n> | passed | clean | yes |
 | <sha> | removal | F<n> | failed: <summary> | - | reverted by <sha> |
+| <sha> in <repository> | leftover cleanup | F<n> | passed | clean | yes |
+
+A commit outside the record's repository is cited as `<sha> in
+<repository>`, the form the integrator's verdict uses for a merge there, so
+the row finds a commit whose message carries no finding ids.
 
 ### Findings
 
