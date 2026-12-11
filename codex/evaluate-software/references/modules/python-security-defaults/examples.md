@@ -160,6 +160,60 @@ def user_by_token(token: str) -> User | None:
     return user
 ```
 
+**Bad, a hand-written decode.** A FastAPI dependency splits the bearer token
+and decodes its payload itself, and nothing on the path checks the signature,
+so the user its `sub` names is whoever a forged token says:
+
+```python
+import base64
+import json
+
+from fastapi import Header
+
+
+def _claims(token: str) -> dict:
+    payload = token.split(".")[1]
+    padded = payload + "=" * (-len(payload) % 4)
+    return json.loads(base64.urlsafe_b64decode(padded))
+
+
+def current_user(authorization: str = Header()) -> User:
+    token = authorization.removeprefix("Bearer ")
+    return users.get(_claims(token)["sub"])
+```
+
+**Good, a hand-written decode.** The same split, but an HMAC over the first
+two segments is compared with the signature segment through
+`hmac.compare_digest`, and a mismatch is refused before any claim is used:
+
+```python
+import base64
+import hashlib
+import hmac
+import json
+
+from fastapi import Header, HTTPException
+
+
+def _b64(segment: str) -> bytes:
+    return base64.urlsafe_b64decode(segment + "=" * (-len(segment) % 4))
+
+
+def _verified_claims(token: str) -> dict:
+    header, payload, signature = token.split(".")
+    expected = hmac.new(
+        SIGNING_KEY, f"{header}.{payload}".encode(), hashlib.sha256
+    ).digest()
+    if not hmac.compare_digest(expected, _b64(signature)):
+        raise HTTPException(status_code=401)
+    return json.loads(_b64(payload))
+
+
+def current_user(authorization: str = Header()) -> User:
+    token = authorization.removeprefix("Bearer ")
+    return users.get(_verified_claims(token)["sub"])
+```
+
 **Not this defect, a token-endpoint ID token.** The server redeems the code
 itself, through an `httpx` POST to the provider's `https` token URL on a
 client that keeps its certificate checks, and reads the `id_token` from that
@@ -450,4 +504,36 @@ from lxml import etree
 def import_catalogue(upload: bytes) -> etree._Element:
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
     return etree.fromstring(upload, parser=parser)
+```
+
+## python-security-defaults/tls-post-quantum-key-exchange-dropped
+
+**Bad.** The client pins its key-exchange groups to classical curves, so it
+no longer offers the hybrid post-quantum group that OpenSSL 3.5 and later
+offer by default, and the list drops it on every OpenSSL version:
+
+```python
+import ssl
+
+
+def client_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.set_groups("X25519:secp256r1:secp384r1")
+    return context
+```
+
+**Good.** The list names `X25519MLKEM768` first, beside the classical
+curves, so the hybrid is still offered to a server that supports it;
+leaving the groups unset would offer it too:
+
+```python
+import ssl
+
+
+def client_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.set_groups("X25519MLKEM768:X25519:secp256r1:secp384r1")
+    return context
 ```

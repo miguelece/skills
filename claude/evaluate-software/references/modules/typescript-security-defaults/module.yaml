@@ -128,21 +128,32 @@ checks:
       That holds only while the request keeps certificate checks on, with no
       `rejectUnauthorized: false` in its options or those of the agent or
       dispatcher it uses, such as an `https.Agent` or an undici `Agent`'s
-      `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0`, in the
-      code read or in the environment the repository starts it with, and the
-      token URL is not written `http://`, since OpenID Connect lets a
+      `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0` unless the
+      request or its agent or dispatcher sets `rejectUnauthorized: true`, and
+      the token URL is not written `http://`, since OpenID Connect lets a
       validated TLS channel to the token endpoint stand in for the signature,
-      and for no other ID token. A TLS switch or token URL read from
-      configuration is judged by the value the code read gives it when none is
-      configured, and leaves the case unresolved where the code read gives none.
-      A client or token URL whose source or value cannot be read, one taken from
-      a discovery document included, or a helper between the exchange and the
-      decode whose source cannot be read, leaves the case unresolved. An
-      `id_token` traced to the request, its header, a cookie, the body or the
-      query, such as one a browser or mobile app posts after signing in on its
-      own, is still this defect. A service that relies on a gateway or proxy in
-      front of it to verify the token is named as unresolved, since whether
-      every route to it passes that gateway is not in the code read.
+      and for no other ID token. A switch counts where it is set in the code
+      read or in the environment the repository starts the service with: the
+      start it declares, such as a `package.json` `start` script,
+      `[project.scripts]`, a compose file, a Procfile or a README's start line,
+      the Dockerfile that builds the image it runs, and a `.env` file that start
+      or the code loads. A switch set only for a test run, in a test script, a
+      test setup file or a CI job, does not undo the exemption, and a variable
+      the repository does not set is unset, so the default holds.
+      `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`, `--use-system-ca`,
+      `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR` change which roots
+      are trusted, not whether the certificate is checked, and do not undo it. A
+      TLS switch or token URL read from configuration is judged by the value the
+      code read gives it when none is configured, and leaves the case unresolved
+      where the code read gives none. A client or token URL whose source or
+      value cannot be read, one taken from a discovery document included, or a
+      helper between the exchange and the decode whose source cannot be read,
+      leaves the case unresolved. An `id_token` traced to the request, its
+      header, a cookie, the body or the query, such as one a browser or mobile
+      app posts after signing in on its own, is still this defect. A service
+      that relies on a gateway or proxy in front of it to verify the token is
+      named as unresolved, since whether every route to it passes that gateway
+      is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -163,7 +174,14 @@ checks:
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, jwt-decode-functions-do-not-verify, jwt-simple-and-jwt-decode-skip-verification, oidc-token-endpoint-id-token-rests-on-tls, node-tls-checks-certificates-unless-turned-off]
+    findings:
+      - unverified-jwt-must-be-rejected
+      - received-jwt-claims-may-choose-the-key
+      - jwt-decode-functions-do-not-verify
+      - jwt-simple-and-jwt-decode-skip-verification
+      - oidc-token-endpoint-id-token-rests-on-tls
+      - node-tls-checks-certificates-unless-turned-off
+      - node-tls-off-switch-is-read-per-connection
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -225,16 +243,25 @@ checks:
       token endpoint, a code exchange or a refresh, traced in the code read
       to the body of a POST the code sends to the token URL, through `fetch`
       or an HTTP client, with no `rejectUnauthorized: false` on the request
-      or the agent or dispatcher it uses, no `NODE_TLS_REJECT_UNAUTHORIZED`
-      set to `0`, and a token URL not written `http://`, since the server
-      fetched it for itself and no one presents it, while a TLS switch or
-      token URL read from configuration is judged by the value the code read
-      gives it when none is configured and is unresolved where the code read
-      gives none, a client, token URL or helper whose source or value cannot
-      be read, a discovery document's included, leaves the case unresolved,
-      and a token traced to the request is still reported; and a decode with
-      no verify, which `typescript-security-defaults/jwt-signature-not-verified`
-      reads.
+      or the agent or dispatcher it uses, no `NODE_TLS_REJECT_UNAUTHORIZED` set
+      to `0` in the code read or in the environment the repository starts it
+      with, unless the request or its agent or dispatcher sets
+      `rejectUnauthorized: true`, and a token URL not written `http://`, since
+      the server fetched it for itself and no one presents it, while a switch
+      counts where it is set in the code read or in the environment the
+      repository starts the service with, its declared start, the Dockerfile
+      that builds the image it runs and a `.env` file that start or the code
+      loads, and not where only a test run sets it, a variable the repository
+      does not set being unset, so the default holds, `NODE_EXTRA_CA_CERTS`,
+      `NODE_USE_SYSTEM_CA`, `--use-system-ca`, `--use-openssl-ca`,
+      `SSL_CERT_FILE` and `SSL_CERT_DIR` changing only the roots and not undoing
+      it, a TLS switch or token URL read from configuration is judged by the
+      value the code read gives it when none is configured and is unresolved
+      where the code read gives none, a client, token URL or helper whose source
+      or value cannot be read, a discovery document's included, leaves the case
+      unresolved, and a token traced to the request is still reported; and a
+      decode with no verify, which
+      `typescript-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -256,7 +283,17 @@ checks:
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
-    findings: [jwt-expiry-must-be-enforced, jwt-time-claims-use-the-current-time, jwt-audience-must-be-validated, jsonwebtoken-ignore-options-skip-the-check, verify-time-and-tolerance-options-move-the-check, audience-is-checked-only-when-named, logout-hint-is-accepted-after-expiry, oidc-token-endpoint-id-token-rests-on-tls, node-tls-checks-certificates-unless-turned-off]
+    findings:
+      - jwt-expiry-must-be-enforced
+      - jwt-time-claims-use-the-current-time
+      - jwt-audience-must-be-validated
+      - jsonwebtoken-ignore-options-skip-the-check
+      - verify-time-and-tolerance-options-move-the-check
+      - audience-is-checked-only-when-named
+      - logout-hint-is-accepted-after-expiry
+      - oidc-token-endpoint-id-token-rests-on-tls
+      - node-tls-checks-certificates-unless-turned-off
+      - node-tls-off-switch-is-read-per-connection
   - id: typescript-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by
@@ -397,3 +434,72 @@ checks:
       - https://github.com/marudor/libxmljs2/blob/v0.37.0/src/xml_document.cc
       - https://github.com/GNOME/libxml2/blob/v2.15.4/include/libxml/parser.h
     findings: [entity-substitution-enables-xxe, libxmljs-substitutes-only-when-asked, libxmljs2-sets-the-flags-only-when-asked, dtd-validation-loads-external-content]
+  - id: typescript-security-defaults/tls-post-quantum-key-exchange-dropped
+    statement: >-
+      A TLS context, connection, agent or server is given a hand-set
+      key-exchange group list that names no ML-KEM group, so the hybrid
+      post-quantum key exchange the runtime offers by default is not
+      offered, and a session recorded now can be decrypted once a quantum
+      computer can break its classical exchange.
+    evidence: >-
+      The list quoted with its file and line, given as `ecdhCurve` to
+      `tls.createSecureContext`, `tls.connect`, `tls.createServer`,
+      `new tls.TLSSocket`, `https.Agent`, `https.request` or `https.get`,
+      `https.createServer`, `http2.connect` or `http2.createSecureServer`,
+      or assigned to `tls.DEFAULT_ECDH_CURVE`; or given as `ecdhCurve` in a
+      client library's option that its documentation or source passes on
+      to one of those calls, as got's `https.ecdhCurve` and undici's
+      `connect` options do. The list is a string of groups separated by
+      `:` or `/`, and it offers the post-quantum exchange when it names any
+      of `X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`,
+      `MLKEM512`, `MLKEM768` and `MLKEM1024`, with or without a `?` or `*`
+      prefix and in any position, or holds `DEFAULT`, and no later entry
+      prefixed `-` removes every ML-KEM group it named; a list that offers
+      none is this defect. Node's version and the OpenSSL it links are not
+      read: a current official build offers the hybrid by default, so the
+      list drops it, and on an older runtime, or one linking an older
+      OpenSSL, the list keeps it off once the runtime offers it, so a
+      finding is not doubted on that ground. A list scoped to named hosts,
+      with a stated reason such as a peer's interoperability, is still
+      reported, its scope and reason quoted in the finding. An `ecdhCurve`
+      whose value is built in a helper whose source cannot be read is named
+      as unresolved. Not this defect: `auto`, which leaves the runtime's
+      default in place; a list that offers an ML-KEM group as above; a
+      `tls.createSecureContext` call made only to test whether the runtime
+      accepts a list, its context discarded and no connection made with
+      it; a classical list set only on the branch where such a test of a
+      list naming an ML-KEM group failed; and a value the code does not
+      hold, such as one passed through from a caller's options or read from
+      the environment or a configuration file.
+    severity: medium
+    rationale: >-
+      A session whose key exchange is classical alone can be recorded today
+      and decrypted once a quantum computer can break that exchange, so
+      what the program sends now loses its confidentiality later, while
+      every handshake still succeeds and every functional test still
+      passes.
+    references:
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/http2.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
+      - https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/secure-context.js
+      - https://github.com/nodejs/node/blob/v24.24.0/src/crypto/crypto_context.cc
+      - https://github.com/nodejs/node/blob/v24.24.0/deps/openssl/openssl/VERSION.dat
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/changelogs/CHANGELOG_V24.md
+      - https://github.com/nodejs/node/blob/v22.20.0/doc/changelogs/CHANGELOG_V22.md
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/providers/common/capabilities.c
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CTX_set1_curves.pod
+      - https://github.com/sindresorhus/got/blob/v16.3.1/documentation/5-https.md
+      - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
+      - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
+      - https://doi.org/10.6028/NIST.IR.8547
+    findings:
+      - node-ecdh-curve-sets-the-offered-groups
+      - node-tls-calls-take-the-ecdh-curve-option
+      - openssl-3-5-offers-ml-kem-first-by-default
+      - openssl-ml-kem-groups-are-tls-1-3-only
+      - openssl-group-list-syntax
+      - node-sets-no-group-list-at-start
+      - classical-key-exchange-is-quantum-vulnerable

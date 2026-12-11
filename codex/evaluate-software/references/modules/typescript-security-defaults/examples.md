@@ -722,3 +722,36 @@ app.post("/feeds", upload.single("feed"), (req, res) => {
   res.json({ entries: doc.find("//entry").length, lang });
 });
 ```
+
+## typescript-security-defaults/tls-post-quantum-key-exchange-dropped
+
+**Bad.** The agent's hand-set list names only classical groups, so the
+hybrid post-quantum key exchange the runtime would offer by default is no
+longer offered on any request made through it:
+
+```typescript
+import https from "node:https";
+
+const agent = new https.Agent({
+  keepAlive: true,
+  ecdhCurve: "X25519:P-256",
+});
+
+export function fetchReport(path: string) {
+  return https.get({ host: "reports.example.com", path, agent });
+}
+```
+
+**Good.** The agent sets no `ecdhCurve`, so the runtime's default list,
+with its hybrid group, is offered; where a list is needed, naming
+`X25519MLKEM768` first keeps the hybrid offered beside the classical
+groups:
+
+```typescript
+const agent = new https.Agent({ keepAlive: true });
+
+const listedAgent = new https.Agent({
+  keepAlive: true,
+  ecdhCurve: "X25519MLKEM768:X25519:P-256",
+});
+```

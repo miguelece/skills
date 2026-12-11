@@ -547,3 +547,54 @@ checks:
       - https://pages.nist.gov/800-63-4/sp800-63b.html
       - https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
     findings: [otp-must-be-refused-after-use, pquerna-otp-validate-is-stateless, reset-tokens-are-single-use, recovery-codes-are-single-use]
+  - id: go-security-defaults/tls-post-quantum-key-exchange-dropped
+    statement: >-
+      A program on Go 1.24 or later stops offering the post-quantum key
+      exchange `crypto/tls` offers by default, by setting `CurvePreferences`
+      to a list with no post-quantum key exchange or by a `tlsmlkem=0`
+      setting, so its TLS sessions rest on a classical key exchange alone.
+    evidence: >-
+      One of two forms, quoted with its file and line. A list with no
+      post-quantum `CurveID`: a `tls.Config` literal or assignment, or a
+      function the code calls to fill the field, that sets `CurvePreferences`
+      to a list naming none of `tls.X25519MLKEM768`, `tls.SecP256r1MLKEM768`,
+      `tls.SecP384r1MLKEM1024` and `tls.MLKEM1024`, with a raw `tls.CurveID(n)`
+      read by its value, 4588, 4587, 4589 and 514 being those four. Or
+      a `tlsmlkem=0` setting, read in a `godebug` directive of `go.mod`
+      or `go.work`, on one line or in a block, or in a `//go:debug`
+      directive before the `package` clause of a main package's file.
+      Either form is this defect only while the program's version is
+      1.24 or later: the `go` line of `go.mod`, or a `default` key read in
+      those same places, which replaces it; a `tlsmlkem=1` setting read
+      there makes any version count. The `go` line is quoted from `go.mod`;
+      when it cannot be read, the case is named as unresolved, unless such a
+      `tlsmlkem=1` setting is read. Not this defect: a list naming any of
+      the four, in any order, since Go ignores the order; an empty list,
+      which Go reads as unset; a `tlssecpmlkem=0` setting alone, which
+      leaves `X25519MLKEM768` offered; a list the code builds from run-time
+      configuration, such as a file or a flag, with no fallback list written
+      in the code, where a fallback list written in the code is read as a
+      hand-set list; and a version below 1.24, at which no post-quantum key
+      exchange is offered by default, so a hand-set list drops nothing. A
+      list in a program that imports `crypto/tls/fipsonly` is still reported.
+    severity: medium
+    rationale: >-
+      A session whose key exchange is classical alone can be recorded today
+      and decrypted once a quantum computer can break that exchange, so what
+      the program sends now loses its confidentiality later, while every
+      handshake still succeeds and every functional test still passes.
+    references:
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/common.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults_boring.go
+      - https://pkg.go.dev/crypto/tls
+      - https://go.dev/doc/go1.24
+      - https://go.dev/doc/go1.26
+      - https://go.dev/doc/go1.27
+      - https://go.dev/doc/toolchain
+      - https://go.dev/doc/godebug
+      - https://go.dev/ref/mod
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/internal/godebugs/table.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
+      - https://doi.org/10.6028/NIST.IR.8547
+    findings: [tls-offers-ml-kem-by-default-from-1-24, go-line-below-1-24-turns-ml-kem-off, curve-preferences-order-is-ignored, four-curve-ids-are-post-quantum, curve-list-is-filtered-not-refused, boringcrypto-curve-list-holds-no-ml-kem, classical-key-exchange-is-quantum-vulnerable, go-line-is-the-minimum-toolchain]

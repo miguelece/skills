@@ -688,3 +688,51 @@ func verifySecondFactor(user *User, code string) (bool, error) {
     return false, nil
 }
 ```
+
+## go-security-defaults/tls-post-quantum-key-exchange-dropped
+
+**Bad.** `go.mod` has a `go` line of 1.24 or later, so `crypto/tls` would
+offer the hybrid post-quantum key exchange by default; the server's hand-set
+list names only classical curves, so it is no longer offered:
+
+```text
+// go.mod
+go 1.25
+```
+
+```go
+import "crypto/tls"
+
+func serverTLSConfig(cert tls.Certificate) *tls.Config {
+    return &tls.Config{
+        Certificates: []tls.Certificate{cert},
+        MinVersion:   tls.VersionTLS12,
+        CurvePreferences: []tls.CurveID{
+            tls.X25519,
+            tls.CurveP256,
+            tls.CurveP384,
+        },
+    }
+}
+```
+
+**Good.** The list names `X25519MLKEM768` beside the classical curves, so the
+hybrid is still offered to a client that supports it; leaving `CurvePreferences`
+unset would offer it too:
+
+```go
+import "crypto/tls"
+
+func serverTLSConfig(cert tls.Certificate) *tls.Config {
+    return &tls.Config{
+        Certificates: []tls.Certificate{cert},
+        MinVersion:   tls.VersionTLS12,
+        CurvePreferences: []tls.CurveID{
+            tls.X25519MLKEM768,
+            tls.X25519,
+            tls.CurveP256,
+            tls.CurveP384,
+        },
+    }
+}
+```

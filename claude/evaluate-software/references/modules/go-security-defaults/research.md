@@ -276,6 +276,38 @@ sources:
     title: "lestrrat-go/jwx source at v3.5.1 (54238ed), jwt/options_gen.go (ParseOption, ValidateOption, WithAcceptableSkew, WithClock)"
     url: https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options_gen.go
     date: 2026-12-02
+  - id: go-tls-common-source
+    title: "Go source at tag go1.27.4: src/crypto/tls/common.go (CurveID, isPQKeyExchange, CurvePreferences, curvePreferences, supportsCurve)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/common.go
+    date: 2026-12-11
+  - id: go-tls-defaults-source
+    title: "Go source at tag go1.27.4: src/crypto/tls/defaults.go (tlsmlkem, tlssecpmlkem, defaultCurveEnabled, curvePreferenceOrder)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults.go
+    date: 2026-12-11
+  - id: go-tls-defaults-boring-source
+    title: "Go source at tag go1.27.4: src/crypto/tls/defaults_boring.go (the boringcrypto FIPS curve list)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults_boring.go
+    date: 2026-12-11
+  - id: go-crypto-tls
+    title: "Go go1.27.4 standard library: crypto/tls (Config.CurvePreferences, CurveID)"
+    url: https://pkg.go.dev/crypto/tls
+    date: 2026-12-11
+  - id: go-1-24-release-notes
+    title: "Go 1.24 Release Notes: crypto/tls (X25519MLKEM768 by default, CurvePreferences order ignored)"
+    url: https://go.dev/doc/go1.24
+    date: 2026-12-11
+  - id: go-1-26-release-notes
+    title: "Go 1.26 Release Notes: crypto/tls (SecP256r1MLKEM768 and SecP384r1MLKEM1024 by default, tlssecpmlkem)"
+    url: https://go.dev/doc/go1.26
+    date: 2026-12-11
+  - id: go-1-27-release-notes
+    title: "Go 1.27 Release Notes: crypto/tls (MLKEM1024, tlsmlkem and an explicit CurvePreferences)"
+    url: https://go.dev/doc/go1.27
+    date: 2026-12-11
+  - id: nist-ir-8547
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (Tables 2 and 4, sections 3.2.1 and 4.1.3)"
+    url: https://doi.org/10.6028/NIST.IR.8547
+    date: 2026-12-11
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -714,6 +746,72 @@ findings:
       are to be single use.
     confidence: strong
     sources: [nist-sp-800-63b-4, owasp-mfa]
+  - id: tls-offers-ml-kem-by-default-from-1-24
+    claim: >-
+      With `CurvePreferences` left empty, `crypto/tls` offers the hybrid
+      `X25519MLKEM768` unless the `tlsmlkem` setting is `0`, and
+      `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` unless either `tlsmlkem`
+      or `tlssecpmlkem` is `0`. The GODEBUG table lists `tlsmlkem` as
+      changed in Go 1.24 and `tlssecpmlkem` in Go 1.26, each with the old
+      value `0`, and the field's documentation names setting `CurvePreferences`
+      or `tlsmlkem=0` as disabling every one of them, and `tlssecpmlkem=0`
+      as disabling the two Go 1.26 added.
+    confidence: evidenced
+    sources: [go-tls-defaults-source, go-tls-common-source, go-crypto-tls, go-godebugs-table, go-1-24-release-notes, go-1-26-release-notes]
+  - id: go-line-below-1-24-turns-ml-kem-off
+    claim: >-
+      The `go` command builds a program with the defaults of its main
+      module's Go version, giving every setting changed after that version
+      its old value, so a `go` line below 1.24 sets `tlsmlkem` to `0` and
+      `crypto/tls` offers no post-quantum key exchange by default. A
+      `default` key in a `godebug` directive of `go.mod` or `go.work`, on
+      one line or in a block, or in a `//go:debug` directive before a main
+      package's `package` clause, replaces that version, and an explicit
+      `tlsmlkem` setting in the same places overrides both.
+    confidence: evidenced
+    sources: [go-godebug, go-godebugs-table, go-cmd-go-godebug, go-modules-reference]
+  - id: curve-preferences-order-is-ignored
+    claim: >-
+      From Go 1.24 the order of `CurvePreferences` is ignored: its contents
+      only decide which key exchanges are enabled, and the handshake's list
+      is a fixed preference order, with every post-quantum key exchange
+      first, filtered by those contents.
+    confidence: evidenced
+    sources: [go-crypto-tls, go-tls-common-source, go-tls-defaults-source, go-1-24-release-notes]
+  - id: four-curve-ids-are-post-quantum
+    claim: >-
+      `crypto/tls` counts four `CurveID`s as post-quantum key exchanges:
+      `X25519MLKEM768` (4588), `SecP256r1MLKEM768` (4587), `SecP384r1MLKEM1024`
+      (4589) and `MLKEM1024` (514), the last enabled only by naming
+      it. From Go 1.27 a list naming a hybrid enables it even under
+      `tlsmlkem=0`, which applies only to the default.
+    confidence: evidenced
+    sources: [go-tls-common-source, go-tls-defaults-source, go-1-27-release-notes]
+  - id: curve-list-is-filtered-not-refused
+    claim: >-
+      A non-empty `CurvePreferences` is filtered, never refused: an entry
+      the toolchain does not implement is dropped, and so is every exchange
+      that is TLS 1.3 only, the four post-quantum ones included, from a TLS
+      1.2 handshake. An empty list is read as no list, so the defaults apply.
+    confidence: evidenced
+    sources: [go-tls-common-source, go-crypto-tls]
+  - id: boringcrypto-curve-list-holds-no-ml-kem
+    claim: >-
+      In a `boringcrypto` build, the list applied when `crypto/tls/fipsonly`
+      is imported allows only P-256, P-384 and P-521, so no post-quantum key
+      exchange; this rests on the source alone, which the package's
+      documentation does not state.
+    confidence: evidenced
+    sources: [go-tls-defaults-boring-source, go-tls-common-source]
+  - id: classical-key-exchange-is-quantum-vulnerable
+    claim: >-
+      NIST deprecates finite-field and elliptic-curve Diffie-Hellman and MQV
+      and RSA key establishment after 2030 and disallows them after 2035,
+      calls the threat of data recorded now and decrypted later by a quantum
+      computer pressing, and allows a hybrid key establishment as long as
+      one input comes from an approved scheme, ML-KEM included.
+    confidence: strong
+    sources: [nist-ir-8547]
 ---
 
 # Research: Go security defaults
@@ -741,20 +839,21 @@ The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. Of the
 five candidates the module was scoped with, four were kept, because each has
 a quotable call and a reading rule that decides it, and the fifth was
-dropped, because the Go standard library cannot show the defect. Five
-checks were added after the module was published, each approved on its own
-before it was drafted: the ChaCha8 random secret, the JWT algorithm, the
-comparison by plain equality, and a JWT parsed without verification and one
-whose claims go unchecked. Those last two were read afresh on 2026-11-28:
-RFC 8725, the `golang-jwt/jwt` v4 and v5, `go-jose` v3 and v4 and `jwx` v3
-pages, each the latest release the Go module proxy listed that day, with
-`jwx` at v3.5.0, published 2026-11-27, and the libraries' source and
-CodeQL's query and models. The predictable random secret was corrected
-after publishing, also on its own approval, to read a `randautoseed=0`
-setting. Both random-secret checks were corrected again, each on its own
-approval, after the go1.27.4 GODEBUG table and the `go` command's
-`godebug.go` were read on 2026-11-28: the high one to read a `randseednop=0`
-setting or a `default` key wherever Go accepts one, and the low one to read
+dropped, because the Go standard library cannot show the defect. Six checks
+were added after the module was published, each approved on its own before
+it was drafted: the ChaCha8 random secret, the JWT algorithm, the comparison
+by plain equality, a JWT parsed without verification and one whose claims go
+unchecked, and a TLS configuration that stops offering the post-quantum key
+exchange. Those two JWT checks were read afresh on 2026-11-28: RFC 8725,
+the `golang-jwt/jwt` v4 and v5, `go-jose` v3 and v4 and `jwx` v3 pages,
+each the latest release the Go module proxy listed that day, with `jwx`
+at v3.5.0, published 2026-11-27, and the libraries' source and CodeQL's
+query and models. The predictable random secret was corrected after
+publishing, also on its own approval, to read a `randautoseed=0` setting.
+Both random-secret checks were corrected again, each on its own approval,
+after the go1.27.4 GODEBUG table and the `go` command's `godebug.go`
+were read on 2026-11-28: the high one to read a `randseednop=0` setting
+or a `default` key wherever Go accepts one, and the low one to read
 a program whose `rand.Seed` does nothing. Both were then corrected to read
 what a third-party function draws from, after the sources of `randstr`,
 `google/uuid` and `oklog/ulid` were read at the commits their titles name.
@@ -763,6 +862,13 @@ also approved before it was drafted, and the plain-equality check to
 membership tests, approved the same way. The one-time code check was then
 corrected, also on its own approval, so that a check against a record no
 longer passes a path that never writes it.
+
+The TLS check was read at the source of `crypto/tls` at go1.27.4, its
+package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
+8547 as the independent guidance; like the RFCs, the report carries its month
+in its title and is dated as read. The program's version is read by the
+GODEBUG table, the `go` command's `godebug.go` and the toolchain, GODEBUG
+and module reference pages that the random-secret checks already cite.
 
 ## How each check was decided
 
@@ -1017,6 +1123,24 @@ longer passes a path that never writes it.
   the check's statement is a verifier that accepts a code again, and a replay
   that changes nothing while the state holds acts again once something clears
   it with the code still valid.
+- **A TLS configuration that drops the post-quantum key exchange.** From Go
+  1.24 `crypto/tls` offers a hybrid ML-KEM key exchange by default, and its
+  documentation names two ways to stop it: a hand-set `CurvePreferences` and
+  a `tlsmlkem=0` setting, so the check reads both. Below 1.24 the `go`
+  command already turns the hybrid off, so a hand-set list there drops
+  nothing that was offered, and the version is read where the random-secret
+  checks read it, a `tlsmlkem=1` setting making any version count. The order
+  of the list is ignored, so a list naming any of the four post-quantum
+  `CurveID`s offers one and passes, `MLKEM1024` alone included, since NIST
+  approves ML-KEM alone as well as in a hybrid; a `tlssecpmlkem=0` setting
+  alone leaves `X25519MLKEM768` on. A `crypto/tls/fipsonly` build is not
+  exempt: that its list holds no ML-KEM, so that a hand-set list there
+  drops nothing, rests only on the source, not on anything the package
+  documents. The severity is medium: the harm is a loss of confidentiality
+  that waits on a quantum computer able to break the classical exchange,
+  where the module keeps high and critical for an attack possible today,
+  and NIST calls the threat of recording now and decrypting later pressing,
+  which keeps it above low.
 - **XML external entities: dropped.** The hypothesis was that the standard
   `encoding/xml` resolves none, and the reading confirms it. The package
   documentation, read 2026-11-26 at
@@ -1057,8 +1181,14 @@ success path it rests on are read where they are.
 - **A `GODEBUG` set in the environment at run time**, such as
   `GODEBUG=randautoseed=0` in a deployment file or a shell. It is not part
   of the program the static phase reads and may differ between
-  environments, so the random-secret checks read only the settings the code
-  and `go.mod` or `go.work` hold.
+  environments, so the random-secret checks and the TLS check read only the
+  settings the code and `go.mod` or `go.work` hold; a `GODEBUG=tlsmlkem=0`
+  in a deployment file stays unread.
+- **A `CurvePreferences` list built from run-time configuration**, such as a
+  file or a flag the operator supplies, with no fallback list written in the
+  code. Like a run-time `GODEBUG`, its value is not in the program the
+  static phase reads, so the TLS check reads only a list, or a fallback
+  list, the code itself writes.
 - **Whether a dependency is still maintained**, `lestrrat-go/jwx` v1 and
   v2 included. A module's author marks it deprecated in its latest
   release's `go.mod`, not in the release a project requires, so a reading

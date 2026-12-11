@@ -61,7 +61,7 @@ sources:
     url: https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffqj-6fqr-9h24
     date: 2022-05-12
   - id: python-jose-jws-source
-    title: "python-jose 3.5.0 source, jose/jws.py (verify, _verify_signature)"
+    title: "python-jose 3.5.0 source, jose/jws.py (verify, _verify_signature, _load, get_unverified_claims)"
     url: https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jws.py
     date: 2025-05-28
   - id: python-jose-jwt-source
@@ -168,10 +168,134 @@ sources:
     title: "python-jose 3.5.0 source, jose/jwt.py (_validate_claims, _validate_nbf, _validate_exp, leeway)"
     url: https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jwt.py
     date: 2026-12-09
+  - id: pyjwt-2-15-1-jws-source
+    title: "PyJWT 2.15.1 source, jwt/api_jws.py (PyJWS._load, _decode_base64url_segment)"
+    url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/api_jws.py
+    date: 2026-12-11
+  - id: codeql-py-jwt-model
+    title: "CodeQL experimental Python query py/jwt-missing-verification, JWTMissingSecretOrPublicKeyVerification.ql, and its JwtDecoding models in experimental/semmle/python/libraries/, at commit c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f"
+    url: https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/python/ql/src/experimental/Security/CWE-347/JWTMissingSecretOrPublicKeyVerification.ql
+    date: 2026-12-11
   - id: codeql-py-xml-bomb
     title: "CodeQL query help: XML internal entity expansion (py/xml-bomb)"
     url: https://codeql.github.com/codeql-query-help/python/py-xml-bomb/
     date: 2026-11-26
+  - id: requests-2-34-2-sessions-source
+    title: "requests v2.34.2 source, src/requests/sessions.py (Session.__init__ verify=True, merge_environment_settings reads REQUESTS_CA_BUNDLE and CURL_CA_BUNDLE)"
+    url: https://github.com/psf/requests/blob/v2.34.2/src/requests/sessions.py
+    date: 2026-05-14
+  - id: requests-2-34-2-adapters-source
+    title: "requests v2.34.2 source, src/requests/adapters.py (HTTPAdapter.cert_verify, _urllib3_request_context, init_poolmanager)"
+    url: https://github.com/psf/requests/blob/v2.34.2/src/requests/adapters.py
+    date: 2026-05-14
+  - id: requests-2-27-1-sessions-source
+    title: "requests v2.27.1 source, requests/sessions.py (merge_environment_settings replaces a verify of True or None with REQUESTS_CA_BUNDLE or CURL_CA_BUNDLE, with no fallback to verify)"
+    url: https://github.com/psf/requests/blob/v2.27.1/requests/sessions.py
+    date: 2022-01-05
+  - id: requests-2-27-1-adapters-source
+    title: "requests v2.27.1 source, requests/adapters.py (HTTPAdapter.cert_verify sets CERT_NONE for a false verify)"
+    url: https://github.com/psf/requests/blob/v2.27.1/requests/adapters.py
+    date: 2022-01-05
+  - id: requests-2-34-2-history
+    title: "requests v2.34.2 HISTORY.md (2.28.0, empty CURL_CA_BUNDLE; 2.32.0, verify=False reused across a Session)"
+    url: https://github.com/psf/requests/blob/v2.34.2/HISTORY.md
+    date: 2026-05-14
+  - id: urllib3-2-8-0-connection-source
+    title: "urllib3 2.8.0 source, src/urllib3/connection.py (_ssl_wrap_socket_and_match_hostname sets verify_mode from cert_reqs and matches the host name)"
+    url: https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/connection.py
+    date: 2026-09-15
+  - id: httpx-0-29-0-config-source
+    title: "httpx 0.29.0 source, httpx/_config.py (create_ssl_context per verify value, SSL_CERT_FILE and SSL_CERT_DIR)"
+    url: https://github.com/encode/httpx/blob/0.29.0/httpx/_config.py
+    date: 2026-11-26
+  - id: aiohttp-3-14-5-client-reqrep-source
+    title: "aiohttp v3.14.5 source, aiohttp/client_reqrep.py (_merge_ssl_params turns verify_ssl=False into ssl=False)"
+    url: https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/client_reqrep.py
+    date: 2026-10-11
+  - id: aiohttp-3-14-5-client-source
+    title: "aiohttp v3.14.5 source, aiohttp/client.py (ClientSession._request takes ssl, verify_ssl and ssl_context)"
+    url: https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/client.py
+    date: 2026-10-11
+  - id: aiohttp-3-14-5-connector-source
+    title: "aiohttp v3.14.5 source, aiohttp/connector.py (TCPConnector verify_ssl and ssl, _get_ssl_context, _make_ssl_context)"
+    url: https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/connector.py
+    date: 2026-10-11
+  - id: cpython-3-15-3-ssl-source
+    title: "CPython v3.15.3 source, Lib/ssl.py (create_default_context, _create_unverified_context, _create_default_https_context)"
+    url: https://github.com/python/cpython/blob/v3.15.3/Lib/ssl.py
+    date: 2026-12-08
+  - id: cpython-3-15-3-http-client-source
+    title: "CPython v3.15.3 source, Lib/http/client.py (_create_https_context, HTTPSConnection's default context)"
+    url: https://github.com/python/cpython/blob/v3.15.3/Lib/http/client.py
+    date: 2026-12-08
+  - id: cpython-3-15-3-urllib-request-source
+    title: "CPython v3.15.3 source, Lib/urllib/request.py (urlopen context, HTTPSHandler context and check_hostname)"
+    url: https://github.com/python/cpython/blob/v3.15.3/Lib/urllib/request.py
+    date: 2026-12-08
+  - id: pep-476
+    title: "PEP 476: Enabling certificate verification by default for stdlib http clients (Opting out)"
+    url: https://github.com/python/peps/blob/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0476.rst
+    date: 2025-02-01
+  - id: ghsa-9wx4-h78v-vm56
+    title: "GHSA-9wx4-h78v-vm56 (CVE-2024-35195): requests Session does not verify requests after a first request with verify=False"
+    url: https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56
+    date: 2024-05-20
+  - id: cpython-3-15-3-ssl-docs
+    title: "CPython v3.15.3 source, Doc/library/ssl.rst (SSLContext.set_groups, get_groups, set_ecdh_curve, OPENSSL_VERSION_INFO)"
+    url: https://github.com/python/cpython/blob/v3.15.3/Doc/library/ssl.rst
+    date: 2026-12-08
+  - id: cpython-3-15-3-ssl-module-source
+    title: "CPython v3.15.3 source, Modules/_ssl.c (_ssl__SSLContext_set_groups_impl, get_groups_impl, set_ecdh_curve_impl)"
+    url: https://github.com/python/cpython/blob/v3.15.3/Modules/_ssl.c
+    date: 2026-12-08
+  - id: cpython-3-15-3-windows-externals
+    title: "CPython v3.15.3 source, PCbuild/get_externals.bat (the OpenSSL the Windows build fetches)"
+    url: https://github.com/python/cpython/blob/v3.15.3/PCbuild/get_externals.bat
+    date: 2026-12-08
+  - id: cpython-3-15-3-macos-installer-build
+    title: "CPython v3.15.3 source, Mac/BuildScript/build-installer.py (the OpenSSL the macOS installer builds)"
+    url: https://github.com/python/cpython/blob/v3.15.3/Mac/BuildScript/build-installer.py
+    date: 2026-12-08
+  - id: openssl-3-5-10-set1-curves-doc
+    title: "OpenSSL openssl-3.5.10 source, doc/man3/SSL_CTX_set1_curves.pod (SSL_CTX_set1_groups, SSL_CTX_set1_groups_list, the group list syntax)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CTX_set1_curves.pod
+    date: 2026-12-01
+  - id: openssl-3-5-10-t1-lib-source
+    title: "OpenSSL openssl-3.5.10 source, ssl/t1_lib.c (TLS_DEFAULT_GROUP_LIST, nid_to_group, tls1_set_groups)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
+    date: 2026-12-01
+  - id: openssl-3-5-10-s3-lib-source
+    title: "OpenSSL openssl-3.5.10 source, ssl/s3_lib.c (SSL_CTRL_SET_TMP_ECDH)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/s3_lib.c
+    date: 2026-12-01
+  - id: openssl-3-5-10-tls-depr-source
+    title: "OpenSSL openssl-3.5.10 source, ssl/tls_depr.c (ssl_set_tmp_ecdh_groups)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/tls_depr.c
+    date: 2026-12-01
+  - id: openssl-3-5-10-capabilities-source
+    title: "OpenSSL openssl-3.5.10 source, providers/common/capabilities.c (the TLS group names, ML-KEM groups included)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/providers/common/capabilities.c
+    date: 2026-12-01
+  - id: openssl-3-5-10-news
+    title: "OpenSSL openssl-3.5.10 source, NEWS.md (OpenSSL 3.5.0's default TLS groups and key shares)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/NEWS.md
+    date: 2026-12-01
+  - id: openssl-3-5-10-ssl-conf-cmd-doc
+    title: "OpenSSL openssl-3.5.10 source, doc/man3/SSL_CONF_cmd.pod (the Groups and Curves commands)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CONF_cmd.pod
+    date: 2026-12-01
+  - id: openssl-3-5-10-openssl-env-doc
+    title: "OpenSSL openssl-3.5.10 source, doc/man7/openssl-env.pod (OPENSSL_CONF)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man7/openssl-env.pod
+    date: 2026-12-01
+  - id: pyopenssl-26-5-1-ssl-source
+    title: "pyOpenSSL 26.5.1 source, src/OpenSSL/SSL.py (Context.set_tmp_ecdh)"
+    url: https://github.com/pyca/pyopenssl/blob/26.5.1/src/OpenSSL/SSL.py
+    date: 2026-12-02
+  - id: nist-ir-8547
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.2.1 and 4.1.2, Tables 4 and 5)"
+    url: https://doi.org/10.6028/NIST.IR.8547
+    date: 2026-12-11
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -284,6 +408,20 @@ findings:
       verification of any kind.
     confidence: evidenced
     sources: [python-jose-jwt-source]
+  - id: python-jwt-unverified-decode-is-a-split-and-base64-decode
+    claim: >-
+      PyJWT's `PyJWS._load` and python-jose's `jws._load`, which serve each
+      library's unverified decode, split the token on `.` from the right
+      for the signature and on `.` again for the header and payload,
+      base64url-decode each segment, PyJWT skipping the payload only when
+      the header sets `b64` to false, and parse the header with `json.loads`,
+      verifying nothing; python-jose's `get_unverified_claims` returns
+      that payload. CodeQL's experimental Python query for a JWT decoded
+      without verification reports a decode only where a library model defines
+      one, and its models cover four libraries, Authlib, PyJWT, python-jose
+      and python_jwt, and no hand-written decode.
+    confidence: evidenced
+    sources: [pyjwt-2-15-1-jws-source, python-jose-jws-source, codeql-py-jwt-model]
   - id: jwt-audience-must-be-validated
     claim: >-
       Where the same issuer can issue JWTs for more than one relying party,
@@ -337,6 +475,62 @@ findings:
       in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
     confidence: evidenced
     sources: [openid-connect-core]
+  - id: python-http-clients-check-certificates-unless-turned-off
+    claim: >-
+      At the releases read, `requests`, `httpx`, `aiohttp` and `urllib.request`
+      each check the server's certificate and host name unless the code turns
+      the check off. `requests` defaults a `Session`'s `verify` to `True` and
+      requires a certificate for an `https` URL whenever `verify` is true, a
+      false value turning the check off; a context its transport adapter gives
+      the pool manager does not, since urllib3 sets that context's verify
+      mode from `verify` and matches the host name itself. `httpx` builds
+      `ssl.create_default_context()` for its default `verify=True`, a
+      context with `CERT_NONE` and `check_hostname` off for `False`, and
+      uses an `ssl.SSLContext` passed as `verify` as given. `aiohttp` uses
+      a verified context only while the request's and the connector's
+      `ssl` are both `True`, their default, uses a context passed as `ssl`
+      or the deprecated `ssl_context` as given, and uses an unverified one
+      for `ssl=False` or the deprecated `verify_ssl=False`, which a
+      request, a session's request and `TCPConnector` still accept; an
+      `ssl=Fingerprint(...)` skips the chain but pins the certificate's
+      digest. `urllib.request`, given no `context`, uses `http.client`'s
+      `ssl._create_default_https_context()`, which is `create_default_context`
+      with `CERT_REQUIRED` and `check_hostname` on, the default since PEP 476
+      in Python 3.4.3; an `HTTPSHandler(check_hostname=False)` turns the host
+      name check off, and PEP 476's documented process-wide opt-out, reassigning
+      `ssl._create_default_https_context` to `ssl._create_unverified_context`,
+      reaches `http.client` and `urllib.request` and none of the other
+      three. A context with `CERT_NONE` or `check_hostname` false, such
+      as `ssl._create_unverified_context()` returns, turns the check
+      off wherever a client uses a context as given. No environment
+      variable turns a check off at these releases: `requests` reads
+      `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`, `httpx` reads `SSL_CERT_FILE`
+      and `SSL_CERT_DIR`, and the `ssl` module's default paths are OpenSSL's,
+      each only choosing the trusted roots; before `requests` 2.28.0, an empty
+      `CURL_CA_BUNDLE` turned its check off, a switch set outside the code.
+      Below `requests` 2.32.0, a `Session` whose earlier request to an origin
+      passed `verify=False` kept the check off on later requests to that origin
+      that asked for it (GHSA-9wx4-h78v-vm56, CVE-2024-35195); 2.32.0 fixed it.
+    confidence: evidenced
+    sources: [requests-2-34-2-sessions-source, requests-2-34-2-adapters-source, requests-2-34-2-history, urllib3-2-8-0-connection-source, httpx-0-29-0-config-source, aiohttp-3-14-5-client-reqrep-source, aiohttp-3-14-5-client-source, aiohttp-3-14-5-connector-source, cpython-3-15-3-ssl-source, cpython-3-15-3-http-client-source, cpython-3-15-3-urllib-request-source, pep-476, ghsa-9wx4-h78v-vm56]
+  - id: requests-empty-curl-ca-bundle-turned-checks-off-below-2-28
+    claim: >-
+      Below `requests` 2.28.0, a `Session` that keeps `trust_env` on, its
+      default, replaced a `verify` of `True` or `None` with `REQUESTS_CA_BUNDLE`
+      or else `CURL_CA_BUNDLE`, with no fallback to the original value, so
+      `CURL_CA_BUNDLE` set to an empty string, with `REQUESTS_CA_BUNDLE` unset
+      or empty, made `verify` an empty string, and the transport adapter then
+      set `CERT_NONE` for it: a switch set outside the code that turned the
+      certificate check off. `requests` records the fix under 2.28.0, naming
+      every earlier 2.x release as affected, and from then the expression falls
+      back to `verify`. At the current releases of the four clients the
+      environment only chooses the trusted roots: `REQUESTS_CA_BUNDLE` or
+      `CURL_CA_BUNDLE` naming a bundle in `requests`, `SSL_CERT_FILE` and
+      `SSL_CERT_DIR` in `httpx` under `trust_env`, and OpenSSL's default paths
+      in the `ssl` module that `aiohttp` and `urllib.request` use; the
+      certificate is still checked against them.
+    confidence: evidenced
+    sources: [requests-2-27-1-sessions-source, requests-2-27-1-adapters-source, requests-2-34-2-history, requests-2-34-2-sessions-source, httpx-0-29-0-config-source, aiohttp-3-14-5-connector-source, cpython-3-15-3-ssl-source]
   - id: logout-hint-is-accepted-after-expiry
     claim: >-
       An OpenID Connect `id_token_hint` is an ID Token the provider issued,
@@ -458,6 +652,83 @@ findings:
       lxml parse as safe from XML bombs unless `huge_tree` is set true.
     confidence: strong
     sources: [lxml-faq, codeql-py-xml-bomb]
+  - id: python-ssl-context-keeps-the-openssl-default-groups
+    claim: >-
+      An `ssl.SSLContext` sets no key-exchange groups when it is built, so
+      an untouched context offers the linked OpenSSL's default groups.
+      `SSLContext.set_groups`, from Python 3.15, takes a string in the
+      OpenSSL group list format and passes it to `SSL_CTX_set1_groups_list`
+      unchanged, with no version guard; `get_groups`, also from 3.15, raises
+      `NotImplementedError` below OpenSSL 3.5. `set_ecdh_curve`, from 3.3
+      and not deprecated, resolves its one name with `OBJ_sn2nid` and, on
+      OpenSSL 3, calls `SSL_CTX_set1_groups` with that one identifier, below
+      3 `SSL_CTX_set_tmp_ecdh` with that one curve. Its documentation says
+      the setting does not apply to client sockets, but the source sets the
+      context's supported groups, which OpenSSL's manual page says a client
+      sends in its supported groups extension, so it governs clients too.
+    confidence: evidenced
+    sources: [cpython-3-15-3-ssl-docs, cpython-3-15-3-ssl-module-source, openssl-3-5-10-set1-curves-doc]
+  - id: openssl-3-5-offers-hybrid-ml-kem-by-default
+    claim: >-
+      From OpenSSL 3.5.0 the default TLS supported groups include and prefer
+      hybrid post-quantum KEM groups: the built-in list names `X25519MLKEM768`
+      first, with a predicted key share sent beside one for `X25519`. The
+      ML-KEM groups OpenSSL names are `X25519MLKEM768`, `SecP256r1MLKEM768`,
+      `SecP384r1MLKEM1024`, `MLKEM512`, `MLKEM768` and `MLKEM1024`,
+      each holding `MLKEM` in its name.
+    confidence: evidenced
+    sources: [openssl-3-5-10-t1-lib-source, openssl-3-5-10-capabilities-source, openssl-3-5-10-news]
+  - id: python-installers-link-openssl-3-5
+    claim: >-
+      CPython 3.15.3's Windows build fetches OpenSSL 3.5.10 and its macOS
+      installer builds OpenSSL 3.5.10, so an interpreter from those
+      installers offers the hybrid group by default; an interpreter a Linux
+      distribution builds links that distribution's OpenSSL. The linked
+      version is read at run time through `ssl.OPENSSL_VERSION_INFO`, and
+      no source file, manifest or lockfile of a Python program records it.
+    confidence: evidenced
+    sources: [cpython-3-15-3-windows-externals, cpython-3-15-3-macos-installer-build, cpython-3-15-3-ssl-docs]
+  - id: one-curve-setters-cannot-select-ml-kem
+    claim: >-
+      OpenSSL's `nid_to_group` table, which `SSL_CTX_set1_groups` reads to
+      turn an identifier into a group, holds no ML-KEM group, so
+      `set_ecdh_curve` cannot select one on any OpenSSL version.
+      `SSL_CTX_set_tmp_ecdh` likewise sets the supported groups to the
+      key's one curve, through `tls1_set_groups`. pyOpenSSL's
+      `Context.set_tmp_ecdh` resolves one curve and calls `SSL_CTX_set_tmp_ecdh`
+      with it, and pyOpenSSL has no setter that takes a group list.
+      Either call leaves a context that offers one classical curve and
+      no post-quantum group.
+    confidence: evidenced
+    sources: [openssl-3-5-10-t1-lib-source, openssl-3-5-10-s3-lib-source, openssl-3-5-10-tls-depr-source, pyopenssl-26-5-1-ssl-source, cpython-3-15-3-ssl-module-source]
+  - id: openssl-group-list-keeps-any-group-it-names
+    claim: >-
+      In OpenSSL's group list, group names are case-insensitive from 3.5;
+      `:` separates groups and `/` separates tuples, a `*` prefix asks a
+      client to send a predicted key share, a `?` prefix ignores a group the
+      library does not implement, a `-` prefix removes a group listed
+      earlier, and the pseudo group `DEFAULT` expands to the built-in list.
+      A client sends every listed group in its supported groups extension,
+      in the order listed, so a group offered without a predicted key share
+      is still negotiated after a retry; the manual page itself suggests
+      prepending `?X25519MLKEM768:` without `*` to stop predicting its key
+      share. A configuration file's `Groups` command, and `Curves`, its
+      synonym, set the same supported groups, and `OPENSSL_CONF` names the
+      configuration file OpenSSL loads.
+    confidence: evidenced
+    sources: [openssl-3-5-10-set1-curves-doc, openssl-3-5-10-ssl-conf-cmd-doc, openssl-3-5-10-openssl-env-doc]
+  - id: classical-key-exchange-is-quantum-vulnerable
+    claim: >-
+      NIST deprecates finite-field and elliptic-curve Diffie-Hellman and MQV
+      and RSA key establishment after 2030 and disallows them after 2035,
+      names "harvest now, decrypt later" attacks on network communications
+      as the reason key establishment may have to move sooner, allows a
+      composite key establishment whose other inputs come from an unapproved
+      source as long as one comes from an approved scheme, and lists
+      ML-KEM as the approved post-quantum key-establishment scheme,
+      with ML-KEM-768 its recommended default.
+    confidence: strong
+    sources: [nist-ir-8547]
 ---
 
 # Research: Python security defaults
@@ -482,8 +753,18 @@ the algorithm check. The one-time code check was later widened to stored
 backup and recovery codes, also approved before it was drafted, and the
 plain-equality check to membership tests, approved the same way. The one-time
 code check was then corrected, also on its own approval, so that a check
-against a record no longer passes a path that never writes it. How each was
-narrowed is below.
+against a record no longer passes a path that never writes it. The
+unverified-decode check was later widened to a hand-written decode that
+splits a token on `.`, approved the same way. A tenth check, a TLS context's
+key-exchange groups set by hand to a list with no post-quantum group, was
+added after publication on its own approval. How each was narrowed is below.
+
+The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
+documentation and C implementation and the build scripts that choose the
+OpenSSL its installers link, at OpenSSL's openssl-3.5.10 source and manual
+pages, and at pyOpenSSL 26.5.1's source, each dated as its release, with
+NIST IR 8547 as the independent guidance; like the RFCs, the report carries
+its month in its title and is dated as read.
 
 ## How each check was decided
 
@@ -533,26 +814,52 @@ narrowed is below.
   the token is the common legitimate case the code cannot confirm, since
   whether every route passes the gateway is deployment, so it is named
   unresolved rather than reported or excused. PyJWT's `verify=False` did
-  something only in 1.x, so that form is gated on the lockfile. One source
-  exempts a token outright, as the Go module's check of the same name reads
-  it: OpenID Connect lets a validated TLS channel to the token endpoint stand
-  in for the signature of an ID token the client fetched there itself, and
+  something only in 1.x, so that form is gated on the lockfile. A function
+  that splits a token on `.` and base64-decodes its payload is the library-free
+  form of the decodes already named, since each library's own unverified
+  decode is that split and decode, and no published analyser's model
+  reads it, so the check reports it under the same trace. The trace,
+  and the exemption for claims only logged or displayed, keep an ordinary
+  base64 decode quiet. Such a function often checks the signature by hand
+  first, an HMAC compared with `hmac.compare_digest` or a public key's
+  `verify`, refusing a mismatch; that ties the claims to the issuer, which
+  is what the `rationale` says is missing, so it counts as the verifying
+  decode, except on a branch that skips it. One source exempts a token
+  outright, as the Go module's check of the same name reads it: OpenID
+  Connect lets a validated TLS channel to the token endpoint stand in
+  for the signature of an ID token the client fetched there itself, and
   for no other, so a token traced to the server's own code exchange or
   refresh, through an OAuth client's `fetch_token` or `refresh_token` or a
   POST to the token URL, is not reported, while one a client posts after
   signing in elsewhere is. The channel is the condition, so a request that
-  turns certificate checks off, by `verify=False`, `ssl=False` or an
-  unverified `ssl` context, or a token URL written `http://`, undoes the
-  exemption. A switch or URL read from configuration is judged as the module
+  turns certificate checks off undoes the exemption, as does a token URL
+  written `http://`: `verify=False`; `ssl=False` or `verify_ssl=False` in
+  `aiohttp`; a context with `CERT_NONE` or `check_hostname` false given to
+  `httpx`, `aiohttp` or `urllib.request`; `HTTPSHandler(check_hostname=False)`;
+  for `urllib.request`, `ssl._create_default_https_context` reassigned to an
+  unverified context; and, below `requests` 2.32.0, an earlier `verify=False`
+  through the same `Session` to the token URL's origin. A context a `requests`
+  transport adapter passes is not one, since `requests` sets its verify mode
+  from `verify`. A switch or URL read from configuration is judged as the module
   judges a configured allowance, by the value the code read gives it when
   none is configured, and is unresolved where the code read gives none: a
   token URL taken from a discovery document at run time is one, since the
   code read does not show its scheme. Each HTTP client named checks
-  certificates unless told not to, so a request that names no switch keeps
-  the check on. **Severity `critical`**, matching `jwt-algorithm-not-pinned`
-  here and in the TypeScript and Go modules: the consequence is the same, a
-  token the attacker wrote accepted with any identity they chose, and needs
-  less of them, no algorithm trick at all.
+  certificates unless told not to, so a request that names no switch keeps the
+  check on. Outside the code, only `requests` below 2.28.0 has a switch that
+  turns the check off, an empty `CURL_CA_BUNDLE` with `REQUESTS_CA_BUNDLE` unset
+  or empty, gated on the lockfile as PyJWT's `verify=False` is; it counts where
+  the code read or the environment the repository starts the service with sets
+  it, its declared start, the Dockerfile that builds the image it runs or a
+  `.env` file that start or the code loads, and a variable the repository does
+  not set is unset, so the default holds. A widened or replaced trust store,
+  such as `REQUESTS_CA_BUNDLE` naming a bundle gives, still performs the
+  certificate check OpenID Connect asks for, so only a switch that turns the
+  check off undoes the exemption, and a switch only a test run sets is read as a
+  decode in a test is. **Severity `critical`**, matching
+  `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules: the
+  consequence is the same, a token the attacker wrote accepted with any identity
+  they chose, and needs less of them, no algorithm trick at all.
 - **A JWT's claims left unvalidated.** Narrowed to forms the code states:
   Authlib and `joserfc` leave claim validation to a separate call, so its
   absence before the claims are used is quotable, and PyJWT and
@@ -677,6 +984,20 @@ narrowed is below.
   **Severity `medium`**, one below the XXE check: the harm is availability
   alone, a request that exhausts the worker, without the file read or
   request forgery that puts external entities at `high`.
+- **Post-quantum key exchange dropped.** The defect is the code's own
+  list, so it is reported whatever OpenSSL the interpreter links: a list
+  with no ML-KEM group keeps the exchange classical before and after an
+  upgrade to OpenSSL 3.5, and a single-curve setter cannot name an ML-KEM
+  group on any version. Unlike the Expat case below, where the defect
+  exists only below a version, nothing here turns on one, and since no
+  Python file records the linked OpenSSL, a check that waited for it would
+  never report. A list that keeps any ML-KEM group or `DEFAULT`, in any
+  position or with any prefix, still offers the hybrid, so it is not
+  reported; a call guarded to run only below OpenSSL 3.5 drops nothing. A
+  configuration file is read only where the code in scope applies it
+  through `OPENSSL_CONF`. **Severity `medium`**, as for lxml's limits: the
+  harm needs a later step, a quantum computer able to break the recorded
+  exchange, below the `high` of an attack that works today.
 
 ## Reading, not running
 
@@ -725,6 +1046,13 @@ lockfile it rests on are read where they are.
   parser processes no external general entities by default on Python
   3.7.1 and later, so the only defect would be an explicit
   `feature_external_ges=True`, which was not added.
+- **An OpenSSL configuration applied only at deployment**, through the
+  system's configuration file or an `OPENSSL_CONF` the environment sets,
+  whose `Groups` line can drop the post-quantum groups as a hand-set list
+  does. No Python file records it, so a reading has nothing to quote.
+- **The default groups of an interpreter linked below OpenSSL 3.5**, which
+  offer no post-quantum group at all. The linked version is read only at
+  run time, through `ssl.OPENSSL_VERSION_INFO`, so the code cannot show it.
 - **Authorization**, which turns on how an application routes every
   request rather than on one call, and is the subject of a module of its
   own.

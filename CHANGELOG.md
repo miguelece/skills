@@ -16,6 +16,45 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-11 — software-evaluation (post-quantum key exchange in Go, Python and TypeScript; JWT hand decode; TLS switches)
+
+- **Behaviour change.** Each of the Go, Python and TypeScript security
+  defaults modules gains `tls-post-quantum-key-exchange-dropped`, at
+  `medium`: a hand-set TLS key-exchange group list that names no ML-KEM
+  group, which stops the hybrid post-quantum key exchange the toolchain
+  offers by default. Go reads a `tls.Config`'s `CurvePreferences` on Go
+  1.24 or later and a `tlsmlkem=0` setting in `go.mod`, `go.work` or a
+  `//go:debug` directive. Python reads `ssl.SSLContext.set_groups`,
+  `set_ecdh_curve`, pyOpenSSL's `set_tmp_ecdh`, and an OpenSSL
+  configuration `Groups` line the code applies through `OPENSSL_CONF`,
+  whatever OpenSSL version is linked. TypeScript reads `ecdhCurve` on
+  Node's TLS, HTTPS and HTTP/2 calls and a client library's documented
+  pass-through, and `tls.DEFAULT_ECDH_CURVE`.
+- **Behaviour change.** `python-security-defaults/jwt-signature-not-verified`
+  now also reports a hand-written decode that splits a JWT on `.` and
+  base64-decodes its payload, under the same identity-or-authorization
+  trace and exemptions. A signature the code checks by hand first, an HMAC
+  compared with `hmac.compare_digest` or a public key's `verify` that
+  refuses a mismatch, counts as the verifying decode, except on a branch
+  that skips it.
+- **Behaviour change.** The Python and TypeScript JWT signature and claims
+  checks' token-endpoint exemption now reads a TLS switch set in the
+  environment the service is started with (declared start, Dockerfile,
+  loaded `.env`), ignores test-only switches, names an explicit
+  `rejectUnauthorized: true` as overriding
+  `NODE_TLS_REJECT_UNAUTHORIZED=0`, and, in Python, names an empty
+  `CURL_CA_BUNDLE` below `requests` 2.28.0 as undoing the exemption;
+  root-changing CA variables do not.
+- **Behaviour change.** The Python `jwt-signature-not-verified` and
+  `jwt-claims-not-validated` checks no longer exempt an `id_token` fetched
+  from the token endpoint through `aiohttp`'s `verify_ssl=False`, an `ssl`
+  context with `CERT_NONE` or `check_hostname` off given to `httpx`,
+  `aiohttp` or `urllib.request`, `HTTPSHandler(check_hostname=False)`, a
+  reassigned `ssl._create_default_https_context`, or, below `requests`
+  2.32.0, an earlier `verify=False` through the same `Session` to that
+  origin. The clients' certificate defaults are now cited at pinned
+  releases.
+
 ### 2026-12-10 — task-board-management (briefs keep the board's names out of another repository's commits)
 
 - **Behaviour change.** `supervise-implementation`: the worker and

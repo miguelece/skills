@@ -41,17 +41,25 @@ sources:
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: node-tls-v24
-    title: "Node.js v24.24.0 documentation, doc/api/tls.md (tls.connect, rejectUnauthorized)"
+    title: "Node.js v24.24.0 documentation, doc/api/tls.md (tls.connect, rejectUnauthorized; tls.createSecureContext's ecdhCurve, tls.DEFAULT_ECDH_CURVE)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
-    date: 2026-12-09
+    date: 2026-12-11
   - id: node-https-v24
-    title: "Node.js v24.24.0 documentation, doc/api/https.md (https.request accepts tls.connect options)"
+    title: "Node.js v24.24.0 documentation, doc/api/https.md (https.request accepts tls.connect options, ecdhCurve among them; an https.Agent given them)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
-    date: 2026-12-09
+    date: 2026-12-11
   - id: node-cli-v24
-    title: "Node.js v24.24.0 documentation, doc/api/cli.md (NODE_TLS_REJECT_UNAUTHORIZED)"
+    title: "Node.js v24.24.0 documentation, doc/api/cli.md (NODE_TLS_REJECT_UNAUTHORIZED; the roots NODE_EXTRA_CA_CERTS, NODE_USE_SYSTEM_CA, --use-system-ca, --use-openssl-ca, SSL_CERT_FILE and SSL_CERT_DIR set; --openssl-config and OPENSSL_CONF load a configuration file, and no flag sets TLS groups)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
-    date: 2026-12-09
+    date: 2026-12-11
+  - id: node-options-source-v24
+    title: "Node.js v24.24.0 source, lib/internal/options.js (getAllowUnauthorized reads NODE_TLS_REJECT_UNAUTHORIZED from process.env on each call)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/lib/internal/options.js
+    date: 2026-12-11
+  - id: node-tls-wrap-source-v24
+    title: "Node.js v24.24.0 source, lib/internal/tls/wrap.js (tls.connect sets rejectUnauthorized from getAllowUnauthorized, then spreads the caller's options)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/wrap.js
+    date: 2026-12-11
   - id: undici-client-v8
     title: "undici v8.14.1 documentation, docs/docs/api/Client.md (connect accepts tls.connect options)"
     url: https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
@@ -180,6 +188,50 @@ sources:
     title: "libxmljs v1.0.11 source, vendor (libxml2 2.9.12 at 22f1521: parser.c, SAX2.c; libxml2.config: xmlversion.h)"
     url: https://github.com/libxmljs/libxmljs/tree/v1.0.11/vendor
     date: 2023-10-18
+  - id: node-http2-v24
+    title: "Node.js v24.24.0 documentation, doc/api/http2.md (http2.connect accepts tls.connect options; http2.createSecureServer accepts tls.createServer options)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/http2.md
+    date: 2026-12-11
+  - id: node-secure-context-source-v24
+    title: "Node.js v24.24.0 source, lib/internal/tls/secure-context.js (ecdhCurve defaults to tls.DEFAULT_ECDH_CURVE or 'auto')"
+    url: https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/secure-context.js
+    date: 2026-12-11
+  - id: node-crypto-context-source-v24
+    title: "Node.js v24.24.0 source, src/crypto/crypto_context.cc (SecureContext::SetECDHCurve calls SSL_CTX_set1_curves_list for any value but 'auto')"
+    url: https://github.com/nodejs/node/blob/v24.24.0/src/crypto/crypto_context.cc
+    date: 2026-12-11
+  - id: node-bundled-openssl-version-v24
+    title: "Node.js v24.24.0 source, deps/openssl/openssl/VERSION.dat (the bundled OpenSSL is 3.5.10)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/deps/openssl/openssl/VERSION.dat
+    date: 2026-12-11
+  - id: node-changelog-v24
+    title: "Node.js changelog for 24.x at v24.24.0, Version 24.5.0 of 2025-07-31 (distributed with OpenSSL 3.5.1)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/changelogs/CHANGELOG_V24.md
+    date: 2026-12-11
+  - id: node-changelog-v22
+    title: "Node.js changelog for 22.x at v22.20.0, Version 22.20.0 of 2025-09-24 (bundles OpenSSL 3.5.2; third-party builds linking an external OpenSSL unaffected)"
+    url: https://github.com/nodejs/node/blob/v22.20.0/doc/changelogs/CHANGELOG_V22.md
+    date: 2026-12-11
+  - id: openssl-t1-lib-source
+    title: "OpenSSL source at tag openssl-3.5.10, ssl/t1_lib.c (TLS_DEFAULT_GROUP_LIST)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
+    date: 2026-12-11
+  - id: openssl-capabilities-source
+    title: "OpenSSL source at tag openssl-3.5.10, providers/common/capabilities.c (the ML-KEM TLS groups, TLS 1.3 and later only)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/providers/common/capabilities.c
+    date: 2026-12-11
+  - id: openssl-set1-curves-man
+    title: "OpenSSL documentation at tag openssl-3.5.10, doc/man3/SSL_CTX_set1_curves.pod (group list syntax)"
+    url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CTX_set1_curves.pod
+    date: 2026-12-11
+  - id: got-https-v16
+    title: "got v16.3.1 documentation, documentation/5-https.md (the https option passes ecdhCurve to the TLS context)"
+    url: https://github.com/sindresorhus/got/blob/v16.3.1/documentation/5-https.md
+    date: 2026-12-11
+  - id: nist-ir-8547
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (section 1, Tables 2 and 4, sections 3.2 and 3.2.1)"
+    url: https://doi.org/10.6028/NIST.IR.8547
+    date: 2026-12-11
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -353,6 +405,21 @@ findings:
       included.
     confidence: evidenced
     sources: [node-tls-v24, node-https-v24, node-cli-v24, undici-client-v8, undici-agent-v8]
+  - id: node-tls-off-switch-is-read-per-connection
+    claim: >-
+      `NODE_TLS_REJECT_UNAUTHORIZED` equal to `'0'` is the one setting outside
+      the code that turns Node's certificate check off. `tls.connect` reads it
+      from `process.env` on every connection, not only at launch, so a value a
+      `.env` file loads at run time takes effect, and it only sets the default
+      of `rejectUnauthorized`: the caller's options are spread after it, so an
+      explicit `rejectUnauthorized: true` on the connection keeps the check on.
+      `NODE_EXTRA_CA_CERTS` extends the well-known roots and is read only at
+      launch; `NODE_USE_SYSTEM_CA` and `--use-system-ca` add the system store;
+      `SSL_CERT_FILE` and `SSL_CERT_DIR` replace OpenSSL's roots under
+      `--use-openssl-ca` or `--use-system-ca`. Each of these chooses which roots
+      are trusted, and the certificate is still checked against them.
+    confidence: evidenced
+    sources: [node-options-source-v24, node-tls-wrap-source-v24, node-cli-v24]
   - id: logout-hint-is-accepted-after-expiry
     claim: >-
       An OpenID Connect `id_token_hint` is an ID Token the provider issued,
@@ -472,6 +539,79 @@ findings:
       no such switch; its `XML_PARSE_NONET` forbids network access only.
     confidence: strong
     sources: [libxml2-parser-header, libxmljs2-vendored-libxml2]
+  - id: node-ecdh-curve-sets-the-offered-groups
+    claim: >-
+      Node's `ecdhCurve` option is a named curve, a TLS group or a list of
+      them separated by `:`, and in TLS 1.3 sets the supported groups and
+      key shares offered or accepted. It defaults to `tls.DEFAULT_ECDH_CURVE`,
+      whose default is `auto`, and the context takes `tls.DEFAULT_ECDH_CURVE`
+      or else `auto` when no option is given. Any value but `auto` is passed
+      to OpenSSL's `SSL_CTX_set1_curves_list`, which replaces OpenSSL's default
+      list, and a list it refuses throws; `auto` makes no call, so OpenSSL's own
+      default list stands.
+    confidence: evidenced
+    sources: [node-tls-v24, node-secure-context-source-v24, node-crypto-context-source-v24]
+  - id: node-tls-calls-take-the-ecdh-curve-option
+    claim: >-
+      `tls.connect`, `tls.createServer` and `new tls.TLSSocket` take every
+      `tls.createSecureContext` option, `ecdhCurve` included; `https.request`
+      lists `ecdhCurve` among the `tls.connect` options it accepts, and an
+      `https.Agent` is given them; `http2.connect` accepts `tls.connect`
+      options and `http2.createSecureServer` those of `tls.createServer`.
+      got's `https` option lists `ecdhCurve` among the options it passes to
+      the TLS context, and undici's `connect` accepts every `tls.connect`
+      option, an `Agent` taking a `Client`'s options.
+    confidence: evidenced
+    sources: [node-tls-v24, node-https-v24, node-http2-v24, got-https-v16, undici-client-v8, undici-agent-v8]
+  - id: openssl-3-5-offers-ml-kem-first-by-default
+    claim: >-
+      OpenSSL 3.5.10's default group list begins with the hybrid
+      `X25519MLKEM768`, marked to send a key share, before `X25519` and the
+      NIST curves. Node 24.24.0 bundles OpenSSL 3.5.10; Node 24.5.0 was the
+      first 24.x release distributed with OpenSSL 3.5, and 22.20.0 the
+      first 22.x release to bundle it, 22.19.0 carrying 3.0.17, while a
+      third-party build that links an external OpenSSL keeps whatever that
+      library offers.
+    confidence: evidenced
+    sources: [openssl-t1-lib-source, node-bundled-openssl-version-v24, node-changelog-v24, node-changelog-v22]
+  - id: openssl-ml-kem-groups-are-tls-1-3-only
+    claim: >-
+      OpenSSL 3.5.10 registers six ML-KEM TLS groups, the pure `MLKEM512`,
+      `MLKEM768` and `MLKEM1024` and the hybrids `X25519MLKEM768`,
+      `SecP256r1MLKEM768` and `SecP384r1MLKEM1024`, each usable from TLS
+      1.3 only.
+    confidence: evidenced
+    sources: [openssl-capabilities-source]
+  - id: openssl-group-list-syntax
+    claim: >-
+      In OpenSSL 3.5's group list a `-` prefix removes a group named
+      earlier, a `?` prefix ignores a group with no implementation, a `*`
+      prefix sends a key share for it, `/` separates tuples that a client
+      reads as plain separators, and `DEFAULT` selects the built-in list,
+      which predicts a key share for `X25519MLKEM768`. With no `*`, a
+      client sends one key share, for the leftmost valid group, and lists
+      every group in its supported groups in the list's order, its order
+      of preference.
+    confidence: evidenced
+    sources: [openssl-set1-curves-man]
+  - id: node-sets-no-group-list-at-start
+    claim: >-
+      Node's command-line documentation names no flag or environment
+      variable that sets the TLS groups; `--openssl-config` and `OPENSSL_CONF`
+      load an OpenSSL configuration file at start, whose contents set
+      what OpenSSL reads from it.
+    confidence: evidenced
+    sources: [node-cli-v24]
+  - id: classical-key-exchange-is-quantum-vulnerable
+    claim: >-
+      NIST deprecates finite-field and elliptic-curve Diffie-Hellman and MQV
+      and RSA key establishment after 2030 and disallows them after 2035,
+      calls the threat of data harvested now and decrypted later pressing,
+      and allows a composite key establishment whose other input comes from
+      an unapproved or disallowed scheme, so a hybrid with ML-KEM is
+      allowed.
+    confidence: strong
+    sources: [nist-ir-8547]
 ---
 
 # Research: TypeScript security defaults
@@ -502,23 +642,34 @@ were drafted on 2026-11-30, from `libxmljs`'s `lib/parse.ts` and
 `lib/types.ts` at `v1.0.11` and the libxml2 2.9.12 copy under its
 `vendor` at the same tag, read that day.
 
+The TLS check was read at Node's `v24.24.0` tag, the TLS, HTTPS, HTTP/2 and
+command-line documentation, the source that sets a context's groups and the
+OpenSSL version it bundles, with the 24.x and 22.x changelogs for the
+releases that moved the bundled OpenSSL to 3.5; at OpenSSL's `openssl-3.5.10`
+tag, the default group list, the ML-KEM groups and the group list syntax;
+and at got's `v16.3.1` tag, its HTTPS options, beside the undici pages
+the JWT checks already cite. NIST IR 8547's final text is the independent
+guidance; like the RFCs, it carries its month in its title and is dated
+as read, and so is every source at a tag that this check added.
+
 The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. The five
 candidates the module was scoped with were each kept, because each has a
-quotable call and a reading rule that decides it. Three checks were added
+quotable call and a reading rule that decides it. Four checks were added
 after the module was published, and four widened, each approved before it
 was drafted: a JWT decoded and never verified, a JWT's expiry or audience
-left unchecked, plain equality on a secret, the `libxmljs2` fork and then
-both libraries' validation and attribute-defaulting options added to the
-XML check, then `libxmljs`'s `preserveWhitespace` with an exclusion for a
-flag an option removes, a fixed verification time and a large clock
-tolerance added to the expiry form, `jwt-simple` added to both
-forged-token checks, and `jwt-decode` and a hand-written decode added to
-the signature check. The one-time code check was later widened to stored
-backup and recovery codes, also approved before it was drafted, and the
-plain-equality check to membership tests, approved the same way. The one-time
-code check was then corrected, also on its own approval, so that a check
-against a record no longer passes a path that never writes it. How each was
+left unchecked, plain equality on a secret, a TLS group list that drops the
+post-quantum key exchange, the `libxmljs2` fork and then both libraries'
+validation and attribute-defaulting options added to the XML check, then
+`libxmljs`'s `preserveWhitespace` with an exclusion for a flag an option
+removes, a fixed verification time and a large clock tolerance added
+to the expiry form, `jwt-simple` added to both forged-token checks, and
+`jwt-decode` and a hand-written decode added to the signature check.
+The one-time code check was later widened to stored backup and recovery
+codes, also approved before it was drafted, and the plain-equality check
+to membership tests, approved the same way. The one-time code check
+was then corrected, also on its own approval, so that a check against
+a record no longer passes a path that never writes it. How each was
 narrowed is below.
 
 ## How each check was decided
@@ -596,9 +747,16 @@ narrowed is below.
   configuration is judged as the module judges a configured tolerance, by the
   value the code read gives it when none is configured, and is unresolved
   where the code read gives none: a token URL taken from a discovery document
-  at run time is one, since the code read does not show its scheme. An
-  environment variable the code read does not set is unset, so the default
-  holds.
+  at run time is one, since the code read does not show its scheme. The off
+  switch counts where the code read or the environment the repository starts the
+  service with sets it, its declared start, the Dockerfile that builds the image
+  it runs or a `.env` file that start or the code loads, and an explicit
+  `rejectUnauthorized: true` on the request overrides it; a variable the
+  repository does not set is unset, so the default holds. A widened or replaced
+  trust store, such as `NODE_EXTRA_CA_CERTS` gives, still performs the
+  certificate check OpenID Connect asks for, so only a switch that turns the
+  check off undoes the exemption, and a switch only a test run sets is read as a
+  decode in a test is.
 - **A JWT's expiry or audience left unchecked.** Named as the Python
   module's claims check is, and at its severity, **`high`**, one below the
   forged-token checks: the attacker needs a token once validly issued, so
@@ -725,6 +883,29 @@ narrowed is below.
   library's XInclude option, which this module did not research. It also
   requires the input to come from outside the program, since a document
   the repository ships cannot carry an attacker's entity.
+- **A TLS group list that drops the post-quantum key exchange.** Node's
+  `ecdhCurve` replaces OpenSSL's default group list, which in OpenSSL 3.5,
+  bundled from Node 24.5.0 and 22.20.0, begins with the hybrid `X25519MLKEM768`,
+  so a hand-set list without an ML-KEM group stops offering it; the
+  check reads every call Node documents as taking the option,
+  `tls.DEFAULT_ECDH_CURVE`, and a client library documented to pass
+  it on. It reads no Node version and no linked OpenSSL: a version range in
+  `engines` is not the runtime, and the linked library is in no file, while
+  on an older runtime the list still keeps the hybrid off once the runtime
+  offers it, so the code's choice is the defect either way. Position does
+  not decide, since a client lists every group it names in its supported
+  groups and a server preferring a later ML-KEM group can ask for its key
+  share, and NIST approves ML-KEM alone as well as in a hybrid, so naming
+  any of the six ML-KEM groups passes. A test of whether the runtime
+  accepts a list, and the classical fallback set when that test fails, are
+  exempt by the check's own rationale, since neither drops an exchange the
+  runtime would offer; a list scoped to named hosts for a peer's sake stays
+  reported, its scope and reason quoted, because the code cannot show that
+  the peer lacks ML-KEM. The severity is medium: the harm is a loss of
+  confidentiality that waits on a quantum computer able to break the
+  classical exchange, where the module keeps high and critical for an
+  attack possible today, and NIST calls the threat of recording now and
+  decrypting later pressing, which keeps it above low.
 
 ## Reading, not running
 
@@ -769,6 +950,16 @@ lockfile it rests on are read where they are.
   own.
 - **Data typed without validation**, covered by the TypeScript type-safety
   module's check on untrusted data, which this module does not repeat.
+- **A TLS group list set outside the code**, in an OpenSSL configuration
+  file that `--openssl-config` or `OPENSSL_CONF` loads at start. Node
+  documents no start flag that sets the groups, and no `**/*.ts` trigger
+  reads a configuration file, so the TLS check reads only a list the code
+  holds.
+- **Bun's own `fetch` `tls` option**, outside the calls Node documents, so
+  a group list given there is not read.
+- **A `maxVersion` of `TLSv1.2` or below.** It also leaves ML-KEM unoffered,
+  since OpenSSL's ML-KEM groups are TLS 1.3 only, but it is a protocol
+  version, not a group list, and the TLS check reads only the list.
 - **JavaScript files.** The checks read JavaScript as well as TypeScript,
   but the module's language is TypeScript and its triggers match
   TypeScript sources only.
