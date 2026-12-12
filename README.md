@@ -1,8 +1,9 @@
 # Skills
 
-Agent skills for Claude Code and Codex — 19 of them, covering three workflows:
-turning work into tracked tasks and running them, keeping documentation honest
-against the code, and the daily loop of committing, handing off, and cleaning up.
+Agent skills for Claude Code and Codex, in families by workflow: turning work
+into tracked tasks and running them, keeping documentation honest against the
+code, the daily loop of committing, handing off, and cleaning up, keeping a
+research base, and evaluating software.
 
 A skill is a folder of instructions an agent loads when a task matches it. It
 does not run code on its own or change how the agent is configured; it tells the
@@ -90,10 +91,11 @@ diagnoses which of the others a repository needs.
 | `diataxis-audit-docs` | Check migrated docs for drift, gaps, and coverage |
 | `diataxis-update-docs` | Sync docs with shipped behavior since a baseline |
 | `diataxis-create-docs` | Write a new page, or bootstrap docs for a sparse repo |
+| `diataxis-render-docs` | Render Diataxis Markdown docs as interactive HTML pages |
 
 ### Daily workflow
 
-Independent of the other two families. Each is useful on its own except
+Independent of the other families. Each is useful on its own except
 **handoff** and **resume-handoff**, which are the two halves of one cycle —
 one writes the document at a context boundary, the other picks it up on the
 far side. **close-out** composes three of the others — typed bare it runs
@@ -109,6 +111,32 @@ far side. **close-out** composes three of the others — typed bare it runs
 | `post-creation-audit` | Test, document, clean up, and land a block of work |
 | `resume-handoff` | Resume from a handoff: verify, check in, then act |
 | `spike` | Throwaway prototype in scratch space to answer one question |
+| `working-conventions` | Standing checks before heavy runs, installs, questions, helpers, and tests |
+
+### Research base
+
+Keep research in the repository as a base with declared layers: private raw
+sources, committed findings that cite them, and a generated index. Start with
+**research-base-init**; the others work on the base it sets up.
+
+| Skill | What it does |
+| --- | --- |
+| `research-base-init` | Adopt or create a research base in a repository |
+| `synthesize-research` | Turn raw sources into cited, confidence-marked findings and ideas |
+| `research-base-audit` | Re-verify a base's living claims against their authorities |
+| `capture-knowledge` | File one item learned in a session into a central knowledge base |
+
+### Software evaluation
+
+Evaluate code or a design, then decide what to do about it. The two are halves
+of one cycle: **evaluate-software** writes a report of verified findings, and
+**advise-from-evaluation** turns that report into ranked advice. Neither
+changes the code.
+
+| Skill | What it does |
+| --- | --- |
+| `evaluate-software` | Evaluate code or a design against per-language and per-concept modules |
+| `advise-from-evaluation` | Turn an evaluation report into ranked advisories |
 
 ## Conventions these skills assume
 
