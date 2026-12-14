@@ -92,7 +92,13 @@ that commits to the main line while you run, and you never push.
    naming none belongs to the record's repository.
 
 Follow the repository's commit convention. Do not push, publish, set or
-clear an `owner` or `manual` gate, or edit another stream's files.
+clear an `owner` or `manual` gate, or edit another stream's files. When a
+permission rule, hook or guard refuses a command, do not re-run it through
+another tool, script or wrapper to the same effect, unless the refusal's own
+text names that route; stop that step and report it on the verdict's
+`result` line, before the merge is committed as
+`unmerged: refused <command>: <the refusal's text>`, and after it as
+`close left: refused <command>: <the refusal's text>`.
 
 Read the diff, and write your own commits, with the board's names kept out
 unless the repository's own convention says otherwise. An opaque label is

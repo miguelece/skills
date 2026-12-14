@@ -40,11 +40,16 @@ for that moment. When every criterion's check passes, stop and report. Your
 budget is about <n> calls (<grant>); if you will need more, stop and report
 why.
 
-Commit your work in your worktree, following the repository's commit
-convention. Do not edit the board, the task file or agent instruction
-files, and do not push, publish or merge. Work that the task should not
-absorb, new verification tooling included, goes in your return as a
-follow-on, not into your diff.
+<Only where the criteria do not say the branch holds no commit: Commit
+your work in your worktree, following the repository's commit convention.>
+<Only where the criteria say the branch holds no commit: Commit nothing;
+your return is the deliverable.> Do not edit the board, the task file or
+agent instruction files, and do not push, publish or merge. When a
+permission rule, hook or guard refuses a command, do not re-run it through
+another tool, script or wrapper to the same effect, unless the refusal's
+own text names that route; stop that step and report it. Work that the
+task should not absorb, new verification tooling included, goes in your
+return as a follow-on, not into your diff.
 
 Keep the board's names out of what you commit, unless the repository's own
 convention says otherwise. An opaque label is never used outside the
@@ -70,11 +75,14 @@ the stream unmerged.
 
 ## Return
 
-- Your branch and its tip commit.
+- Your branch and its tip commit, or `none (no commit)` where the criteria
+  say the branch holds no commit.
 - A summary of your diff.
 - The suite you ran and its result.
 - Each criterion, met or not, with its check's result.
 - The test declaration above, or `[]`.
+- Each refused command, with the refusal's text, what the step needed, and
+  the route the refusal named, if one was taken.
 - Every premise of this brief you found false.
 - Follow-on work you found, with its reason.
 ```

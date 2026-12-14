@@ -16,6 +16,17 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-14 — task-board-management (refused commands are reported, not routed around; leases that commit nothing)
+
+- **Behaviour change.** `supervise-implementation`: the worker and
+  integrator briefs forbid re-running a command that a permission rule, hook
+  or guard refused through another tool, script or wrapper, unless the
+  refusal's own text names that route. The step stops, and the refusal is
+  reported in the worker's return or on the verdict's `result` line.
+- **Behaviour change.** `supervise-implementation`: a lease whose criteria
+  say the branch holds no commit now gets a brief that tells the worker to
+  commit nothing, and its return gives the branch as `none (no commit)`.
+
 ### 2026-12-14 — software-evaluation (TLS version caps; an inventory list in the report; JWT decode corrections)
 
 - **Behaviour change.** Each of the Go, Python and TypeScript security

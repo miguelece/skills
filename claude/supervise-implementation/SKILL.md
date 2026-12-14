@@ -163,10 +163,12 @@ read, and collection corrects it to the fork point.
 If it would pass the per-task cap, escalate instead of granting.
 
 **Every worker runs in its own worktree**, branched from local `HEAD`, and
-commits its verified work there. Launch it from
-[references/worker-brief.md](references/worker-brief.md), filled from disk,
-with the criteria in the brief. A new attempt always starts from a clean
-worktree; a failed attempt's worktree is kept while an entry about it is open.
+commits its verified work there, except that a lease whose criteria say the
+branch holds no commit commits nothing, and its return is the deliverable.
+Launch it from [references/worker-brief.md](references/worker-brief.md),
+filled from disk, with the criteria in the brief. A new attempt always
+starts from a clean worktree; a failed attempt's worktree is kept while an
+entry about it is open.
 
 ## Progress and stalls
 
