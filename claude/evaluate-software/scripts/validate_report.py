@@ -68,7 +68,7 @@ _LOCATION_FIELDS = {
 REPORT: dict = {
     "type": "mapping",
     "fields": {
-        "schema-version": {"type": "integer", "required": True, "values": [2, 3, 4, 5]},
+        "schema-version": {"type": "integer", "required": True, "values": [2, 3, 4, 5, 6]},
         "input": {
             "type": "mapping",
             "required": True,
@@ -217,6 +217,24 @@ REPORT: dict = {
                 },
             },
         },
+        "inventory": {
+            "type": "list",
+            "required": False,
+            "items": {
+                "type": "mapping",
+                "fields": {
+                    "module": _string(True),
+                    "check": _string(True),
+                    "phase": _string(True, enum="phase"),
+                    "location": {
+                        "type": "mapping",
+                        "required": True,
+                        "fields": _LOCATION_FIELDS,
+                    },
+                    "evidence": _string(True),
+                },
+            },
+        },
     },
 }
 
@@ -296,7 +314,7 @@ def _list(value: Any) -> list:
 
 
 def _entries(report: dict, key: str) -> list[tuple[int, dict]]:
-    """The numbered mappings of a top-level list, `findings` or `unresolved`."""
+    """The numbered mappings of a top-level list, such as `findings`."""
     return [
         (number, entry)
         for number, entry in enumerate(_list(report.get(key)))
@@ -306,6 +324,10 @@ def _entries(report: dict, key: str) -> list[tuple[int, dict]]:
 
 def _findings(report: dict) -> list[tuple[int, dict]]:
     return _entries(report, "findings")
+
+
+# The top-level lists whose entries carry a location.
+_LOCATED = ("findings", "unresolved", "inventory")
 
 
 def _phases_run(report: dict) -> list:
@@ -369,9 +391,9 @@ def module_accounted_once(report: dict) -> list[str]:
     return problems
 
 
-# A finding, an `unresolved` entry and a `coverage` entry are all records at
-# check grain, so each of these three rules holds for any of the lists, named
-# by `key`.
+# A finding and an `unresolved`, a `coverage` or an `inventory` entry are all
+# records at check grain, so each of these three rules holds for any of the
+# lists, named by `key`.
 
 
 def _phase_was_run(report: dict, key: str) -> list[str]:
@@ -430,10 +452,14 @@ def unresolved_phase_was_run(report: dict) -> list[str]:
 
 
 def unresolved_whole_check_has_no_finding(report: dict) -> list[str]:
-    reported = {finding.get("check") for _, finding in _findings(report)}
+    reported = {
+        entry.get("check")
+        for key in ("findings", "inventory")
+        for _, entry in _entries(report, key)
+    }
     return [
         f"report.unresolved[{number}].check: {entry.get('check')!r} has no location, "
-        "so no finding may report it"
+        "so no finding may report it and no inventory entry list it"
         for number, entry in _entries(report, "unresolved")
         if entry.get("location") is None and entry.get("check") in reported
     ]
@@ -441,7 +467,7 @@ def unresolved_whole_check_has_no_finding(report: dict) -> list[str]:
 
 def location_names_a_file_or_a_section(report: dict) -> list[str]:
     problems = []
-    for key in ("findings", "unresolved"):
+    for key in _LOCATED:
         for number, entry in _entries(report, key):
             location = entry.get("location")
             if not isinstance(location, dict):
@@ -556,10 +582,11 @@ def coverage_examined_names_no_wildcard_at_version_5(report: dict) -> list[str]:
 
 
 def _churns(report: dict) -> list[tuple[str, dict, dict]]:
-    """Each location carrying `churn`, of a finding or of an `unresolved`
-    entry, with the path that names it, the location and its churn."""
+    """Each location carrying `churn`, of a finding or of an `unresolved` or
+    an `inventory` entry, with the path that names it, the location and its
+    churn."""
     churns = []
-    for key in ("findings", "unresolved"):
+    for key in _LOCATED:
         for number, entry in _entries(report, key):
             location = entry.get("location")
             if isinstance(location, dict) and isinstance(location.get("churn"), dict):
@@ -603,6 +630,34 @@ def churn_window_is_one_per_run(report: dict) -> list[str]:
     ]
 
 
+def inventory_module_was_loaded(report: dict) -> list[str]:
+    return _module_was_loaded(report, "inventory")
+
+
+def inventory_check_belongs_to_its_module(report: dict) -> list[str]:
+    return _check_belongs_to_its_module(report, "inventory")
+
+
+def inventory_phase_was_run(report: dict) -> list[str]:
+    return _phase_was_run(report, "inventory")
+
+
+def inventory_check_has_no_finding(report: dict) -> list[str]:
+    reported = {finding.get("check") for _, finding in _findings(report)}
+    return [
+        f"report.inventory[{number}].check: {entry.get('check')!r} is also a "
+        "finding's check; a check states a defect or lists what is not one"
+        for number, entry in _entries(report, "inventory")
+        if entry.get("check") in reported
+    ]
+
+
+def inventory_required_at_version_6(report: dict) -> list[str]:
+    if not _from_version(report, 6) or report.get("inventory") is not None:
+        return []
+    return ["report.inventory: required at schema-version 6, found nothing"]
+
+
 CROSS_FIELD_RULES: dict[str, Callable[[dict], list[str]]] = {
     "run-within-requested": run_within_requested,
     "not-run-is-requested-minus-run": not_run_is_requested_minus_run,
@@ -629,6 +684,11 @@ CROSS_FIELD_RULES: dict[str, Callable[[dict], list[str]]] = {
     "churn-on-a-code-file": churn_on_a_code_file,
     "churn-counts-a-file-that-has-lines": churn_counts_a_file_that_has_lines,
     "churn-window-is-one-per-run": churn_window_is_one_per_run,
+    "inventory-module-was-loaded": inventory_module_was_loaded,
+    "inventory-check-belongs-to-its-module": inventory_check_belongs_to_its_module,
+    "inventory-phase-was-run": inventory_phase_was_run,
+    "inventory-check-has-no-finding": inventory_check_has_no_finding,
+    "inventory-required-at-version-6": inventory_required_at_version_6,
 }
 
 

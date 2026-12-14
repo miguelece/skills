@@ -203,6 +203,13 @@ once every finder has returned, and takes every group's candidates together.
    - `findings.confidence`: how sure this run is of this one detection,
      after verifying it, as `high`, `medium` or `low`;
    - `findings.dynamic`: null.
+
+   A check whose `kind` is `inventory` states no defect. Record each
+   verified result of one in `inventory`, never in `findings`: its `module`, its
+   `check`, the `phase` it ran in, its `location` as a finding's, and its
+   `evidence`, with no severity and no confidence, since an entry is never
+   ranked. A candidate of such a check that cannot be decided goes to item 4, as
+   any check's does.
 4. **Record what a check could not decide in `unresolved`, never in
    `findings`.** A candidate that a check's `evidence` names as unresolved,
    such as one whose verdict rests on a version that cannot be read, goes in
@@ -334,7 +341,9 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
    `findings.dynamic` the `command` or request that exercised it, what was
    `observed` and what was `expected`, and `findings.location.churn` as in
    step 3; where a check's `evidence` asks who last changed the files a
-   finding rests on, record each in `findings.suggested-owner`.
+   finding rests on, record each in `findings.suggested-owner`. A verified
+   result of a check of kind `inventory` goes in `inventory` as in step 3,
+   with `phase` `dynamic`.
    **Record what each check examined in `coverage`**, one entry per dynamic
    check run: its `module`, its `check`, `phase` `dynamic`, and in
    `examined` the repository files its `evidence` names, such as the
@@ -357,7 +366,7 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
 
 ### 5. Report
 
-Write one report by `references/report.schema.yaml`, at `schema-version` 5:
+Write one report by `references/report.schema.yaml`, at `schema-version` 6:
 every required field present, no field it does not define, and every rule
 under its `rules:` held. The reserved dynamic fields are empty in a run
 without the dynamic phase.
@@ -385,12 +394,15 @@ each with its reason, and is an empty list when every requested phase ran.
 
 Every check of a loaded module, in a phase that ran, is either judged or in
 `unresolved`: judged, its evidence ran and either found nothing or gave a
-finding. An `unresolved` entry is neither failed nor passed, and one without
-a `location` shares its check with no finding.
+finding, or for a check of kind `inventory` an `inventory` entry. An
+`unresolved` entry is neither failed nor passed, and one without a `location`
+shares its check with no finding and no `inventory` entry. The `inventory` list
+is always written, an empty list when nothing was listed.
 
 In the reply, name where the report is, list the modules loaded and skipped
-with their reasons, repeat why any requested phase did not run, and list
-each `unresolved` entry with its reason.
+with their reasons, repeat why any requested phase did not run, list each
+`unresolved` entry with its reason, and beside them give the count of
+`inventory` entries per check.
 
 ## Status
 

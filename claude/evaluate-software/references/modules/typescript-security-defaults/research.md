@@ -41,7 +41,7 @@ sources:
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: node-tls-v24
-    title: "Node.js v24.24.0 documentation, doc/api/tls.md (tls.connect, rejectUnauthorized; tls.createSecureContext's ecdhCurve, tls.DEFAULT_ECDH_CURVE)"
+    title: "Node.js v24.24.0 documentation, doc/api/tls.md (tls.connect, rejectUnauthorized; tls.createSecureContext's ecdhCurve, tls.DEFAULT_ECDH_CURVE; maxVersion, secureProtocol and secureOptions, tls.DEFAULT_MAX_VERSION and its 'TLSv1.3' default)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
     date: 2026-12-11
   - id: node-https-v24
@@ -49,7 +49,7 @@ sources:
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
     date: 2026-12-11
   - id: node-cli-v24
-    title: "Node.js v24.24.0 documentation, doc/api/cli.md (NODE_TLS_REJECT_UNAUTHORIZED; the roots NODE_EXTRA_CA_CERTS, NODE_USE_SYSTEM_CA, --use-system-ca, --use-openssl-ca, SSL_CERT_FILE and SSL_CERT_DIR set; --openssl-config and OPENSSL_CONF load a configuration file, and no flag sets TLS groups)"
+    title: "Node.js v24.24.0 documentation, doc/api/cli.md (NODE_TLS_REJECT_UNAUTHORIZED; the roots NODE_EXTRA_CA_CERTS, NODE_USE_SYSTEM_CA, --use-system-ca, --use-openssl-ca, SSL_CERT_FILE and SSL_CERT_DIR set; --openssl-config and OPENSSL_CONF load a configuration file, and no flag sets TLS groups; --tls-max-v1.2 sets tls.DEFAULT_MAX_VERSION to 'TLSv1.2')"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
     date: 2026-12-11
   - id: node-options-source-v24
@@ -197,7 +197,7 @@ sources:
     url: https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/secure-context.js
     date: 2026-12-11
   - id: node-crypto-context-source-v24
-    title: "Node.js v24.24.0 source, src/crypto/crypto_context.cc (SecureContext::SetECDHCurve calls SSL_CTX_set1_curves_list for any value but 'auto')"
+    title: "Node.js v24.24.0 source, src/crypto/crypto_context.cc (SecureContext::SetECDHCurve calls SSL_CTX_set1_curves_list for any value but 'auto'; SecureContext::Init maps secureProtocol to a minimum and maximum version, and SetMaxProto sets maxVersion, both through SSL_CTX_set_max_proto_version)"
     url: https://github.com/nodejs/node/blob/v24.24.0/src/crypto/crypto_context.cc
     date: 2026-12-11
   - id: node-bundled-openssl-version-v24
@@ -213,7 +213,7 @@ sources:
     url: https://github.com/nodejs/node/blob/v22.20.0/doc/changelogs/CHANGELOG_V22.md
     date: 2026-12-11
   - id: openssl-t1-lib-source
-    title: "OpenSSL source at tag openssl-3.5.10, ssl/t1_lib.c (TLS_DEFAULT_GROUP_LIST)"
+    title: "OpenSSL source at tag openssl-3.5.10, ssl/t1_lib.c (TLS_DEFAULT_GROUP_LIST; tls_valid_group refuses a group whose minimum version exceeds the maximum)"
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
     date: 2026-12-11
   - id: openssl-capabilities-source
@@ -231,6 +231,22 @@ sources:
   - id: nist-ir-8547
     title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (section 1, Tables 2 and 4, sections 3.2 and 3.2.1)"
     url: https://doi.org/10.6028/NIST.IR.8547
+    date: 2026-12-11
+  - id: node-crypto-v24
+    title: "Node.js v24.24.0 documentation, doc/api/crypto.md (OpenSSL options: SSL_OP_NO_TLSv1_3 turns off TLS 1.3; crypto.verify: verifies a signature for the data with the given key, returning true or false)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
+    date: 2026-12-11
+  - id: rfc-8446
+    title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3, August 2018 (section 1.2, major differences from TLS 1.2)"
+    url: https://www.rfc-editor.org/rfc/rfc8446#section-1.2
+    date: 2026-12-11
+  - id: node-webcrypto-v24
+    title: "Node.js v24.24.0 documentation, doc/api/webcrypto.md (subtle.verify: HMAC, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA, Ed25519 and others, fulfilling with true or false)"
+    url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/webcrypto.md
+    date: 2026-12-11
+  - id: github-code-search-tls-max-version
+    title: "GitHub code search for maxVersion: 'TLSv1.2' in TypeScript, read by the matched fragments, best match first"
+    url: https://github.com/search?q=%22maxVersion%3A+%27TLSv1.2%27%22+language%3ATypeScript&type=code
     date: 2026-12-11
 findings:
   - id: math-random-is-not-for-secrets
@@ -612,6 +628,59 @@ findings:
       allowed.
     confidence: strong
     sources: [nist-ir-8547]
+  - id: node-tls-version-cap-forms
+    claim: >-
+      Node caps a TLS context's version in five forms: the `maxVersion`
+      option, one of `'TLSv1.3'`, `'TLSv1.2'`, `'TLSv1.1'` and `'TLSv1'`,
+      which defaults to `tls.DEFAULT_MAX_VERSION`; the legacy `secureProtocol`
+      option, which names an OpenSSL method and cannot be given with
+      `maxVersion`; an assignment to `tls.DEFAULT_MAX_VERSION`, whose default is
+      `'TLSv1.3'`; the `--tls-max-v1.2` start flag, which sets that default to
+      `'TLSv1.2'` unless `--tls-max-v1.3` is also given, the highest maximum
+      given winning; and `SSL_OP_NO_TLSv1_3` in the `secureOptions` bitmask,
+      which turns TLS 1.3 off.
+    confidence: evidenced
+    sources: [node-tls-v24, node-cli-v24, node-crypto-v24]
+  - id: node-version-caps-set-the-context-maximum
+    claim: >-
+      `maxVersion` and `secureProtocol` set the same maximum, through
+      OpenSSL's `SSL_CTX_set_max_proto_version`. Of the `secureProtocol`
+      values Node accepts, only `TLS_method`, `TLS_server_method` and
+      `TLS_client_method` leave the maximum at TLS 1.3; the `TLSv1_2_*method`
+      values and the `SSLv23_*method` values set it to TLS 1.2, and the
+      `TLSv1_*method` and `TLSv1_1_*method` values lower, while the SSLv2
+      and SSLv3 methods throw.
+    confidence: evidenced
+    sources: [node-crypto-context-source-v24]
+  - id: openssl-offers-no-ml-kem-group-below-tls-1-3
+    claim: >-
+      OpenSSL 3.5.10 treats a group as valid for a connection only when the
+      group's minimum TLS version is no higher than the connection's
+      maximum, so with a maximum below TLS 1.3 no ML-KEM group is offered
+      or accepted, whatever the group list names.
+    confidence: evidenced
+    sources: [openssl-t1-lib-source, openssl-capabilities-source]
+  - id: tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
+    claim: >-
+      TLS 1.3 removes the static RSA and Diffie-Hellman cipher suites, so
+      every public-key exchange it uses gives forward secrecy, removes the
+      legacy symmetric algorithms, leaving only AEAD ones, and encrypts
+      every handshake message after the ServerHello.
+    confidence: strong
+    sources: [rfc-8446]
+  - id: tls-version-caps-are-often-deliberate
+    claim: >-
+      In public TypeScript code, an active cap of `maxVersion: 'TLSv1.2'` is
+      more often deliberate than incidental: most are scoped to a named
+      peer or carry a stated reason, such as a peer that fails on TLS 1.3, a
+      cipher family only TLS 1.2 carries, such as anonymous Diffie-Hellman,
+      or one endpoint the agent serves, while the rest cap a server or a
+      default client with no reason given. `secureProtocol:
+      'TLSv1_2_method'` also appears recommended as a security improvement
+      in a repository's best-practice document. Search returns best match
+      first, not a random sample, so the shares are directional.
+    confidence: directional
+    sources: [github-code-search-tls-max-version]
 ---
 
 # Research: TypeScript security defaults
@@ -669,8 +738,11 @@ The one-time code check was later widened to stored backup and recovery
 codes, also approved before it was drafted, and the plain-equality check
 to membership tests, approved the same way. The one-time code check
 was then corrected, also on its own approval, so that a check against
-a record no longer passes a path that never writes it. How each was
-narrowed is below.
+a record no longer passes a path that never writes it. The signature
+check's hand-written decode was later narrowed, approved the same way, to
+count a signature the code checks by hand as the verify, read at Node's
+`v24.24.0` crypto and Web Crypto documentation. How each was narrowed is
+below.
 
 ## How each check was decided
 
@@ -731,8 +803,14 @@ narrowed is below.
   an identity or authorization decision with no verify of the same token
   on the path. That trace, and the exemption for claims only logged or
   displayed, are what keep an ordinary base64 decode quiet; a parser
-  used before a separate verify is traced to that verify and not
-  reported.
+  used before a separate verify is traced to that verify and not reported. Such
+  a function often checks the signature by hand first, an HMAC compared with
+  `crypto.timingSafeEqual`, or a `crypto.verify` or Web Crypto `subtle.verify`,
+  refusing a mismatch. A hand signature check over input holding the segment the
+  claims are decoded from, or the bytes decoded from it, ties those claims to
+  the key holder as a library verify does, so it counts as the verify, except on
+  a branch that skips it, while a check over input without that segment ties
+  nothing the decision reads.
 - **A token-endpoint ID token.** One source exempts a token outright from
   both JWT checks, as the Go module reads it: OpenID Connect lets a validated
   TLS channel to the token endpoint stand in for the signature of an ID token
@@ -906,6 +984,22 @@ narrowed is below.
   classical exchange, where the module keeps high and critical for an
   attack possible today, and NIST calls the threat of recording now and
   decrypting later pressing, which keeps it above low.
+- **A TLS version capped below 1.3.** Every ML-KEM group is TLS 1.3 only,
+  and OpenSSL offers no group whose minimum version exceeds the connection's
+  maximum, so a cap at TLS 1.2 drops the hybrid as surely as a group list
+  without it, and gives up the rest of TLS 1.3 besides. It is a check of its own
+  rather than a second form of the group-list check, which keeps that check's
+  evidence on one value. Node caps a version in five forms, and `secureProtocol`
+  is the one easily missed: every value but the three `TLS_*method` names sets a
+  maximum of TLS 1.2 or lower, the `SSLv23_*method` names included, whose names
+  do not say so. The version is not read, for the group-list check's reason. A
+  search of public code found most caps deliberate, scoped to a named
+  peer or given a reason, and `secureProtocol: 'TLSv1_2_method'` recommended as
+  hardening; a deliberate cap is still reported, its scope and reason quoted,
+  because the code cannot show that the peer lacks TLS 1.3, and a reader can set
+  it aside. A cap a configuration switch sets is judged by its shipped default,
+  as the group-list check leaves out a value the code does not hold. The
+  severity is the group-list check's, for the same harm.
 
 ## Reading, not running
 
@@ -957,9 +1051,6 @@ lockfile it rests on are read where they are.
   holds.
 - **Bun's own `fetch` `tls` option**, outside the calls Node documents, so
   a group list given there is not read.
-- **A `maxVersion` of `TLSv1.2` or below.** It also leaves ML-KEM unoffered,
-  since OpenSSL's ML-KEM groups are TLS 1.3 only, but it is a protocol
-  version, not a group list, and the TLS check reads only the list.
 - **JavaScript files.** The checks read JavaScript as well as TypeScript,
   but the module's language is TypeScript and its triggers match
   TypeScript sources only.

@@ -129,11 +129,12 @@ requested phase did not run, the modules skipped and why, and a
 design-document section as a location. Against the
 values above:
 
-- **A finding is a `fail` result.** Every check's `statement` is a defect,
-  so `critical` and `high` are `error`, `medium` is `warning`, and `low` and
-  `info` are `note`: two serious steps, one middle step and two minor steps,
-  as SARIF defines its levels. `info` is not `informational` with level
-  `none`, because a check cannot state something that is not a problem.
+- **A finding is a `fail` result.** A defect check's `statement` is a
+  defect, so `critical` and `high` are `error`, `medium` is `warning`, and
+  `low` and `info` are `note`: two serious steps, one middle step and two
+  minor steps, as SARIF defines its levels. `info` is not `informational`
+  with level `none`: `info` is the lowest severity of a defect, and
+  `informational` is what a check of kind `inventory` reports.
 - **Tools disagree on where `high` falls**, and no standard fixes it: zizmor
   maps High to `error` and Medium to `warning`, while Contrast maps Critical
   to `error`, High to `warning`, and Medium and Low to `note`. Read
@@ -180,7 +181,11 @@ values above:
   unresolved, are what the evidence rule keeps out of `findings`**: a
   finding that cannot show its evidence is not reported, and a finding's low
   `confidence` carries the doubt that survives verification.
-- **`informational` has no use**, since every check states a defect.
+- **An `inventory` entry is an `informational` result.** A check of kind
+  `inventory` states no defect, so each entry is a result of `kind`
+  `informational` (3.27.9: does not indicate a problem) at its location,
+  its `level` `none` (3.27.10), and the check's rule takes
+  `defaultConfiguration.level` `none`.
 
 ## What the survey settled
 

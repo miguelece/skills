@@ -183,6 +183,81 @@ func deleteUser(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Bad, a hand-written decode.** The middleware splits the bearer token and
+decodes its payload itself, and nothing on the path checks the signature, so
+the user its `sub` names is whoever a forged token says:
+
+```go
+import (
+    "context"
+    "encoding/base64"
+    "encoding/json"
+    "net/http"
+    "strings"
+)
+
+func claimsOf(token string) (map[string]any, error) {
+    parts := strings.Split(token, ".")
+    if len(parts) != 3 {
+        return nil, errMalformed
+    }
+    payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+    if err != nil {
+        return nil, err
+    }
+    claims := map[string]any{}
+    return claims, json.Unmarshal(payload, &claims)
+}
+
+func requireUser(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+        claims, err := claimsOf(raw)
+        if err != nil {
+            http.Error(w, "unauthorized", http.StatusUnauthorized)
+            return
+        }
+        ctx := context.WithValue(r.Context(), userKey, claims["sub"])
+        next.ServeHTTP(w, r.WithContext(ctx))
+    })
+}
+```
+
+**Good, a hand-written decode.** The same split, but an HMAC over the first
+two segments is compared with the signature segment through `hmac.Equal`, and
+a mismatch is refused before any claim is used:
+
+```go
+import (
+    "crypto/hmac"
+    "crypto/sha256"
+    "encoding/base64"
+    "encoding/json"
+    "strings"
+)
+
+func verifiedClaims(token string) (map[string]any, error) {
+    parts := strings.Split(token, ".")
+    if len(parts) != 3 {
+        return nil, errMalformed
+    }
+    mac := hmac.New(sha256.New, signingKey)
+    mac.Write([]byte(parts[0] + "." + parts[1]))
+    signature, err := base64.RawURLEncoding.DecodeString(parts[2])
+    if err != nil || !hmac.Equal(mac.Sum(nil), signature) {
+        return nil, errBadSignature
+    }
+    payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+    if err != nil {
+        return nil, err
+    }
+    claims := map[string]any{}
+    return claims, json.Unmarshal(payload, &claims)
+}
+```
+
+`requireUser` then calls `verifiedClaims` in place of `claimsOf`.
+
 **Not this defect, a token-endpoint ID token.** The server redeems the code
 itself, through `Exchange` on the default client, which checks the
 provider's certificate, and reads the `id_token` from that response, so the
@@ -733,6 +808,43 @@ func serverTLSConfig(cert tls.Certificate) *tls.Config {
             tls.CurveP256,
             tls.CurveP384,
         },
+    }
+}
+```
+
+## go-security-defaults/tls-capped-below-1-3
+
+**Bad.** The server caps its TLS version at 1.2 with no reason given, so it
+never negotiates TLS 1.3 and the hybrid post-quantum key exchange `crypto/tls`
+would offer on this `go` line is never used:
+
+```text
+// go.mod
+go 1.25
+```
+
+```go
+import "crypto/tls"
+
+func serverTLSConfig(cert tls.Certificate) *tls.Config {
+    return &tls.Config{
+        Certificates: []tls.Certificate{cert},
+        MinVersion:   tls.VersionTLS12,
+        MaxVersion:   tls.VersionTLS12,
+    }
+}
+```
+
+**Good.** The same configuration with no `MaxVersion`, so the maximum stays at
+the package's default of TLS 1.3 and the hybrid key exchange is offered:
+
+```go
+import "crypto/tls"
+
+func serverTLSConfig(cert tls.Certificate) *tls.Config {
+    return &tls.Config{
+        Certificates: []tls.Certificate{cert},
+        MinVersion:   tls.VersionTLS12,
     }
 }
 ```

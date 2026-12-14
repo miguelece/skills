@@ -121,13 +121,15 @@ checks:
       on that path: a user looked up or logged in by `sub`, a role, scope or
       tenant checked, or a session or permission granted. For the last form,
       a signature the code checks itself on that path before the decision
-      is a verifying decode of the same token: an HMAC over the token's
-      first two segments compared with its signature segment, as with
-      `hmac.compare_digest`, or a public key's `verify` over them, as with
-      `cryptography`, with the token refused on a mismatch. A check that a
-      branch skips, such as for a header naming `none`, does not count for
-      that branch. The PyJWT version is quoted from the lockfile, or
-      from the manifest where it pins one exactly; when neither can be
+      is a verifying decode of the same token: an HMAC over input that
+      holds the segment the claims are decoded from, such as a JWT's first
+      two segments, compared with the token's signature segment, as with
+      `hmac.compare_digest`, or a public key's `verify` over that input, as
+      with `cryptography`, with the token refused on a mismatch. An HMAC or
+      `verify` over input that leaves that segment out does not count. A
+      check that a branch skips, such as for a header naming `none`, does
+      not count for that branch. The PyJWT version is quoted from the lockfile,
+      or from the manifest where it pins one exactly; when neither can be
       read, a `verify=False` call is named as unresolved, since from
       2.0.0 that argument does nothing. A claim or header value read
       from the unverified decode, such as a header's `kid`, the `iss`
@@ -158,21 +160,26 @@ checks:
       `httpx`'s `verify`, `aiohttp`'s `ssl` or `ssl_context`, or
       `urllib.request`'s `context` or handler, while a context a `requests`
       transport adapter passes is not one, since `requests` sets its verify
-      mode from `verify`; no `HTTPSHandler(check_hostname=False)`; for
-      `urllib.request`, no assignment of `ssl._create_default_https_context`
-      to an unverified context anywhere in the code read; and, where the
-      lockfile resolves `requests` below 2.32.0, no `verify=False` on an earlier
-      request through the same `Session` to the token URL's origin, a version
-      that cannot be read leaving that site unresolved; where it resolves
-      `requests` below 2.28.0, no `CURL_CA_BUNDLE` set to an empty string, with
-      `REQUESTS_CA_BUNDLE` unset or empty, for a `requests` call or session, or
-      an Authlib or requests-oauthlib client built on one, that keeps
-      `trust_env` on, that version quoted from the lockfile, or from the
-      manifest where it pins one exactly, and the site unresolved where neither
-      can be read; and the token URL is not written `http://`, since OpenID
-      Connect lets a validated TLS channel to the token endpoint stand in for
-      the signature, and for no other ID token. A switch counts where it is set
-      in the code read or in the environment the repository starts the service
+      mode from `verify`; no `assert_hostname=False` given to the pool manager
+      of a `requests` transport adapter mounted on the `Session` that sends
+      the token request, or on an Authlib or requests-oauthlib `OAuth2Session`,
+      as through an `init_poolmanager` override, since urllib3 then skips the
+      host name match at every version `requests` admits; no
+      `HTTPSHandler(check_hostname=False)`; for `urllib.request`, no assignment
+      of `ssl._create_default_https_context` to an unverified context anywhere
+      in the code read; and, where the lockfile resolves `requests` below
+      2.32.0, no `verify=False` on an earlier request through the same `Session`
+      to the token URL's origin, a version that cannot be read leaving that site
+      unresolved; where it resolves `requests` below 2.28.0, no `CURL_CA_BUNDLE`
+      set to an empty string, with `REQUESTS_CA_BUNDLE` unset or empty, for a
+      `requests` call or session, or an Authlib or requests-oauthlib client
+      built on one, that keeps `trust_env` on, that version quoted from the
+      lockfile, or from the manifest where it pins one exactly, and the site
+      unresolved where neither can be read; and the token URL is not written
+      `http://`, since OpenID Connect lets a validated TLS channel to the token
+      endpoint stand in for the signature, and for no other ID token. A switch
+      counts where it is set in the code read or in the environment the
+      repository starts the service
       with: the start it declares, such as a `package.json` `start` script,
       `[project.scripts]`, a compose file, a Procfile or a README's start line,
       the Dockerfile that builds the image it runs, and a `.env` file that start
@@ -184,14 +191,32 @@ checks:
       certificate is checked, and do not undo it. A TLS switch or token URL read
       from configuration is judged by the value the code read gives it when none
       is configured, and leaves the case unresolved where the code read gives
-      none. A client or token URL whose source or value cannot be read, one
+      none. A decode of any form reached only on a branch a configuration value
+      selects is judged by the value that configuration takes in the code read,
+      a shipped default configuration file included, or in the environment the
+      repository starts the service with, read as a switch above is. Where that
+      value does not take the branch, the decode is not this defect; where it
+      does, it is traced as any other decode; where the code read gives the
+      value no default and nothing the repository starts sets it, the case is
+      unresolved; and where several values decide the branch, each is
+      read so. A client or token URL whose source or value cannot be read, one
       taken from a discovery document included, or a helper between the exchange
       and the decode whose source cannot be read, leaves the case unresolved. An
       `id_token` traced to the request, its header, a cookie, the body or the
       query, such as one a browser or mobile app posts after signing in on its
-      own, is still this defect. A service that relies on a gateway or proxy in
-      front of it to verify the token is named as unresolved, since whether
-      every route to it passes that gateway is not in the code read.
+      own, is still this defect. Nor are the claims of a signed UserInfo
+      response the server itself fetches from the identity provider's
+      userinfo endpoint, traced in the code read to a request it sends there,
+      under the token-endpoint case's certificate-check, switch and URL
+      conditions above, each read with that request and the userinfo URL in
+      place of the token request and token URL, since OpenID Connect makes a
+      certificate check of the responding provider the first step in
+      validating any UserInfo response and its signature only a recommended
+      one; no `sub` comparison with the ID token is required. A UserInfo
+      response not traced to such a request, such as one a browser or mobile
+      app posts, is still this defect. A service that relies on a gateway or
+      proxy in front of it to verify the token is named as unresolved, since
+      whether every route to it passes that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -207,10 +232,12 @@ checks:
       - https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/api_jws.py
       - https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/python/ql/src/experimental/Security/CWE-347/JWTMissingSecretOrPublicKeyVerification.ql
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponseValidation
       - https://github.com/psf/requests/blob/v2.34.2/src/requests/sessions.py
       - https://github.com/psf/requests/blob/v2.34.2/src/requests/adapters.py
       - https://github.com/psf/requests/blob/v2.34.2/HISTORY.md
       - https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/connection.py
+      - https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/poolmanager.py
       - https://github.com/encode/httpx/blob/0.29.0/httpx/_config.py
       - https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/client_reqrep.py
       - https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/client.py
@@ -227,6 +254,7 @@ checks:
       - python-jose-decodes-unverified-when-asked
       - python-jwt-unverified-decode-is-a-split-and-base64-decode
       - oidc-token-endpoint-id-token-rests-on-tls
+      - oidc-userinfo-response-rests-on-tls
       - python-http-clients-check-certificates-unless-turned-off
       - requests-empty-curl-ca-bundle-turned-checks-off-below-2-28
   - id: python-security-defaults/jwt-claims-not-validated
@@ -270,20 +298,29 @@ checks:
       claim alone is not one. An allowance read from configuration, a
       leeway given to a call under the first or second form included, is
       judged by the value the code read gives it when none is configured,
-      and leaves the case unresolved where the code read gives none. An
-      Authlib or `joserfc` decode whose key comes from a third-party identity
-      provider's key set (JWKS) is also reported, with or without a `validate()`
-      call, where its validation names no expected `aud` value: no `aud` entry
-      giving a `value` or `values` in Authlib's `claims_options` or among the
-      `JWTClaimsRegistry`'s claims, which a decode with no `validate()` call
-      also lacks, since `validate()` checks no audience unless one is named. The
-      key set is shown by its URL in the code read, as fetched and imported as
-      the key set, such as by Authlib's `JsonWebKey.import_key_set` or
-      `joserfc`'s `KeySet.import_key_set`, naming an identity provider the
-      repository does not run, such as Google, Microsoft, Auth0, Okta or
-      Amazon Cognito. A URL read from configuration whose value is not in
-      the code read leaves the case unresolved. Validation done in a helper
-      whose source cannot be read leaves the case unresolved. Not this
+      and leaves the case unresolved where the code read gives none. A leeway
+      or `now` passed in as a parameter of a function or a constructor, an
+      attribute it is stored in included, is judged by each argument a caller
+      in the code read passes for it, followed through any further parameter
+      to where the value is set, and by the parameter's default only for a
+      caller that omits it or where no caller is in the code read; an argument
+      read from configuration is judged as such an allowance is. The case is
+      reported where any caller's argument is over the bound or a fixed clock,
+      that caller quoted, and is unresolved where a caller's argument cannot be
+      read and none is over the bound. An Authlib or `joserfc` decode whose key
+      comes from a third-party identity provider's key set (JWKS) is also
+      reported, with or without a `validate()` call, where its validation names
+      no expected `aud` value: no `aud` entry giving a `value` or `values` in
+      Authlib's `claims_options` or among the `JWTClaimsRegistry`'s claims,
+      which a decode with no `validate()` call also lacks, since `validate()`
+      checks no audience unless one is named. The key set is shown by its URL in
+      the code read, as fetched and imported as the key set, such as by
+      Authlib's `JsonWebKey.import_key_set` or `joserfc`'s
+      `KeySet.import_key_set`, naming an identity provider the repository does
+      not run, such as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL
+      read from configuration whose value is not in the code read leaves the
+      case unresolved. Validation done in a helper whose source cannot be read
+      leaves the case unresolved. Not this
       defect: a PyJWT call that only omits `require=["exp"]`, since PyJWT
       checks `exp` whenever the token carries one, and whether the issuer
       always sets it is not in the code; a refresh flow that decodes an
@@ -323,7 +360,10 @@ checks:
       `verify_ssl=False` on the request, session or connector, no `ssl`
       context with `CERT_NONE` or `check_hostname` false given to the client
       or a `urllib.request` handler, other than one a `requests` transport
-      adapter passes, no `HTTPSHandler(check_hostname=False)` or reassigned
+      adapter passes, no `assert_hostname=False` given to the pool manager of
+      a `requests` transport adapter mounted on the `Session` that sends the
+      token request, or on an Authlib or requests-oauthlib `OAuth2Session`,
+      at any version, no `HTTPSHandler(check_hostname=False)` or reassigned
       `ssl._create_default_https_context` for `urllib.request`, no earlier
       `verify=False` through the same `requests` `Session` to that origin
       below `requests` 2.32.0, no `CURL_CA_BUNDLE` set to an empty string, with
@@ -344,8 +384,15 @@ checks:
       is configured and is unresolved where the code read gives none, a client,
       token URL or helper whose source or value cannot be read, a discovery
       document's included, leaves the case unresolved, and a token traced to the
-      request is still reported; and a decode with signature verification off,
-      which `python-security-defaults/jwt-signature-not-verified` reads.
+      request is still reported; under the same forms, the claims of a signed
+      UserInfo response the server itself fetches from the identity provider's
+      userinfo endpoint, traced in the code read to a request it sends there,
+      under the conditions of the token-endpoint item before this one, each
+      read with that request and the userinfo URL in place of the token
+      request and token URL, with no `sub` comparison required, while a
+      UserInfo response not traced to such a request is still reported; and a
+      decode with signature verification off, which
+      `python-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
       A token that leaked, was revoked by expiry, or was minted for another
@@ -366,10 +413,12 @@ checks:
       - https://github.com/jpadilla/pyjwt/blob/1.7.1/jwt/api_jwt.py
       - https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jwt.py
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponseValidation
       - https://github.com/psf/requests/blob/v2.34.2/src/requests/sessions.py
       - https://github.com/psf/requests/blob/v2.34.2/src/requests/adapters.py
       - https://github.com/psf/requests/blob/v2.34.2/HISTORY.md
       - https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/connection.py
+      - https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/poolmanager.py
       - https://github.com/encode/httpx/blob/0.29.0/httpx/_config.py
       - https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/client_reqrep.py
       - https://github.com/aio-libs/aiohttp/blob/v3.14.5/aiohttp/client.py
@@ -389,6 +438,7 @@ checks:
       - python-jwt-leeway-widens-the-time-claims
       - authlib-and-joserfc-now-sets-the-compared-time
       - oidc-token-endpoint-id-token-rests-on-tls
+      - oidc-userinfo-response-rests-on-tls
       - python-http-clients-check-certificates-unless-turned-off
       - requests-empty-curl-ca-bundle-turned-checks-off-below-2-28
   - id: python-security-defaults/secret-compared-by-plain-equality
@@ -601,4 +651,73 @@ checks:
       - python-installers-link-openssl-3-5
       - one-curve-setters-cannot-select-ml-kem
       - openssl-group-list-keeps-any-group-it-names
+      - classical-key-exchange-is-quantum-vulnerable
+  - id: python-security-defaults/tls-capped-below-1-3
+    statement: >-
+      A TLS context is capped at TLS 1.2 or below, so the hybrid post-quantum
+      key exchange the linked OpenSSL offers by default, which is negotiated
+      only in TLS 1.3, is not offered, and a session recorded now can be
+      decrypted once a quantum computer can break its classical exchange;
+      the cap also gives up the rest of TLS 1.3, its encrypted handshake and
+      its removal of the legacy key exchanges and cipher suites.
+    evidence: >-
+      The cap quoted with its file and line, the value named in the finding,
+      in one of five forms: `ssl.SSLContext.maximum_version` set to
+      `ssl.TLSVersion.TLSv1_2`, `TLSv1_1`, `TLSv1`, `SSLv3` or
+      `MINIMUM_SUPPORTED`, the last of which the setter turns into the lowest
+      version available; an `ssl.SSLContext` built on `ssl.PROTOCOL_TLSv1_2`,
+      `PROTOCOL_TLSv1_1` or `PROTOCOL_TLSv1`, each a method fixed to that one
+      version; `ssl.OP_NO_TLSv1_3`, or `ssl.Options.OP_NO_TLSv1_3`, added to a
+      context's `options`; pyOpenSSL's `Context` built on `TLSv1_2_METHOD`,
+      `TLSv1_1_METHOD` or `TLSv1_METHOD`, its `set_max_proto_version` given
+      `TLS1_2_VERSION` or a lower version, or its `OP_NO_TLSv1_3` passed to
+      `Context.set_options` or `Connection.set_options`; or a `MaxProtocol`
+      line of `TLSv1.2` or lower, or a `Protocol` line holding `-TLSv1.3`, in
+      an OpenSSL configuration file the repository holds and the code in scope
+      applies by setting `OPENSSL_CONF` to that file. The verdict does not
+      rest on the linked OpenSSL's version, which no code, manifest or
+      lockfile records, as for the group-list check: the default maximum,
+      `TLSVersion.MAXIMUM_SUPPORTED`, leaves TLS 1.3 on, so where the linked
+      OpenSSL offers the hybrid by default the cap drops it, and where it does
+      not the cap keeps it off once the interpreter links one that does, so a
+      finding is not doubted on that ground. A deliberate cap, scoped to a
+      named peer or host or given a stated reason, such as a peer that fails
+      on TLS 1.3, a cipher suite only TLS 1.2 carries, such as PSK, or a
+      client fingerprint a service checks, is still reported, its scope and
+      reason quoted in the finding, so a reader can set it aside. A cap set by
+      a configuration switch is judged by the switch's shipped default: a
+      default written in the code or in a configuration file the repository
+      ships that caps is this defect, and a switch whose shipped default sets
+      no cap is not. A value built in a helper whose source cannot be read is
+      named as unresolved. Not this defect: a `maximum_version` of
+      `TLSVersion.TLSv1_3` or `MAXIMUM_SUPPORTED`; a `minimum_version` alone;
+      a cap set only in a test, or in a probe of which versions a peer accepts
+      whose context makes no other connection; and a value the code does not
+      hold, such as one passed through from a caller or read from configuration
+      with no default written in the code.
+    severity: medium
+    rationale: >-
+      A session whose key exchange is classical alone can be recorded today
+      and decrypted once a quantum computer can break that exchange, so what
+      the program sends now loses its confidentiality later, while every
+      handshake still succeeds and every functional test still passes.
+    references:
+      - https://github.com/python/cpython/blob/v3.15.3/Doc/library/ssl.rst
+      - https://github.com/python/cpython/blob/v3.15.3/Modules/_ssl.c
+      - https://github.com/pyca/pyopenssl/blob/26.5.1/src/OpenSSL/SSL.py
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CONF_cmd.pod
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man7/openssl-env.pod
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/providers/common/capabilities.c
+      - https://www.rfc-editor.org/rfc/rfc8446#section-1.2
+      - https://doi.org/10.6028/NIST.IR.8547
+    findings:
+      - python-tls-version-cap-forms
+      - pyopenssl-version-cap-forms
+      - openssl-configuration-file-caps-the-version
+      - openssl-offers-no-ml-kem-group-below-tls-1-3
+      - openssl-3-5-offers-hybrid-ml-kem-by-default
+      - python-installers-link-openssl-3-5
+      - tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
+      - tls-version-caps-are-often-deliberate
       - classical-key-exchange-is-quantum-vulnerable

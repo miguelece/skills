@@ -19,7 +19,7 @@ sources:
   - id: go-toolchains
     title: "Go documentation: Go Toolchains (the go and toolchain lines)"
     url: https://go.dev/doc/toolchain
-    date: 2026-11-26
+    date: 2026-12-11
   - id: go-math-rand-source
     title: "Go source at tag go1.27.4: src/math/rand/rand.go (randautoseed, globalRand)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/math/rand/rand.go
@@ -277,19 +277,43 @@ sources:
     url: https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options_gen.go
     date: 2026-12-02
   - id: go-tls-common-source
-    title: "Go source at tag go1.27.4: src/crypto/tls/common.go (CurveID, isPQKeyExchange, CurvePreferences, curvePreferences, supportsCurve)"
+    title: "Go source at tag go1.27.4: src/crypto/tls/common.go (CurveID, isPQKeyExchange, CurvePreferences, curvePreferences, supportsCurve; the VersionTLS constants, MaxVersion and its TLS 1.3 default, supportedVersions)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/common.go
     date: 2026-12-11
   - id: go-tls-defaults-source
     title: "Go source at tag go1.27.4: src/crypto/tls/defaults.go (tlsmlkem, tlssecpmlkem, defaultCurveEnabled, curvePreferenceOrder)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults.go
     date: 2026-12-11
+  - id: go-tls-common-source-1-24
+    title: "Go source at tag go1.24.13: src/crypto/tls/common.go (isPQKeyExchange, curvePreferences, supportsCurve)"
+    url: https://raw.githubusercontent.com/golang/go/go1.24.13/src/crypto/tls/common.go
+    date: 2026-12-11
+  - id: go-tls-defaults-source-1-24
+    title: "Go source at tag go1.24.13: src/crypto/tls/defaults.go (tlsmlkem, defaultCurvePreferences)"
+    url: https://raw.githubusercontent.com/golang/go/go1.24.13/src/crypto/tls/defaults.go
+    date: 2026-12-11
+  - id: go-tls-common-source-1-25
+    title: "Go source at tag go1.25.14: src/crypto/tls/common.go (isPQKeyExchange, curvePreferences, supportsCurve)"
+    url: https://raw.githubusercontent.com/golang/go/go1.25.14/src/crypto/tls/common.go
+    date: 2026-12-11
+  - id: go-tls-defaults-source-1-25
+    title: "Go source at tag go1.25.14: src/crypto/tls/defaults.go (tlsmlkem, defaultCurvePreferences)"
+    url: https://raw.githubusercontent.com/golang/go/go1.25.14/src/crypto/tls/defaults.go
+    date: 2026-12-11
+  - id: go-tls-common-source-1-26
+    title: "Go source at tag go1.26.12: src/crypto/tls/common.go (isPQKeyExchange, curvePreferences, configuredCurves, supportsCurve)"
+    url: https://raw.githubusercontent.com/golang/go/go1.26.12/src/crypto/tls/common.go
+    date: 2026-12-11
+  - id: go-tls-defaults-source-1-26
+    title: "Go source at tag go1.26.12: src/crypto/tls/defaults.go (tlsmlkem, tlssecpmlkem, defaultCurvePreferences)"
+    url: https://raw.githubusercontent.com/golang/go/go1.26.12/src/crypto/tls/defaults.go
+    date: 2026-12-11
   - id: go-tls-defaults-boring-source
     title: "Go source at tag go1.27.4: src/crypto/tls/defaults_boring.go (the boringcrypto FIPS curve list)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults_boring.go
     date: 2026-12-11
   - id: go-crypto-tls
-    title: "Go go1.27.4 standard library: crypto/tls (Config.CurvePreferences, CurveID)"
+    title: "Go go1.27.4 standard library: crypto/tls (Config.CurvePreferences, CurveID, Config.MaxVersion)"
     url: https://pkg.go.dev/crypto/tls
     date: 2026-12-11
   - id: go-1-24-release-notes
@@ -305,8 +329,48 @@ sources:
     url: https://go.dev/doc/go1.27
     date: 2026-12-11
   - id: nist-ir-8547
-    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (Tables 2 and 4, sections 3.2.1 and 4.1.3)"
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.2.1 and 4.1.2, Tables 4 and 5)"
     url: https://doi.org/10.6028/NIST.IR.8547
+    date: 2026-12-11
+  - id: rfc-8446
+    title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3, August 2018 (section 1.2, major differences from TLS 1.2)"
+    url: https://www.rfc-editor.org/rfc/rfc8446#section-1.2
+    date: 2026-12-11
+  - id: gosec-tls-source
+    title: "gosec source at tag v2.30.0, rules/tls.go (G402: \"TLS MaxVersion too low.\", a MaxVersion of zero passing)"
+    url: https://github.com/securego/gosec/blob/v2.30.0/rules/tls.go
+    date: 2026-12-11
+  - id: gosec-tls-config-source
+    title: "gosec source at tag v2.30.0, rules/tls_config.go (the modern, intermediate and old profiles, each with a MaxVersion of 0x0304)"
+    url: https://github.com/securego/gosec/blob/v2.30.0/rules/tls_config.go
+    date: 2026-12-11
+  - id: github-code-search-go-max-version
+    title: "GitHub code search for MaxVersion: tls.VersionTLS12 in Go, read by the matched fragments, best match first"
+    url: https://github.com/search?q=%22MaxVersion%3A+tls.VersionTLS12%22+language%3AGo&type=code
+    date: 2026-12-11
+  - id: golang-jwt-v5-parser-source
+    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), parser.go (ParseUnverified, splitToken, DecodeSegment)"
+    url: https://github.com/golang-jwt/jwt/blob/v5.4.0/parser.go
+    date: 2026-11-30
+  - id: codeql-go-missing-jwt-customizations-source
+    title: "CodeQL source at c3ac151, go/ql/lib/semmle/go/security/MissingJwtSignatureCheckCustomizations.qll (sinks from models of kind jwt)"
+    url: https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/semmle/go/security/MissingJwtSignatureCheckCustomizations.qll
+    date: 2026-12-11
+  - id: codeql-go-golang-jwt-model-source
+    title: "CodeQL source at c3ac151, go/ql/lib/ext/github.com.golang-jwt.jwt.model.json (ParseUnverified, the one jwt sink)"
+    url: https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/ext/github.com.golang-jwt.jwt.model.json
+    date: 2026-12-11
+  - id: go-crypto-rsa-fips-source
+    title: "Go source at tag go1.27.4: src/crypto/rsa/fips.go (VerifyPKCS1v15)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/rsa/fips.go
+    date: 2026-12-11
+  - id: go-crypto-ecdsa-source
+    title: "Go source at tag go1.27.4: src/crypto/ecdsa/ecdsa.go (VerifyASN1)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ecdsa/ecdsa.go
+    date: 2026-12-11
+  - id: go-crypto-ed25519-source
+    title: "Go source at tag go1.27.4: src/crypto/ed25519/ed25519.go (Verify)"
+    url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ed25519/ed25519.go
     date: 2026-12-11
 findings:
   - id: math-rand-is-not-for-secrets
@@ -401,7 +465,9 @@ findings:
     claim: >-
       Since Go 1.21 the `go` line of `go.mod` is the minimum Go version
       required to build the module, and a toolchain older than it refuses
-      the module, while any newer toolchain may build it.
+      the module, while any newer toolchain may build it. A `toolchain` line
+      only declares a suggested toolchain, which `GOTOOLCHAIN=local`
+      ignores, so it raises no such minimum.
     confidence: evidenced
     sources: [go-toolchains]
   - id: secrets-need-a-csprng
@@ -592,6 +658,19 @@ findings:
       suffix.
     confidence: evidenced
     sources: [codeql-go-missing-jwt-signature-check, codeql-go-golang-jwt-model, codeql-go-go-jose-model]
+  - id: hand-split-is-the-unverified-parse-no-model-reads
+    claim: >-
+      `golang-jwt/jwt` v5's `Parser.ParseUnverified` splits the token on `.`
+      with `strings.Cut`, base64url-decodes the header and claims segments
+      with `DecodeSegment` and reads them with `json.Unmarshal`, verifying
+      nothing. CodeQL's Go query takes its sinks only from models of kind
+      `jwt`, and the `golang-jwt/jwt` model's one such sink is
+      `ParseUnverified`, so a hand-written split and decode is no sink. The
+      standard library's `rsa.VerifyPKCS1v15`, `ecdsa.VerifyASN1` and
+      `ed25519.Verify` each check a signature over the input given with a
+      public key, reporting whether it is valid.
+    confidence: evidenced
+    sources: [golang-jwt-v5-parser-source, codeql-go-missing-jwt-customizations-source, codeql-go-golang-jwt-model-source, go-crypto-rsa-fips-source, go-crypto-ecdsa-source, go-crypto-ed25519-source]
   - id: oidc-token-endpoint-id-token-rests-on-tls
     claim: >-
       OpenID Connect Core 1.0 lets the TLS server validation of the
@@ -795,6 +874,22 @@ findings:
       1.2 handshake. An empty list is read as no list, so the defaults apply.
     confidence: evidenced
     sources: [go-tls-common-source, go-crypto-tls]
+  - id: hybrid-setting-filters-a-curve-list-before-1-27
+    claim: >-
+      Before Go 1.27 a non-empty `CurvePreferences` only filters the default
+      set: at 1.24, 1.25 and 1.26, `curvePreferences`, in 1.26 its
+      `configuredCurves`, starts from `defaultCurvePreferences()` and deletes
+      every entry the list does not name, and `supportsCurve` reads the
+      result. Under `tlsmlkem=0` that default set holds the classical curves
+      alone, so a hybrid the list names is dropped, and at 1.26 a
+      `tlssecpmlkem=0` setting drops `SecP256r1MLKEM768` and
+      `SecP384r1MLKEM1024` from it the same way. From Go 1.27 `supportsCurve`
+      reads a non-empty list alone and reaches `defaultCurveEnabled`, the one
+      reader of both settings, only for an empty list; the release notes say the
+      settings were always meant to apply only to the default set, and neither
+      they nor the GODEBUG table name a setting that restores the older reading.
+    confidence: evidenced
+    sources: [go-tls-common-source-1-24, go-tls-defaults-source-1-24, go-tls-common-source-1-25, go-tls-defaults-source-1-25, go-tls-common-source-1-26, go-tls-defaults-source-1-26, go-tls-common-source, go-tls-defaults-source, go-1-27-release-notes, go-godebugs-table]
   - id: boringcrypto-curve-list-holds-no-ml-kem
     claim: >-
       In a `boringcrypto` build, the list applied when `crypto/tls/fipsonly`
@@ -812,6 +907,47 @@ findings:
       one input comes from an approved scheme, ML-KEM included.
     confidence: strong
     sources: [nist-ir-8547]
+  - id: go-max-version-caps-the-handshake
+    claim: >-
+      `tls.Config.MaxVersion` is the highest TLS version `crypto/tls`
+      negotiates: `supportedVersions` drops every version above a non-zero
+      `MaxVersion`, and a zero one leaves the package's own maximum, which
+      the field's documentation gives as TLS 1.3. `VersionTLS12`,
+      `VersionTLS11`, `VersionTLS10` and the deprecated `VersionSSL30` are
+      0x0303, 0x0302, 0x0301 and 0x0300, and `VersionTLS13` is 0x0304.
+    confidence: evidenced
+    sources: [go-tls-common-source, go-crypto-tls]
+  - id: tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
+    claim: >-
+      TLS 1.3 removes the static RSA and Diffie-Hellman cipher suites, so
+      every public-key exchange it uses gives forward secrecy, removes the
+      legacy symmetric algorithms, leaving only AEAD ones, and encrypts
+      every handshake message after the ServerHello.
+    confidence: strong
+    sources: [rfc-8446]
+  - id: gosec-reports-a-max-version-below-1-3
+    claim: >-
+      `gosec`'s rule G402 reports a `MaxVersion` below its profile's as "TLS
+      MaxVersion too low." at severity and confidence `High`, passes a
+      `MaxVersion` of zero, and sets that maximum to TLS 1.3 in all three of
+      its profiles, modern, intermediate and old, so every cap at TLS 1.2 or
+      below is reported. It is a protocol-version rule, separate from any
+      rule on the curve list.
+    confidence: evidenced
+    sources: [gosec-tls-source, gosec-tls-config-source]
+  - id: tls-version-caps-are-often-deliberate
+    claim: >-
+      In public Go code, an active cap of `MaxVersion: tls.VersionTLS12` is
+      about as often deliberate as incidental. A deliberate cap is scoped to
+      a named peer or carries a stated reason, such as a peer that fails on
+      TLS 1.3, like a Windows remote-desktop channel, a client fingerprint a
+      service checks, or one endpoint the client serves. An incidental cap
+      sits on a server or a default client with no reason given, and
+      includes vendored copies of a client library's cap whose comment names
+      a workaround for Go before 1.5. Search returns best match first, not a
+      random sample, so the shares are directional.
+    confidence: directional
+    sources: [github-code-search-go-max-version]
 ---
 
 # Research: Go security defaults
@@ -861,7 +997,12 @@ The one-time code check was later widened to stored backup and recovery codes,
 also approved before it was drafted, and the plain-equality check to
 membership tests, approved the same way. The one-time code check was then
 corrected, also on its own approval, so that a check against a record no
-longer passes a path that never writes it.
+longer passes a path that never writes it. The unverified-parse check was
+later widened to a hand-written split and decode, approved the same way,
+with a signature the code checks by hand counted as the verifying parse.
+That form was read at `golang-jwt/jwt`'s `parser.go` at v5.4.0, CodeQL's
+Go query and `golang-jwt/jwt` model at commit `c3ac151`, and the `crypto/rsa`,
+`crypto/ecdsa` and `crypto/ed25519` source at go1.27.4.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -869,6 +1010,9 @@ package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
 in its title and is dated as read. The program's version is read by the
 GODEBUG table, the `go` command's `godebug.go` and the toolchain, GODEBUG
 and module reference pages that the random-secret checks already cite.
+The version-cap check was read at the same `crypto/tls` source and package
+page, with RFC 8446 for what TLS 1.3 adds and `gosec`'s G402 at v2.30.0 as
+the independent rule.
 
 ## How each check was decided
 
@@ -989,7 +1133,19 @@ and module reference pages that the random-secret checks already cite.
   token traced to the server's own code exchange or refresh is not
   reported, while one a client posts after signing in elsewhere is. The
   channel is the condition, so a client that sets `InsecureSkipVerify` or
-  a token URL written `http://` undoes the exemption. **Severity
+  a token URL written `http://` undoes the exemption. A function that
+  splits a token on `.` and base64-decodes its payload is the library-free
+  form of the parses named, since `golang-jwt/jwt`'s own unverified parse
+  is that split and decode, and CodeQL's model reads library calls and no
+  hand-written form, so the check reports it under the same trace. The
+  trace, and the exemption for claims only logged or displayed, keep an
+  ordinary base64 decode quiet. Such a function often checks the signature
+  by hand first, an HMAC compared with `hmac.Equal` or a public key's
+  verify, refusing a mismatch; when the signed input holds the segment the
+  claims are decoded from, or the bytes decoded from it, that ties the
+  claims to the key holder as a library verify does, so it counts as the
+  verifying parse, except on a branch that skips it, while a check over
+  input without that segment ties nothing the decision reads. **Severity
   `critical`**, the siblings' and
   `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted
   with any identity they chose.
@@ -1133,14 +1289,35 @@ and module reference pages that the random-secret checks already cite.
   of the list is ignored, so a list naming any of the four post-quantum
   `CurveID`s offers one and passes, `MLKEM1024` alone included, since NIST
   approves ML-KEM alone as well as in a hybrid; a `tlssecpmlkem=0` setting
-  alone leaves `X25519MLKEM768` on. A `crypto/tls/fipsonly` build is not
-  exempt: that its list holds no ML-KEM, so that a hand-set list there
-  drops nothing, rests only on the source, not on anything the package
+  alone leaves `X25519MLKEM768` on. A `tlsmlkem=0` setting beside a list
+  naming a hybrid is reported on a `go` line from 1.24 to 1.26 for the reason
+  the random-secret check gives, because the module accepts a toolchain before
+  1.27, which drops the hybrid, not because it certainly gets it, while on
+  1.27 or later every toolchain reads the list first. A `crypto/tls/fipsonly`
+  build is not exempt: that its list holds no ML-KEM, so that a hand-set list
+  there drops nothing, rests only on the source, not on anything the package
   documents. The severity is medium: the harm is a loss of confidentiality
-  that waits on a quantum computer able to break the classical exchange,
-  where the module keeps high and critical for an attack possible today,
-  and NIST calls the threat of recording now and decrypting later pressing,
-  which keeps it above low.
+  that waits on a quantum computer able to break the classical exchange, where
+  the module keeps high and critical for an attack possible today, and NIST
+  calls the threat of recording now and decrypting later pressing, which keeps
+  it above low.
+- **A TLS version capped below 1.3.** Every post-quantum key exchange is TLS
+  1.3 only, and `crypto/tls` drops each of them from a TLS 1.2 handshake, so
+  a `MaxVersion` of `tls.VersionTLS12` or lower drops the hybrid as surely
+  as a list without it, and gives up the rest of TLS 1.3 besides. It is a
+  check of its own rather than a second form of the TLS check, which keeps
+  that check's evidence on the curve list and the `tlsmlkem` setting, and
+  `gosec` keeps it a version rule too. The version is read as the TLS check
+  reads it, but a version below 1.24 does not clear the cap: TLS 1.3 is
+  lost at any version, and the cap keeps the hybrid off once the version is
+  raised. A search of public code found caps about as often deliberate,
+  scoped to a named peer or given a reason, as incidental; a deliberate cap
+  is still reported, its scope and reason quoted, because the code cannot
+  show that the peer lacks TLS 1.3, and a reader can set it aside. A cap a
+  configuration switch sets is judged by its shipped default, as the TLS
+  check leaves out a list the code does not hold. The severity is the TLS
+  check's, for the same harm, below `gosec`'s `High`, which it gives
+  equally to a minimum version too low, an attack possible today.
 - **XML external entities: dropped.** The hypothesis was that the standard
   `encoding/xml` resolves none, and the reading confirms it. The package
   documentation, read 2026-11-26 at

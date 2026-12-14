@@ -16,6 +16,52 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-14 — software-evaluation (TLS version caps; an inventory list in the report; JWT decode corrections)
+
+- **Behaviour change.** Each of the Go, Python and TypeScript security
+  defaults modules gains `tls-capped-below-1-3`, at `medium`: a TLS
+  configuration capped at TLS 1.2 or below, which gives up TLS 1.3 and the
+  post-quantum key exchange negotiated only there. Go reads a `tls.Config`'s
+  `MaxVersion`. Python reads `maximum_version`, a context built on a
+  fixed-version protocol, `OP_NO_TLSv1_3`, pyOpenSSL's equivalents and an
+  OpenSSL configuration file the code applies. TypeScript reads
+  `maxVersion`, `secureProtocol`, `tls.DEFAULT_MAX_VERSION`, the
+  `--tls-max-v1.2` flag and `SSL_OP_NO_TLSv1_3`. A deliberate cap is still
+  reported, with its scope and reason quoted.
+- **Behaviour change.** `evaluate-software` writes reports at
+  `schema-version` 6, which adds a required `inventory` list: uses the code
+  makes that are not defects. A module's check declares `kind: inventory`
+  and carries no `severity` to report there. `advise-from-evaluation` names
+  those entries by check with their count and never advises on or ranks one.
+  The validator still reads versions 2 to 5. No shipped module declares such
+  a check yet.
+- **Behaviour change.** `go-security-defaults/jwt-signature-not-verified`
+  also reports a hand-written decode that splits a token on `.` and decodes
+  its payload. In Go and TypeScript, as already in Python, a signature the
+  code checks by hand first counts as the verifying decode, over input that
+  holds the claims' segment or the bytes decoded from it, except on a branch
+  that skips the check.
+- **Behaviour change.** The Python check of that name reads a hand check's
+  input the same way, by the claims' segment and not by a JWT's first two
+  segments, and judges an unverified decode that only a configuration value
+  switches on by that value's default and the repository's start
+  environment, unresolved where neither gives one.
+- **Behaviour change.** Both Python JWT checks no longer report the claims
+  of a signed UserInfo response the server itself fetched from the identity
+  provider over a TLS request that checks the certificate. They now count
+  `assert_hostname=False` on a `requests` transport adapter as a switch that
+  undoes the token-endpoint exemption.
+- **Behaviour change.** `python-security-defaults/jwt-claims-not-validated`
+  judges a leeway or `now` passed as a parameter by each caller's argument,
+  not by the parameter's default.
+- **Behaviour change.** The Go `tls-post-quantum-key-exchange-dropped` check
+  reads a `tlsmlkem=0` setting beside a curve list that names a hybrid from
+  the `go` line alone: on 1.27 or later it is reported only beside a TLS use
+  on the default set, and on 1.24 to 1.26 it is reported.
+- The Go module cites the sections and tables of NIST IR 8547 its
+  post-quantum finding reads, and the TypeScript module lists Node's crypto
+  page once.
+
 ### 2026-12-11 — task-board-management (the supervisor checks verdicts parse before its close; gate remediation in another repository)
 
 - **Behaviour change.** `supervise-implementation`: before committing a

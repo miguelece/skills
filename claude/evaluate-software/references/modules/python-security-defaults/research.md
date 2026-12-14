@@ -69,7 +69,7 @@ sources:
     url: https://github.com/mpdavis/python-jose/blob/master/jose/jwt.py
     date: 2026-11-26
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 12.2, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: oidc-rp-initiated-logout
@@ -204,6 +204,14 @@ sources:
     title: "urllib3 2.8.0 source, src/urllib3/connection.py (_ssl_wrap_socket_and_match_hostname sets verify_mode from cert_reqs and matches the host name)"
     url: https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/connection.py
     date: 2026-09-15
+  - id: urllib3-2-8-0-poolmanager-source
+    title: "urllib3 2.8.0 source, src/urllib3/poolmanager.py (_merge_pool_kwargs keeps every pool manager keyword a request does not override)"
+    url: https://github.com/urllib3/urllib3/blob/2.8.0/src/urllib3/poolmanager.py
+    date: 2026-09-15
+  - id: urllib3-1-26-20-connection-source
+    title: "urllib3 1.26.20 source, src/urllib3/connection.py (HTTPSConnection.connect matches the host name only while assert_hostname is not False)"
+    url: https://github.com/urllib3/urllib3/blob/1.26.20/src/urllib3/connection.py
+    date: 2024-08-29
   - id: httpx-0-29-0-config-source
     title: "httpx 0.29.0 source, httpx/_config.py (create_ssl_context per verify value, SSL_CERT_FILE and SSL_CERT_DIR)"
     url: https://github.com/encode/httpx/blob/0.29.0/httpx/_config.py
@@ -241,11 +249,11 @@ sources:
     url: https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56
     date: 2024-05-20
   - id: cpython-3-15-3-ssl-docs
-    title: "CPython v3.15.3 source, Doc/library/ssl.rst (SSLContext.set_groups, get_groups, set_ecdh_curve, OPENSSL_VERSION_INFO)"
+    title: "CPython v3.15.3 source, Doc/library/ssl.rst (SSLContext.set_groups, get_groups, set_ecdh_curve, OPENSSL_VERSION_INFO, maximum_version, PROTOCOL_TLSv1_2, OP_NO_TLSv1_3)"
     url: https://github.com/python/cpython/blob/v3.15.3/Doc/library/ssl.rst
     date: 2026-12-08
   - id: cpython-3-15-3-ssl-module-source
-    title: "CPython v3.15.3 source, Modules/_ssl.c (_ssl__SSLContext_set_groups_impl, get_groups_impl, set_ecdh_curve_impl)"
+    title: "CPython v3.15.3 source, Modules/_ssl.c (_ssl__SSLContext_set_groups_impl, get_groups_impl, set_ecdh_curve_impl, _ssl__SSLContext_impl, set_min_max_proto_version)"
     url: https://github.com/python/cpython/blob/v3.15.3/Modules/_ssl.c
     date: 2026-12-08
   - id: cpython-3-15-3-windows-externals
@@ -261,7 +269,7 @@ sources:
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CTX_set1_curves.pod
     date: 2026-12-01
   - id: openssl-3-5-10-t1-lib-source
-    title: "OpenSSL openssl-3.5.10 source, ssl/t1_lib.c (TLS_DEFAULT_GROUP_LIST, nid_to_group, tls1_set_groups)"
+    title: "OpenSSL openssl-3.5.10 source, ssl/t1_lib.c (TLS_DEFAULT_GROUP_LIST, nid_to_group, tls1_set_groups, tls_valid_group)"
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
     date: 2026-12-01
   - id: openssl-3-5-10-s3-lib-source
@@ -273,7 +281,7 @@ sources:
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/tls_depr.c
     date: 2026-12-01
   - id: openssl-3-5-10-capabilities-source
-    title: "OpenSSL openssl-3.5.10 source, providers/common/capabilities.c (the TLS group names, ML-KEM groups included)"
+    title: "OpenSSL openssl-3.5.10 source, providers/common/capabilities.c (the TLS group names, ML-KEM groups included, and each group's minimum TLS version)"
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/providers/common/capabilities.c
     date: 2026-12-01
   - id: openssl-3-5-10-news
@@ -281,7 +289,7 @@ sources:
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/NEWS.md
     date: 2026-12-01
   - id: openssl-3-5-10-ssl-conf-cmd-doc
-    title: "OpenSSL openssl-3.5.10 source, doc/man3/SSL_CONF_cmd.pod (the Groups and Curves commands)"
+    title: "OpenSSL openssl-3.5.10 source, doc/man3/SSL_CONF_cmd.pod (the Groups, Curves, MaxProtocol and Protocol commands)"
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man3/SSL_CONF_cmd.pod
     date: 2026-12-01
   - id: openssl-3-5-10-openssl-env-doc
@@ -289,12 +297,20 @@ sources:
     url: https://github.com/openssl/openssl/blob/openssl-3.5.10/doc/man7/openssl-env.pod
     date: 2026-12-01
   - id: pyopenssl-26-5-1-ssl-source
-    title: "pyOpenSSL 26.5.1 source, src/OpenSSL/SSL.py (Context.set_tmp_ecdh)"
+    title: "pyOpenSSL 26.5.1 source, src/OpenSSL/SSL.py (Context.set_tmp_ecdh, Context's methods, set_max_proto_version, set_options)"
     url: https://github.com/pyca/pyopenssl/blob/26.5.1/src/OpenSSL/SSL.py
     date: 2026-12-02
   - id: nist-ir-8547
     title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.2.1 and 4.1.2, Tables 4 and 5)"
     url: https://doi.org/10.6028/NIST.IR.8547
+    date: 2026-12-11
+  - id: rfc-8446
+    title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3, August 2018 (section 1.2, major differences from TLS 1.2)"
+    url: https://www.rfc-editor.org/rfc/rfc8446#section-1.2
+    date: 2026-12-11
+  - id: github-code-search-tls-maximum-version
+    title: "GitHub code search for maximum_version = ssl.TLSVersion.TLSv1_2 in Python, read by the matched fragments, best match first"
+    url: https://github.com/search?q=%22maximum_version+%3D+ssl.TLSVersion.TLSv1_2%22+language%3APython&type=code
     date: 2026-12-11
 findings:
   - id: random-is-not-for-secrets
@@ -475,6 +491,20 @@ findings:
       in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
     confidence: evidenced
     sources: [openid-connect-core]
+  - id: oidc-userinfo-response-rests-on-tls
+    claim: >-
+      OpenID Connect Core 1.0 requires TLS for every call to the UserInfo
+      endpoint (section 5.3), and the client's first step in validating any
+      UserInfo response is a TLS server certificate check that the provider
+      responding is the intended one (section 5.3.4); a signed response's
+      signature the client only SHOULD validate, after that check. The
+      response is a plain JSON object over that channel unless the client
+      registered for a signed or encrypted one (section 5.3.2), and section
+      5.3.4 asks no `aud` or `exp` check of it. So a client that fetched the
+      response itself over a checked channel holds the tie to the issuer the
+      default unsigned response rests on.
+    confidence: evidenced
+    sources: [openid-connect-core]
   - id: python-http-clients-check-certificates-unless-turned-off
     claim: >-
       At the releases read, `requests`, `httpx`, `aiohttp` and `urllib.request`
@@ -483,15 +513,24 @@ findings:
       requires a certificate for an `https` URL whenever `verify` is true, a
       false value turning the check off; a context its transport adapter gives
       the pool manager does not, since urllib3 sets that context's verify
-      mode from `verify` and matches the host name itself. `httpx` builds
-      `ssl.create_default_context()` for its default `verify=True`, a
-      context with `CERT_NONE` and `check_hostname` off for `False`, and
-      uses an `ssl.SSLContext` passed as `verify` as given. `aiohttp` uses
-      a verified context only while the request's and the connector's
-      `ssl` are both `True`, their default, uses a context passed as `ssl`
-      or the deprecated `ssl_context` as given, and uses an unverified one
-      for `ssl=False` or the deprecated `verify_ssl=False`, which a
-      request, a session's request and `TCPConnector` still accept; an
+      mode from `verify` and matches the host name itself. An
+      `assert_hostname=False` given to the pool manager a `requests`
+      transport adapter builds, as through an `init_poolmanager` override,
+      turns urllib3's host name match off while the chain is still checked,
+      in urllib3 2.x and 1.26 alike: `requests` sets only the certificate and
+      bundle keys per request, and urllib3 keeps every other key the pool
+      manager was built with. An `assert_fingerprint` given the same way,
+      with `verify` on, keeps the chain check and pins the certificate's
+      digest in place of the host name match, and an `assert_hostname`
+      naming a host matches the certificate against that fixed name, so
+      neither turns the check off. `httpx` builds `ssl.create_default_context()`
+      for its default `verify=True`, a context with `CERT_NONE` and
+      `check_hostname` off for `False`, and uses an `ssl.SSLContext` passed as
+      `verify` as given. `aiohttp` uses a verified context only while the
+      request's and the connector's `ssl` are both `True`, their default, uses a
+      context passed as `ssl` or the deprecated `ssl_context` as given, and uses
+      an unverified one for `ssl=False` or the deprecated `verify_ssl=False`,
+      which a request, a session's request and `TCPConnector` still accept; an
       `ssl=Fingerprint(...)` skips the chain but pins the certificate's
       digest. `urllib.request`, given no `context`, uses `http.client`'s
       `ssl._create_default_https_context()`, which is `create_default_context`
@@ -512,7 +551,7 @@ findings:
       passed `verify=False` kept the check off on later requests to that origin
       that asked for it (GHSA-9wx4-h78v-vm56, CVE-2024-35195); 2.32.0 fixed it.
     confidence: evidenced
-    sources: [requests-2-34-2-sessions-source, requests-2-34-2-adapters-source, requests-2-34-2-history, urllib3-2-8-0-connection-source, httpx-0-29-0-config-source, aiohttp-3-14-5-client-reqrep-source, aiohttp-3-14-5-client-source, aiohttp-3-14-5-connector-source, cpython-3-15-3-ssl-source, cpython-3-15-3-http-client-source, cpython-3-15-3-urllib-request-source, pep-476, ghsa-9wx4-h78v-vm56]
+    sources: [requests-2-34-2-sessions-source, requests-2-34-2-adapters-source, requests-2-34-2-history, urllib3-2-8-0-connection-source, urllib3-2-8-0-poolmanager-source, urllib3-1-26-20-connection-source, httpx-0-29-0-config-source, aiohttp-3-14-5-client-reqrep-source, aiohttp-3-14-5-client-source, aiohttp-3-14-5-connector-source, cpython-3-15-3-ssl-source, cpython-3-15-3-http-client-source, cpython-3-15-3-urllib-request-source, pep-476, ghsa-9wx4-h78v-vm56]
   - id: requests-empty-curl-ca-bundle-turned-checks-off-below-2-28
     claim: >-
       Below `requests` 2.28.0, a `Session` that keeps `trust_env` on, its
@@ -729,6 +768,70 @@ findings:
       with ML-KEM-768 its recommended default.
     confidence: strong
     sources: [nist-ir-8547]
+  - id: python-tls-version-cap-forms
+    claim: >-
+      An `ssl.SSLContext`'s `maximum_version` defaults to
+      `TLSVersion.MAXIMUM_SUPPORTED`, which its setter passes to
+      `SSL_CTX_set_max_proto_version` as no limit; any other value is passed
+      as that version's maximum, and `MINIMUM_SUPPORTED` as the lowest
+      version available. A context built on `PROTOCOL_TLSv1_2`,
+      `PROTOCOL_TLSv1_1` or `PROTOCOL_TLSv1`, each deprecated but still
+      accepted, uses OpenSSL's method fixed to that one version, and its
+      `maximum_version` is read-only. `OP_NO_TLSv1_3` in `options`, deprecated
+      but still honoured, prevents a TLS 1.3 connection, and the documentation
+      says `maximum_version`, `minimum_version` and `options` all bound the
+      versions a context supports.
+    confidence: evidenced
+    sources: [cpython-3-15-3-ssl-docs, cpython-3-15-3-ssl-module-source]
+  - id: pyopenssl-version-cap-forms
+    claim: >-
+      pyOpenSSL's `Context` builds every TLS method on OpenSSL's `TLS_method`
+      family and sets the version bounds itself: `TLSv1_2_METHOD`,
+      `TLSv1_1_METHOD` and `TLSv1_METHOD` set both the minimum and the
+      maximum to that one version, while `SSLv23_METHOD` and the `TLS_*`
+      methods set no bound. `Context.set_max_proto_version` calls
+      `SSL_CTX_set_max_proto_version` with the version given, zero meaning
+      no limit, and `Context.set_options` and `Connection.set_options` add
+      an option such as `OP_NO_TLSv1_3`, OpenSSL's own flag.
+    confidence: evidenced
+    sources: [pyopenssl-26-5-1-ssl-source]
+  - id: openssl-configuration-file-caps-the-version
+    claim: >-
+      An OpenSSL configuration file's `MaxProtocol` command sets the maximum
+      supported version, taking `TLSv1.2` and lower values as well as
+      `TLSv1.3`, with `None` disabling the limit; its `Protocol` command,
+      deprecated, disables a version written with a `-` prefix. The file
+      OpenSSL loads is the one `OPENSSL_CONF` names.
+    confidence: evidenced
+    sources: [openssl-3-5-10-ssl-conf-cmd-doc, openssl-3-5-10-openssl-env-doc]
+  - id: openssl-offers-no-ml-kem-group-below-tls-1-3
+    claim: >-
+      OpenSSL 3.5.10 gives each of its six ML-KEM TLS groups a minimum of TLS
+      1.3, and treats a group as valid for a connection only when the
+      group's minimum version is no higher than the connection's maximum, so
+      with a maximum below TLS 1.3 no ML-KEM group is offered or accepted,
+      whatever the group list names.
+    confidence: evidenced
+    sources: [openssl-3-5-10-t1-lib-source, openssl-3-5-10-capabilities-source]
+  - id: tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
+    claim: >-
+      TLS 1.3 removes the static RSA and Diffie-Hellman cipher suites, so
+      every public-key exchange it uses gives forward secrecy, removes the
+      legacy symmetric algorithms, leaving only AEAD ones, and encrypts
+      every handshake message after the ServerHello.
+    confidence: strong
+    sources: [rfc-8446]
+  - id: tls-version-caps-are-often-deliberate
+    claim: >-
+      In public Python code, an active cap of `maximum_version =
+      ssl.TLSVersion.TLSv1_2` is more often deliberate than incidental: most
+      are scoped to a named peer or carry a stated reason, such as a cipher
+      family only TLS 1.2 carries, such as PSK or GOST, a database server's
+      channel binding, or a configuration switch, while the rest cap a
+      server or a default client with no reason given. Search returns best
+      match first, not a random sample, so the shares are directional.
+    confidence: directional
+    sources: [github-code-search-tls-maximum-version]
 ---
 
 # Research: Python security defaults
@@ -755,16 +858,27 @@ plain-equality check to membership tests, approved the same way. The one-time
 code check was then corrected, also on its own approval, so that a check
 against a record no longer passes a path that never writes it. The
 unverified-decode check was later widened to a hand-written decode that
-splits a token on `.`, approved the same way. A tenth check, a TLS context's
+splits a token on `.`, approved the same way, and then given a rule for a
+decode only a configuration value turns on, approved the same way too. Its
+hand-written signature check was then reworded to name the signed input by
+the segment the claims are decoded from rather than by a segment count,
+approved the same way. The claims check was then corrected to read a leeway
+or `now` passed in as a parameter by each caller's argument rather than by the
+parameter's default, approved the same way. A tenth check, a TLS context's
 key-exchange groups set by hand to a list with no post-quantum group, was
-added after publication on its own approval. How each was narrowed is below.
+added after publication on its own approval, and an eleventh, a TLS version
+capped below 1.3, the same way. How each was narrowed is below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
 OpenSSL its installers link, at OpenSSL's openssl-3.5.10 source and manual
 pages, and at pyOpenSSL 26.5.1's source, each dated as its release, with
 NIST IR 8547 as the independent guidance; like the RFCs, the report carries
-its month in its title and is dated as read.
+its month in its title and is dated as read. The version-cap check was read
+at the same releases, the `ssl` documentation's version attributes, the
+C setter and protocol methods, pyOpenSSL's `Context`, OpenSSL's configuration
+commands and its group version table, with RFC 8446 for what TLS 1.3 adds and a
+search of public code for how often a cap is deliberate.
 
 ## How each check was decided
 
@@ -824,8 +938,12 @@ its month in its title and is dated as read.
   first, an HMAC compared with `hmac.compare_digest` or a public key's
   `verify`, refusing a mismatch; that ties the claims to the issuer, which
   is what the `rationale` says is missing, so it counts as the verifying
-  decode, except on a branch that skips it. One source exempts a token
-  outright, as the Go module's check of the same name reads it: OpenID
+  decode, except on a branch that skips it. What ties them is that the
+  signed input holds the segment the claims are decoded from, whatever the
+  token's other segments, so a hand token with no header, or with a fixed
+  prefix left unsigned, is read the same way, and a check over input
+  without that segment ties nothing the decision reads. One source exempts
+  a token outright, as the Go module's check of the same name reads it: OpenID
   Connect lets a validated TLS channel to the token endpoint stand in
   for the signature of an ID token the client fetched there itself, and
   for no other, so a token traced to the server's own code exchange or
@@ -840,23 +958,57 @@ its month in its title and is dated as read.
   unverified context; and, below `requests` 2.32.0, an earlier `verify=False`
   through the same `Session` to the token URL's origin. A context a `requests`
   transport adapter passes is not one, since `requests` sets its verify mode
-  from `verify`. A switch or URL read from configuration is judged as the module
-  judges a configured allowance, by the value the code read gives it when
-  none is configured, and is unresolved where the code read gives none: a
-  token URL taken from a discovery document at run time is one, since the
-  code read does not show its scheme. Each HTTP client named checks
-  certificates unless told not to, so a request that names no switch keeps the
-  check on. Outside the code, only `requests` below 2.28.0 has a switch that
-  turns the check off, an empty `CURL_CA_BUNDLE` with `REQUESTS_CA_BUNDLE` unset
-  or empty, gated on the lockfile as PyJWT's `verify=False` is; it counts where
-  the code read or the environment the repository starts the service with sets
-  it, its declared start, the Dockerfile that builds the image it runs or a
-  `.env` file that start or the code loads, and a variable the repository does
-  not set is unset, so the default holds. A widened or replaced trust store,
-  such as `REQUESTS_CA_BUNDLE` naming a bundle gives, still performs the
-  certificate check OpenID Connect asks for, so only a switch that turns the
-  check off undoes the exemption, and a switch only a test run sets is read as a
-  decode in a test is. **Severity `critical`**, matching
+  from `verify`, but an `assert_hostname=False` given to that adapter's pool
+  manager is, as through an `init_poolmanager` override, on the `Session` that
+  sends the token request or an Authlib or requests-oauthlib `OAuth2Session`,
+  both of which subclass it: urllib3 then skips the host name match while still
+  checking the chain, in 2.x and 1.26 alike, so no version gates it. An
+  `assert_fingerprint` given the same way, with `verify` on, pins the
+  certificate's digest in place of the name match, and an `assert_hostname`
+  naming a host matches against that fixed name, so neither is a switch. A
+  switch or URL read from configuration is judged as the module judges a
+  configured allowance, by the value the code read gives it when none is
+  configured, and is unresolved where the code read gives none: a token URL
+  taken from a discovery document at run time is one, since the code read does
+  not show its scheme. A decode of any form reached only on a branch a
+  configuration value selects is judged by that value the same way:
+  a deployment that sets nothing runs the default, so a decode the default
+  reaches is exposed, as an insecure default is the weakness CWE-1188 names,
+  and one the default never reaches is not, since no token an attacker writes
+  arrives there, which is what the `rationale` turns on. The value is read in
+  the code read, a shipped default configuration file included, and in the
+  environment the repository starts the service with, as the exemption's
+  switches are read below, so a start that sets it decides the branch, and a
+  value with no default that nothing the repository starts sets leaves the
+  case unresolved. Each HTTP client named checks certificates unless told not
+  to, so a request that names no switch keeps the check on. Outside the code,
+  only `requests` below 2.28.0 has a switch that turns the check off, an empty
+  `CURL_CA_BUNDLE` with `REQUESTS_CA_BUNDLE` unset or empty, gated on the
+  lockfile as PyJWT's `verify=False` is; it counts where the code read or the
+  environment the repository starts the service with sets it, its declared
+  start, the Dockerfile that builds the image it runs or a `.env` file that
+  start or the code loads, and a variable the repository does not set is unset,
+  so the default holds. A widened or replaced trust store, such as
+  `REQUESTS_CA_BUNDLE` naming a bundle gives, still performs the certificate
+  check OpenID Connect asks for, so only a switch that turns the check off
+  undoes the exemption, and a switch only a test run sets is read as a
+  decode in a test is. A signed UserInfo response the server fetched itself
+  is exempt by the same reasoning, though it is no ID token: OpenID Connect
+  requires TLS for every call to the UserInfo endpoint, makes a certificate
+  check of the responding provider the first step in validating any UserInfo
+  response, and asks for a signed one's signature only as a recommended
+  addition, while its default response is plain JSON trusted on that check
+  alone. A response traced to the server's own request to the userinfo
+  endpoint is therefore tied to the issuer, which is what the `rationale`
+  says is missing, and one traced to the request, such as one a browser
+  posts, is still reported. The `evidence` names its conditions by reference
+  to the token-endpoint case's, read with the userinfo request and URL in
+  their place, so one list governs both channels and a later change to it
+  reaches both. A userinfo URL taken from a discovery document leaves the
+  case unresolved, as a token URL does. The response's `sub` is not required
+  to match the ID token's: OpenID Connect asks that comparison of the plain
+  JSON response too, which no check reads, and it guards against a response
+  about another user, not a forged one. **Severity `critical`**, matching
   `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules: the
   consequence is the same, a token the attacker wrote accepted with any identity
   they chose, and needs less of them, no algorithm trick at all.
@@ -904,36 +1056,47 @@ its month in its title and is dated as read.
   callable `now` whose source is not read leaves the case unresolved, as the
   TypeScript and Go modules read an injected clock. An allowance read from
   configuration, a library's leeway included, is read by the default the code
-  read gives it. Clearing `verify_exp` opens no audience gap, because PyJWT and
-  python-jose still refuse a token carrying `aud` when no audience is passed.
-  Clearing the first form does need an audience branch: Authlib's
-  `JWTClaims.validate()` and `joserfc`'s `JWTClaimsRegistry` `validate` compare
-  `exp` and `nbf` with the current time but check no audience unless an `aud`
-  option names an expected value, so a bare `validate()` on a third-party
-  identity provider's token leaves the gap RFC 8725 names open. That branch is
-  read as the TypeScript module's audience form is, on a key set whose URL in
-  the code read names a provider the repository does not run, a URL read from
-  configuration leaving the case unresolved, and it covers a decode with no
-  `validate()` call too, which names no audience either. An own-issued token's
-  expiry turned off is still reported, because a leaked one then keeps working,
-  and the only read passed for it is one whose claims only choose what to revoke
-  or end, since that lets no lapsed token act as its user; with Authlib or
-  `joserfc` it is passed only where the issuer's parties are bounded as for the
-  audience form, since the audience is unchecked there too. An OpenID Connect
-  `id_token_hint` decoded at the provider's logout endpoint with expiry off is
-  excluded when its signature, issuer and audience are still checked:
-  RP-Initiated Logout requires the provider to validate that it issued the hint
-  and has it accept one whose `exp` has passed, and the hint's claims grant no
-  identity or access, only choose the session to end. With its audience or
-  issuer off as well, it is reported. A token the server fetched itself from
-  the token endpoint, over a validated TLS channel, is exempt under every form,
-  a leeway, a fixed clock and the audience branch included, by the trace the
-  signature check uses, as the Go module reads it: the rationale is a token
-  someone presents, and no one presents that one, which was issued to this
-  client at that moment. OpenID Connect still asks the client to check its
-  `aud` and `exp`, so the exemption departs from the specification's letter
-  where no attack is in reach, and keeps the two checks from disagreeing about
-  one token.
+  read gives it. A leeway or `now` passed in as a parameter is read by each
+  caller's argument instead, followed to where it is set: a parameter's default
+  is the value only for a call that omits it, so the decode runs with what each
+  caller passes, and a library whose callers are outside the code read gives
+  its default to every caller that omits it, as the module already reads a
+  library's pass-through of a groups or curve option. Clearing `verify_exp`
+  opens no audience gap, because PyJWT and python-jose still refuse a token
+  carrying `aud` when no audience is passed. Clearing the first form does need
+  an audience branch: Authlib's `JWTClaims.validate()` and `joserfc`'s
+  `JWTClaimsRegistry` `validate` compare `exp` and `nbf` with the current time
+  but check no audience unless an `aud` option names an expected value, so a
+  bare `validate()` on a third-party identity provider's token leaves the gap
+  RFC 8725 names open. That branch is read as the TypeScript module's audience
+  form is, on a key set whose URL in the code read names a provider the
+  repository does not run, a URL read from configuration leaving the case
+  unresolved, and it covers a decode with no `validate()` call too, which names
+  no audience either. An own-issued token's expiry turned off is still reported,
+  because a leaked one then keeps working, and the only read passed for it is
+  one whose claims only choose what to revoke or end, since that lets no lapsed
+  token act as its user; with Authlib or `joserfc` it is passed only where the
+  issuer's parties are bounded as for the audience form, since the audience is
+  unchecked there too. An OpenID Connect `id_token_hint` decoded at the
+  provider's logout endpoint with expiry off is excluded when its signature,
+  issuer and audience are still checked: RP-Initiated Logout requires the
+  provider to validate that it issued the hint and has it accept one whose `exp`
+  has passed, and the hint's claims grant no identity or access, only choose the
+  session to end. With its audience or issuer off as well, it is reported. A
+  token the server fetched itself from the token endpoint, over a validated TLS
+  channel, is exempt under every form, a leeway, a fixed clock and the audience
+  branch included, by the trace the signature check uses, as the Go module reads
+  it: the rationale is a token someone presents, and no one presents that one,
+  which was issued to this client at that moment. OpenID Connect still asks the
+  client to check its `aud` and `exp`, so the exemption departs from the
+  specification's letter where no attack is in reach, and keeps the two checks
+  from disagreeing about one token. A signed UserInfo response the server
+  fetched itself from the userinfo endpoint is exempt the same way, under every
+  form and the same conditions: no one presents it either, and OpenID Connect
+  asks no `aud` or `exp` check of a UserInfo response, so here the exemption
+  departs from no letter of the specification. Exempting its unverified decode
+  while reporting a verifying one with the audience off would be the
+  disagreement the two checks avoid.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -998,6 +1161,28 @@ its month in its title and is dated as read.
   through `OPENSSL_CONF`. **Severity `medium`**, as for lxml's limits: the
   harm needs a later step, a quantum computer able to break the recorded
   exchange, below the `high` of an attack that works today.
+- **A TLS version capped below 1.3.** Every ML-KEM group is TLS 1.3 only,
+  and OpenSSL offers no group whose minimum version exceeds the connection's
+  maximum, so a cap at TLS 1.2 drops the hybrid as surely as a group list
+  without it, and gives up the rest of TLS 1.3 besides. It is a check of its own
+  rather than a second form of the group-list check, which keeps that check's
+  evidence on one value. The `ssl` module caps a version in three forms,
+  `maximum_version`, a version-specific protocol and `OP_NO_TLSv1_3`, and the
+  two the group-list check already reads beside it are named too: pyOpenSSL,
+  whose version-specific methods set both bounds and whose
+  `set_max_proto_version` and `set_options` reach the same OpenSSL calls, and an
+  OpenSSL configuration file, whose `MaxProtocol` line, or a `Protocol` line
+  disabling TLS 1.3, is read only where the code applies the file through
+  `OPENSSL_CONF`, as for `Groups`. The linked OpenSSL's version is not read, for
+  the group-list check's reason. A search of public code found most caps
+  deliberate, scoped to a named peer or given a reason such as a PSK or GOST
+  cipher suite; a deliberate cap is still reported, its scope and reason quoted,
+  because the code cannot show that the peer lacks TLS 1.3, and a reader can set
+  it aside. A cap a configuration switch sets is judged by its shipped
+  default, as the group-list check leaves out a setting whose shipped
+  default sets none. A cap only a test or a version probe sets sends none
+  of the program's own traffic, so nothing it carries is recorded for
+  later. The severity is the group-list check's, for the same harm.
 
 ## Reading, not running
 

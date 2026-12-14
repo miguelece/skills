@@ -106,54 +106,63 @@ checks:
       logged in by `sub`, a role, scope or tenant checked, or a session or
       permission granted. And no `jsonwebtoken` `verify`, `jose`
       `jwtVerify` or `compactVerify`, or `jwt-simple` `decode` without
-      `noVerify`, of the same token on the path before that decision. A
-      path through code whose source cannot be read, where the verify may sit,
-      is named as unresolved. A claim or header value read from the unverified
-      decode, such as a header's `kid`, the `iss` claim or a user or client
-      id, and whatever is looked up by it, is not this defect when, before a
-      verify of the same token, it is used only to choose that verify's key or
-      to refuse the token, and every identity or authorization decision is
-      made only after that verify succeeds, on what it verified: a record
-      found by a claim, whose own key verifies the token and which is returned
-      only once that verify succeeds, is that case. A looked-up user or record
-      that is returned, logged in, granted or written to, such as a session, a
-      counter or a last-seen time, before the verify succeeds or on its
-      failure path is still this defect, as is a user looked up by `sub` with
-      no verify. Claims only logged or displayed are not this defect either.
-      Nor are claims read from an `id_token` in the response of a token
-      request the server itself sends to the identity provider's token
-      endpoint, a code exchange or a refresh, traced in the code read: a
-      field decoded from the body of a POST the code sends to the token URL,
-      through `fetch` or an HTTP client such as `https.request` or `axios`.
-      That holds only while the request keeps certificate checks on, with no
-      `rejectUnauthorized: false` in its options or those of the agent or
-      dispatcher it uses, such as an `https.Agent` or an undici `Agent`'s
-      `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0` unless the
-      request or its agent or dispatcher sets `rejectUnauthorized: true`, and
-      the token URL is not written `http://`, since OpenID Connect lets a
-      validated TLS channel to the token endpoint stand in for the signature,
-      and for no other ID token. A switch counts where it is set in the code
-      read or in the environment the repository starts the service with: the
-      start it declares, such as a `package.json` `start` script,
-      `[project.scripts]`, a compose file, a Procfile or a README's start line,
-      the Dockerfile that builds the image it runs, and a `.env` file that start
-      or the code loads. A switch set only for a test run, in a test script, a
-      test setup file or a CI job, does not undo the exemption, and a variable
-      the repository does not set is unset, so the default holds.
-      `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`, `--use-system-ca`,
-      `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR` change which roots
-      are trusted, not whether the certificate is checked, and do not undo it. A
-      TLS switch or token URL read from configuration is judged by the value the
-      code read gives it when none is configured, and leaves the case unresolved
-      where the code read gives none. A client or token URL whose source or
-      value cannot be read, one taken from a discovery document included, or a
-      helper between the exchange and the decode whose source cannot be read,
-      leaves the case unresolved. An `id_token` traced to the request, its
-      header, a cookie, the body or the query, such as one a browser or mobile
-      app posts after signing in on its own, is still this defect. A service
-      that relies on a gateway or proxy in front of it to verify the token is
-      named as unresolved, since whether every route to it passes that gateway
-      is not in the code read.
+      `noVerify`, of the same token on the path before that decision. For
+      the last form, a signature the code checks itself on that path before
+      the decision is a verify of the same token when it is an HMAC over
+      input that holds the segment the claims are decoded from, or the bytes
+      decoded from it, such as a JWT's first two segments, compared with the
+      token's signature segment, as with `crypto.timingSafeEqual`, or a public
+      key's verify over that input, as with `crypto.verify`, or a Web Crypto
+      `crypto.subtle.verify` with an HMAC or public key, with the token
+      refused on a mismatch; an HMAC or verify over input that leaves that
+      segment out does not count. A check that a branch skips, such as for a
+      header naming `none`, does not count for that branch. A path through code
+      whose source cannot be read, where the verify may sit, is named as
+      unresolved. A claim or header value read from the unverified decode, such
+      as a header's `kid`, the `iss` claim or a user or client id, and whatever
+      is looked up by it, is not this defect when, before a verify of the same
+      token, it is used only to choose that verify's key or to refuse the token,
+      and every identity or authorization decision is made only after that
+      verify succeeds, on what it verified: a record found by a claim, whose own
+      key verifies the token and which is returned only once that verify
+      succeeds, is that case. A looked-up user or record that is returned,
+      logged in, granted or written to, such as a session, a counter or a
+      last-seen time, before the verify succeeds or on its failure path is still
+      this defect, as is a user looked up by `sub` with no verify. Claims only
+      logged or displayed are not this defect either. Nor are claims read from
+      an `id_token` in the response of a token request the server itself sends
+      to the identity provider's token endpoint, a code exchange or a refresh,
+      traced in the code read: a field decoded from the body of a POST the code
+      sends to the token URL, through `fetch` or an HTTP client such as
+      `https.request` or `axios`. That holds only while the request keeps
+      certificate checks on, with no `rejectUnauthorized: false` in its options
+      or those of the agent or dispatcher it uses, such as an `https.Agent` or
+      an undici `Agent`'s `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set
+      to `0` unless the request or its agent or dispatcher sets
+      `rejectUnauthorized: true`, and the token URL is not written `http://`,
+      since OpenID Connect lets a validated TLS channel to the token endpoint
+      stand in for the signature, and for no other ID token. A switch counts
+      where it is set in the code read or in the environment the repository
+      starts the service with: the start it declares, such as a `package.json`
+      `start` script, `[project.scripts]`, a compose file, a Procfile or a
+      README's start line, the Dockerfile that builds the image it runs, and a
+      `.env` file that start or the code loads. A switch set only for a test
+      run, in a test script, a test setup file or a CI job, does not undo the
+      exemption, and a variable the repository does not set is unset, so the
+      default holds. `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`,
+      `--use-system-ca`, `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR`
+      change which roots are trusted, not whether the certificate is checked,
+      and do not undo it. A TLS switch or token URL read from configuration is
+      judged by the value the code read gives it when none is configured, and
+      leaves the case unresolved where the code read gives none. A client or
+      token URL whose source or value cannot be read, one taken from a discovery
+      document included, or a helper between the exchange and the decode whose
+      source cannot be read, leaves the case unresolved. An `id_token` traced to
+      the request, its header, a cookie, the body or the query, such as one a
+      browser or mobile app posts after signing in on its own, is still this
+      defect. A service that relies on a gateway or proxy in front of it to
+      verify the token is named as unresolved, since whether every route to it
+      passes that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -174,6 +183,8 @@ checks:
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/webcrypto.md
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -502,4 +513,72 @@ checks:
       - openssl-ml-kem-groups-are-tls-1-3-only
       - openssl-group-list-syntax
       - node-sets-no-group-list-at-start
+      - classical-key-exchange-is-quantum-vulnerable
+  - id: typescript-security-defaults/tls-capped-below-1-3
+    statement: >-
+      A TLS context, connection, agent or server is capped at TLS 1.2 or
+      below, so the hybrid post-quantum key exchange the runtime offers by
+      default, which is negotiated only in TLS 1.3, is not offered, and a
+      session recorded now can be decrypted once a quantum computer can
+      break its classical exchange; the cap also gives up the rest of TLS
+      1.3, its encrypted handshake and its removal of the legacy key
+      exchanges and cipher suites.
+    evidence: >-
+      The cap quoted with its file and line, in one of five forms: a
+      `maxVersion` of `'TLSv1.2'`, `'TLSv1.1'` or `'TLSv1'`, given to any
+      call the group-list check names as taking the `tls.createSecureContext`
+      options, or in a client library's option that its documentation or
+      source passes on to one; a `secureProtocol` of any value but `TLS_method`,
+      `TLS_server_method` and `TLS_client_method`, since every other value Node
+      accepts, `TLSv1_2_method`, `TLSv1_2_server_method` and
+      `TLSv1_2_client_method` among them and the `SSLv23_*method` names
+      too, sets a maximum of TLS 1.2 or lower; an assignment of one of those
+      versions to `tls.DEFAULT_MAX_VERSION`; the `--tls-max-v1.2` start flag
+      in a start command, a package script or a `NODE_OPTIONS` value the
+      repository holds, unless `--tls-max-v1.3` is given with it, since the
+      highest maximum given wins; or `SSL_OP_NO_TLSv1_3`, from
+      `crypto.constants` or `constants`, set in a `secureOptions` mask.
+      Node's version and the OpenSSL it links are not read: the default
+      maximum, `tls.DEFAULT_MAX_VERSION`, is `'TLSv1.3'`, and a current
+      official build offers the hybrid by default, so the cap drops it,
+      while on an older runtime the cap keeps it off once the runtime offers
+      it, so a finding is not doubted on that ground. A deliberate cap,
+      scoped to a named peer or host or given a stated reason, such as a
+      peer that fails on TLS 1.3, a cipher suite only TLS 1.2 carries or a
+      client fingerprint a service checks, is still reported, its scope and
+      reason quoted in the finding, so a reader can set it aside. A cap set
+      by a configuration switch is judged by the switch's shipped default: a
+      default written in the code or in a configuration file the repository
+      ships that caps is this defect, and a switch whose shipped default
+      sets no cap is not. A value built in a helper whose source cannot be
+      read is named as unresolved. Not this defect: a `maxVersion` of
+      `'TLSv1.3'`; a `minVersion` alone; a cap set only in a test, or in a
+      probe of which versions a peer accepts whose context makes no other
+      connection; and a value the code does not hold, such as one passed
+      through from a caller's options or read from the environment with no
+      default written in the code.
+    severity: medium
+    rationale: >-
+      A session whose key exchange is classical alone can be recorded today
+      and decrypted once a quantum computer can break that exchange, so
+      what the program sends now loses its confidentiality later, while
+      every handshake still succeeds and every functional test still
+      passes.
+    references:
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
+      - https://github.com/nodejs/node/blob/v24.24.0/src/crypto/crypto_context.cc
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/ssl/t1_lib.c
+      - https://github.com/openssl/openssl/blob/openssl-3.5.10/providers/common/capabilities.c
+      - https://www.rfc-editor.org/rfc/rfc8446#section-1.2
+      - https://doi.org/10.6028/NIST.IR.8547
+    findings:
+      - node-tls-version-cap-forms
+      - node-version-caps-set-the-context-maximum
+      - openssl-offers-no-ml-kem-group-below-tls-1-3
+      - openssl-ml-kem-groups-are-tls-1-3-only
+      - openssl-3-5-offers-ml-kem-first-by-default
+      - tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
+      - tls-version-caps-are-often-deliberate
       - classical-key-exchange-is-quantum-vulnerable

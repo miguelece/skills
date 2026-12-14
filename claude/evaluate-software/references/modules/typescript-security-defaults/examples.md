@@ -237,6 +237,37 @@ class SessionGuard implements CanActivate {
 }
 ```
 
+**Good, a hand-verified decode.** The parser checks an HMAC over the first two
+segments against the signature segment through `crypto.timingSafeEqual`, and
+refuses a mismatch before any claim is used:
+
+```typescript
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verifiedPayload(token: string): Record<string, unknown> | null {
+  const [header, payload, signature] = token.split(".");
+  if (!header || !payload || !signature) return null;
+  const expected = createHmac("sha256", signingKey)
+    .update(`${header}.${payload}`)
+    .digest();
+  const given = Buffer.from(signature, "base64url");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+    return null;
+  }
+  return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+}
+
+class SessionGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const claims = verifiedPayload(request.headers.authorization ?? "");
+    if (!claims) return false;
+    request.user = claims;
+    return Boolean(claims.sub);
+  }
+}
+```
+
 **Bad.** A server route reads the caller's role from `jwt-decode`, which
 only decodes:
 
@@ -754,4 +785,38 @@ const listedAgent = new https.Agent({
   keepAlive: true,
   ecdhCurve: "X25519MLKEM768:X25519:P-256",
 });
+```
+
+## typescript-security-defaults/tls-capped-below-1-3
+
+**Bad.** The server pins its protocol method to TLS 1.2, a form sometimes
+offered as hardening, so it never negotiates TLS 1.3 and the hybrid
+post-quantum key exchange the runtime would offer is never used:
+
+```typescript
+import https from "node:https";
+import { readFileSync } from "node:fs";
+
+const server = https.createServer(
+  {
+    key: readFileSync("server.key"),
+    cert: readFileSync("server.crt"),
+    secureProtocol: "TLSv1_2_method",
+  },
+  handleRequest,
+);
+```
+
+**Good.** The same options with neither `secureProtocol` nor `maxVersion`,
+so the maximum stays at the runtime's default of TLS 1.3 and the hybrid
+key exchange is offered:
+
+```typescript
+const server = https.createServer(
+  {
+    key: readFileSync("server.key"),
+    cert: readFileSync("server.crt"),
+  },
+  handleRequest,
+);
 ```

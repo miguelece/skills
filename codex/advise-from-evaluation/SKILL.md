@@ -55,7 +55,12 @@ terms. This skill writes the recommendation and stops there.
    `findings` holds, since an unrun phase recorded nothing. Name each
    `unresolved` entry too, by its `check`, its location where it has one,
    and its `reason`, whatever `findings` holds: a check it names was neither
-   failed nor passed. Then, when `findings` is empty:
+   failed nor passed. Name the `inventory` entries too, by `check`, with
+   each check's count: an entry lists a use the code makes and states no
+   defect, so this skill never answers one with an advisory and never ranks
+   one. A report before `schema-version` 6 has no `inventory` list and
+   lists nothing. Then, when `findings` is empty, whatever `inventory`
+   holds:
    - **`phases.run` is empty**: nothing was evaluated, so the empty list is
      no clean run. Say there is nothing evaluated to advise on, and stop.
    - **`phases.run` is not empty**: it is a clean run of the phases it names,
@@ -161,10 +166,10 @@ Write the advisories in the reply, in rank order, or for the implementation
 mode in the order step 4 fixed, each with a number the owner can answer by.
 Open with the report's `input.kind` and `input.scope`, the phases in
 `phases.run`, each `phases.not-run` entry with its `reason`, the count of
-findings read and the count of `unresolved` entries, so advice resting on
-one phase, or on the checks that were judged, does not read as complete.
-End with any finding no advisory answers, with why: a finding is never
-dropped silently.
+findings read, the count of `unresolved` entries and the count of `inventory`
+entries per check, so advice resting on one phase, or on the checks that were
+judged, does not read as complete. End with any finding no advisory answers,
+with why: a finding is never dropped silently.
 
 ## Hand-off
 

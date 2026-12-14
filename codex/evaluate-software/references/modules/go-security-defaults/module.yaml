@@ -212,36 +212,49 @@ checks:
       and then decide who the caller is or what they may do, so a token
       anyone wrote is accepted.
     evidence: >-
-      The parse call quoted with its file and line, showing one of four
+      The parse call quoted with its file and line, showing one of five
       forms: a `github.com/golang-jwt/jwt` v4 or v5 `Parser.ParseUnverified`;
       a `github.com/go-jose/go-jose` v3 or v4
       `JSONWebToken.UnsafeClaimsWithoutVerification`, or a
       `JSONWebSignature.UnsafePayloadWithoutVerification` whose payload is
       then decoded as claims; a `github.com/lestrrat-go/jwx` v2 or v3
-      `jwt.ParseInsecure`, or `jwt.Parse` given `jwt.WithVerify(false)`; or
-      a `jwx` v1 `jwt.Parse`, or another v1 `jwt.Parse*` function such as
+      `jwt.ParseInsecure`, or `jwt.Parse` given `jwt.WithVerify(false)`; a
+      `jwx` v1 `jwt.Parse`, or another v1 `jwt.Parse*` function such as
       `jwt.ParseString` or `jwt.ParseReader`, given none of
       `jwt.WithVerify`, `jwt.WithKeySet`, `jwt.WithKeySetProvider` or
       `jwt.WithVerifyAuto(true)`, since v1 then skips verification and returns
-      the claims with no error. And the claims followed, in the code read, to an
-      identity or authorization decision on that path: a user looked up or
-      logged in by `sub`, a role, scope or tenant checked, or a session or
-      permission granted. And no verifying parse of the same token on the path
-      before that decision: a `golang-jwt/jwt` `Parse` or `ParseWithClaims` with
-      a key function, a `go-jose` `Claims` call given a key, a `jwx` v2 or v3
-      `jwt.Parse` with a `jwt.WithKey` or key set option, or a `jwx` v1 one
-      given one of the four v1 options named above. A path through code whose
-      source cannot be read, where the verify may sit, is named as unresolved. A
-      claim or header value read from the unverified parse, such as a
-      header's `kid`, the `iss` claim or a user or client id, and whatever
-      is looked up by it, is not this defect when, before a verifying parse
-      of the same token, it is used only to choose that parse's key or to
-      refuse the token, and every identity or authorization decision is
-      made only after that parse succeeds, on what it verified: a record
-      found by a claim, whose own key verifies the token and which is
-      returned only once that parse succeeds, is that case. A looked-up
-      user or record that is returned, logged in, granted or written to,
-      such as a session, a counter or a last-seen time, before the verify
+      the claims with no error; or a function in the code read that splits a
+      token on `.` and decodes its payload, as with `strings.Split` and
+      `base64.RawURLEncoding.DecodeString` and `json.Unmarshal`, quoted with
+      the call that returns its claims. And the claims followed, in the code
+      read, to an identity or authorization decision on that path: a user
+      looked up or logged in by `sub`, a role, scope or tenant checked, or a
+      session or permission granted. And no verifying parse of the same token
+      on the path before that decision: a `golang-jwt/jwt` `Parse` or
+      `ParseWithClaims` with a key function, a `go-jose` `Claims` call given a
+      key, a `jwx` v2 or v3 `jwt.Parse` with a `jwt.WithKey` or key set
+      option, or a `jwx` v1 one given one of the four v1 options named above.
+      For the last form, a signature the code checks itself on that path
+      before the decision is a verifying parse of the same token when it is
+      an HMAC over input that holds the segment the claims are decoded from,
+      or the bytes decoded from it, such as a JWT's first two segments,
+      compared with the token's signature segment, as with `hmac.Equal` or
+      `subtle.ConstantTimeCompare`, or a public key's verify over that input,
+      as with `rsa.VerifyPKCS1v15`, `ecdsa.VerifyASN1` or `ed25519.Verify`,
+      with the token refused on a mismatch; an HMAC or verify over input that
+      leaves that segment out does not count. A check that a branch skips,
+      such as for a header naming `none`, does not count for that branch.
+      A path through code whose source cannot be read, where the verify may
+      sit, is named as unresolved. A claim or header value read from the
+      unverified parse, such as a header's `kid`, the `iss` claim or a user
+      or client id, and whatever is looked up by it, is not this defect
+      when, before a verifying parse of the same token, it is used only to
+      choose that parse's key or to refuse the token, and every identity or
+      authorization decision is made only after that parse succeeds, on what
+      it verified: a record found by a claim, whose own key verifies the token
+      and which is returned only once that parse succeeds, is that case. A
+      looked-up user or record that is returned, logged in, granted or written
+      to, such as a session, a counter or a last-seen time, before the verify
       succeeds or on its failure path is still this defect, as is a user
       looked up by `sub` with no verifying parse. Claims only logged or
       displayed are not this defect either. Nor are claims read from an
@@ -286,7 +299,13 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://codeql.github.com/codeql-query-help/go/go-missing-jwt-signature-check/
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls]
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/parser.go
+      - https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/semmle/go/security/MissingJwtSignatureCheckCustomizations.qll
+      - https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/ext/github.com.golang-jwt.jwt.model.json
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/rsa/fips.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ecdsa/ecdsa.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ed25519/ed25519.go
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, hand-split-is-the-unverified-parse-no-model-reads]
   - id: go-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -568,15 +587,31 @@ checks:
       those same places, which replaces it; a `tlsmlkem=1` setting read
       there makes any version count. The `go` line is quoted from `go.mod`;
       when it cannot be read, the case is named as unresolved, unless such a
-      `tlsmlkem=1` setting is read. Not this defect: a list naming any of
-      the four, in any order, since Go ignores the order; an empty list,
-      which Go reads as unset; a `tlssecpmlkem=0` setting alone, which
-      leaves `X25519MLKEM768` offered; a list the code builds from run-time
-      configuration, such as a file or a flag, with no fallback list written
-      in the code, where a fallback list written in the code is read as a
-      hand-set list; and a version below 1.24, at which no post-quantum key
-      exchange is offered by default, so a hand-set list drops nothing. A
-      list in a program that imports `crypto/tls/fipsonly` is still reported.
+      `tlsmlkem=1` setting is read. A `tlsmlkem=0` setting in a program whose
+      lists name a post-quantum hybrid is read from the `go` line alone, since
+      a toolchain refuses a module whose `go` line is newer than itself, while
+      a `toolchain` line, only a suggestion, and a `default` key move nothing.
+      On a `go` line of 1.27 or later, every toolchain that builds the module
+      reads a non-empty list before the setting, so the setting is this defect
+      only beside a TLS use on the default set, quoted with it: a `tls.Config`
+      with no list or an empty one, or a client or server built with no
+      `tls.Config`, such as `http.DefaultClient`. When every TLS configuration
+      the code builds sets a list naming a hybrid and no use on the default
+      set is read, the setting is not this defect; when such a use cannot be
+      read, such as a library's own client, the case is named as unresolved.
+      On a `go` line from 1.24 to 1.26, the pair is this defect, since the
+      module accepts a toolchain before 1.27, which filters the list against a
+      default set the setting has emptied of hybrids; it is said that a
+      toolchain of 1.27 or later would offer the hybrid. Not this defect: a
+      list naming any of the four, in any order, since Go ignores the order;
+      an empty list, which Go reads as unset; a `tlssecpmlkem=0` setting
+      alone, which leaves `X25519MLKEM768` offered; a list the code builds
+      from run-time configuration, such as a file or a flag, with no fallback
+      list written in the code, where a fallback list written in the code is
+      read as a hand-set list; and a version below 1.24, at which no
+      post-quantum key exchange is offered by default, so a hand-set list
+      drops nothing. A list in a program that imports `crypto/tls/fipsonly` is
+      still reported.
     severity: medium
     rationale: >-
       A session whose key exchange is classical alone can be recorded today
@@ -587,6 +622,12 @@ checks:
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/common.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults_boring.go
+      - https://raw.githubusercontent.com/golang/go/go1.24.13/src/crypto/tls/common.go
+      - https://raw.githubusercontent.com/golang/go/go1.24.13/src/crypto/tls/defaults.go
+      - https://raw.githubusercontent.com/golang/go/go1.25.14/src/crypto/tls/common.go
+      - https://raw.githubusercontent.com/golang/go/go1.25.14/src/crypto/tls/defaults.go
+      - https://raw.githubusercontent.com/golang/go/go1.26.12/src/crypto/tls/common.go
+      - https://raw.githubusercontent.com/golang/go/go1.26.12/src/crypto/tls/defaults.go
       - https://pkg.go.dev/crypto/tls
       - https://go.dev/doc/go1.24
       - https://go.dev/doc/go1.26
@@ -597,4 +638,58 @@ checks:
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/internal/godebugs/table.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/cmd/go/internal/load/godebug.go
       - https://doi.org/10.6028/NIST.IR.8547
-    findings: [tls-offers-ml-kem-by-default-from-1-24, go-line-below-1-24-turns-ml-kem-off, curve-preferences-order-is-ignored, four-curve-ids-are-post-quantum, curve-list-is-filtered-not-refused, boringcrypto-curve-list-holds-no-ml-kem, classical-key-exchange-is-quantum-vulnerable, go-line-is-the-minimum-toolchain]
+    findings: [tls-offers-ml-kem-by-default-from-1-24, go-line-below-1-24-turns-ml-kem-off, curve-preferences-order-is-ignored, four-curve-ids-are-post-quantum, curve-list-is-filtered-not-refused, boringcrypto-curve-list-holds-no-ml-kem, classical-key-exchange-is-quantum-vulnerable, go-line-is-the-minimum-toolchain, hybrid-setting-filters-a-curve-list-before-1-27]
+  - id: go-security-defaults/tls-capped-below-1-3
+    statement: >-
+      A `tls.Config` is capped at TLS 1.2 or below, so the hybrid post-quantum
+      key exchange `crypto/tls` offers by default, which is negotiated only in
+      TLS 1.3, is not offered, and a session recorded now can be decrypted once
+      a quantum computer can break its classical exchange; the cap also gives up
+      the rest of TLS 1.3, its encrypted handshake and its removal of the legacy
+      key exchanges and cipher suites.
+    evidence: >-
+      The cap quoted with its file and line: a `tls.Config` literal or
+      assignment, or a function the code calls to fill the field, that sets
+      `MaxVersion` to `tls.VersionTLS12`, `tls.VersionTLS11`, `tls.VersionTLS10`
+      or `tls.VersionSSL30`, with a raw value read by its number, 0x0303,
+      0x0302, 0x0301 and 0x0300 being those four, and the value named in the
+      finding. The version the default rests on is read as the curve-list check
+      reads it: the `go` line of `go.mod`, or a `default` key or a `tlsmlkem`
+      setting read in a `godebug` or `//go:debug` directive, quoted with the
+      cap. `crypto/tls`'s default maximum is TLS 1.3, so on a version of 1.24 or
+      later, or under a `tlsmlkem=1` setting, the cap drops the hybrid the
+      default offers. Below 1.24, or under a `tlsmlkem=0` setting, the cap still
+      gives up TLS 1.3 and keeps the hybrid off once the version is raised or
+      the setting removed, so the finding stands and says the hybrid is not
+      offered by default at that version; a `go` line that cannot be read is
+      named as unread, and the cap is still reported. A deliberate cap, scoped
+      to a named peer or host or given a stated reason, such as a peer that
+      fails on TLS 1.3, a cipher suite only TLS 1.2 carries or a client
+      fingerprint a service checks, is still reported, its scope and reason
+      quoted in the finding, so a reader can set it aside. A cap set by a
+      configuration switch is judged by the switch's shipped default: a default
+      written in the code or in a configuration file the repository ships that
+      caps is this defect, and a switch whose shipped default sets no cap is
+      not. A value built in a helper whose source cannot be read is named as
+      unresolved. Not this defect: a `MaxVersion` of `tls.VersionTLS13`, or of
+      zero or unset, which Go reads as its own maximum; a `MinVersion` alone; a
+      cap set only in a test, or in a probe of which versions a peer accepts
+      whose configuration makes no other connection; and a value the code
+      does not hold, such as one passed through from a caller or read from
+      run-time configuration with no default written in the code.
+    severity: medium
+    rationale: >-
+      A session whose key exchange is classical alone can be recorded today
+      and decrypted once a quantum computer can break that exchange, so what
+      the program sends now loses its confidentiality later, while every
+      handshake still succeeds and every functional test still passes.
+    references:
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/common.go
+      - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/tls/defaults.go
+      - https://pkg.go.dev/crypto/tls
+      - https://go.dev/doc/godebug
+      - https://github.com/securego/gosec/blob/v2.30.0/rules/tls.go
+      - https://github.com/securego/gosec/blob/v2.30.0/rules/tls_config.go
+      - https://www.rfc-editor.org/rfc/rfc8446#section-1.2
+      - https://doi.org/10.6028/NIST.IR.8547
+    findings: [go-max-version-caps-the-handshake, curve-list-is-filtered-not-refused, tls-offers-ml-kem-by-default-from-1-24, go-line-below-1-24-turns-ml-kem-off, go-line-is-the-minimum-toolchain, tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges, gosec-reports-a-max-version-below-1-3, tls-version-caps-are-often-deliberate, classical-key-exchange-is-quantum-vulnerable]

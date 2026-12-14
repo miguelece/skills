@@ -122,7 +122,7 @@ design has nothing to start.
 ## Checks
 
 `module.yaml` also holds a `checks:` list, at least one entry. Each check
-declares every one of these fields:
+declares every one of these fields, `severity` only on a defect check:
 
 | Field | Value |
 | --- | --- |
@@ -133,6 +133,18 @@ declares every one of these fields:
 | `rationale` | why the defect matters: what goes wrong if it ships |
 | `references` | at least one external http(s) URL the check rests on |
 | `findings` | at least one bare id of a finding in this module's `research.md` |
+
+A check states a defect unless it declares the optional field `kind`, whose
+one allowed value is `inventory`. A check of kind `inventory` states no
+defect: it lists a use the code makes, which a reader plans from, and its
+results go in the report's `inventory` list, never in `findings`. Its
+`statement` says what is listed, in one sentence, as an entry would read,
+and its `rationale` why the listing matters: what a reader plans from it.
+It carries no `severity`, which measures how bad a defect is, and one that
+does is refused; a check without `kind` keeps `severity` required. Its
+`evidence`, `references` and `findings` are a defect check's, and the
+sentences below on unresolved cases and version gates apply to it as
+written.
 
 `references` and `findings` sit side by side. `findings` names the research
 the check rests on, by the ids the findings file gives it, never prefixed with
@@ -200,6 +212,10 @@ checks.
   good example is the nearest correct version, and does not trigger the
   check. Each is introduced by a line reading `**Bad.**` or `**Good.**`, so
   no heading repeats between sections, and is short, usually one code block.
+- **A listed and an unlisted example for a check of kind `inventory`.** It
+  states no defect, so its section shows a use its `statement` lists,
+  introduced by `**Listed.**`, and the nearest one it does not list,
+  introduced by `**Not listed.**`, never a bad and a good one.
 - **Examples are invented for the purpose.** They quote no real codebase and
   no private material, and they follow the module's link rule: no link out
   of the module and no home path.

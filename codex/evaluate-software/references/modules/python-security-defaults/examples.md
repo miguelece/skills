@@ -247,6 +247,31 @@ async def callback(request: Request) -> Response:
     return sessions.start(claims["sub"])
 ```
 
+**Not this defect, a signed userinfo response.** The server sends its own
+`httpx` GET, with the access token from its code exchange, to the provider's
+`https` userinfo URL written in the code, on a client that keeps its
+certificate checks, and decodes the signed response unverified. The checked
+channel to the provider stands in for the signature, as it does at the token
+endpoint. A userinfo JWT the browser posted would be reported:
+
+```python
+import httpx
+import jwt
+
+USERINFO_URL = "https://idp.example.com/userinfo"
+
+
+async def sign_in(access_token: str) -> Response:
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            USERINFO_URL,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+    response.raise_for_status()
+    claims = jwt.decode(response.text, options={"verify_signature": False})
+    return sessions.start(claims["sub"])
+```
+
 ## python-security-defaults/jwt-claims-not-validated
 
 **Bad.** Authlib verifies the signature, but the claims are used without
@@ -318,6 +343,57 @@ def bearer_user(request: Request) -> User:
         audience="orders-api",
         leeway=30,
     )
+    return users.get(claims["sub"])
+```
+
+**Bad, leeway passed by a caller.** The helper's own `leeway` defaults to 0,
+but the route that calls it passes a day, so a token that expired a day ago
+still acts as its user; the check reads the caller's argument, not the
+default:
+
+```python
+from datetime import timedelta
+
+import jwt
+
+
+def verify_bearer(token: str, leeway: float | timedelta = 0) -> dict:
+    return jwt.decode(
+        token,
+        PUBLIC_KEY_PEM,
+        algorithms=["RS256"],
+        audience="orders-api",
+        leeway=leeway,
+    )
+
+
+def bearer_user(request: Request) -> User:
+    token = request.headers["Authorization"].removeprefix("Bearer ")
+    claims = verify_bearer(token, leeway=timedelta(hours=24))
+    return users.get(claims["sub"])
+```
+
+**Good, leeway passed by a caller.** Every caller passes at most 5 minutes:
+
+```python
+from datetime import timedelta
+
+import jwt
+
+
+def verify_bearer(token: str, leeway: float | timedelta = 0) -> dict:
+    return jwt.decode(
+        token,
+        PUBLIC_KEY_PEM,
+        algorithms=["RS256"],
+        audience="orders-api",
+        leeway=leeway,
+    )
+
+
+def bearer_user(request: Request) -> User:
+    token = request.headers["Authorization"].removeprefix("Bearer ")
+    claims = verify_bearer(token, leeway=timedelta(minutes=5))
     return users.get(claims["sub"])
 ```
 
@@ -535,5 +611,33 @@ def client_context() -> ssl.SSLContext:
     context = ssl.create_default_context()
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.set_groups("X25519MLKEM768:X25519:secp256r1:secp384r1")
+    return context
+```
+
+## python-security-defaults/tls-capped-below-1-3
+
+**Bad.** The client caps its context at TLS 1.2 with no reason given, so it
+never negotiates TLS 1.3 and the hybrid post-quantum key exchange the linked
+OpenSSL would offer is never used:
+
+```python
+import ssl
+
+
+def client_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    context.maximum_version = ssl.TLSVersion.TLSv1_2
+    return context
+```
+
+**Good.** The same context without the cap, so the maximum stays at
+`TLSVersion.MAXIMUM_SUPPORTED` and the hybrid key exchange is offered:
+
+```python
+import ssl
+
+
+def client_context() -> ssl.SSLContext:
+    context = ssl.create_default_context()
     return context
 ```
