@@ -138,6 +138,19 @@ changes the code.
 | `evaluate-software` | Evaluate code or a design against per-language and per-concept modules |
 | `advise-from-evaluation` | Turn an evaluation report into ranked advisories |
 
+### Interface design
+
+Decide what an interface should be, then build it to that decision. The two
+are separate jobs: **design-ui** frames the screen, sketches three directions
+for you to pick from, and hands over a specification and one mock-up, but
+never writes your project's code. **ui-build-reference** is what the agent
+building it keeps at hand.
+
+| Skill | What it does |
+| --- | --- |
+| `design-ui` | Decide what a page or screen should be, from three directions to a specification |
+| `ui-build-reference` | Patterns, an accessibility floor and page checks for building a decided design |
+
 ## Conventions these skills assume
 
 Several skills encode opinions. They are stated in each skill's `references/`
