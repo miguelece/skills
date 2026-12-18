@@ -1,0 +1,319 @@
+# Typography on any screen: how a face is judged and paired, the type scale,
+# how running text and headings are set, and the spacing and figures of a
+# single line. Which face to use is the record's choice, never this module's.
+id: typography
+foundation: typography
+platforms: [platform-neutral]
+triggers:
+  files: ["**/*font*", "**/*typograph*"]
+  design-md: [typography, Typography]
+  brief-words:
+    - typography
+    - typeface
+    - font
+    - type scale
+    - line height
+    - line length
+    - letter spacing
+    - tabular figures
+stages: [make, critique]
+patterns:
+  # --- the type system ---
+  - id: typography/judge-a-face-by-its-job
+    context: >-
+      Choosing the typefaces for a product or a direction, or critiquing a
+      choice already made, before any size or style is set.
+    problem: >-
+      A face picked by habit or by name reads poorly at the sizes the
+      interface needs, lacks the weights, figures or languages it must show,
+      or repeats the look every unguided build falls back on.
+    forces:
+      - >-
+        A distinctive face gives a product character, while the faces the
+        platform already provides carry its accessibility behaviour and wide
+        language coverage for free.
+      - >-
+        Faces at one nominal size differ in how large they look and how well
+        they read, so a size chosen for one face does not carry to another.
+      - >-
+        Every face an agent reaches for without direction is one of its own
+        defaults, and naming a replacement only moves the default.
+    solution: >-
+      Leave the face to the record: where its `typography` tokens name one,
+      use it. Where they do not, list your own usual faces first, as the
+      core's step on naming your defaults asks, and judge every candidate
+      against the job, never by its name. The criteria, in order: the role
+      and reading size it must serve, body text or display; an x-height that
+      reads at the smallest size used, and an apparent size matched to any
+      fallback face; regular and medium weights that stay legible small,
+      avoiding light and thin weights for text; the figure styles the
+      content needs, tabular and lining among them; coverage of every
+      language and script the product shows; support for the platform's
+      text-size and bold-text settings; and a licence that lets the project
+      ship it. Where the record's novelty is low, a platform face that meets
+      these is a sound choice; spend novelty on one face that still meets
+      them, not on a second.
+    evidence: evidenced
+    links:
+      larger: []
+      smaller:
+        - typography/pair-faces-by-role
+        - typography/build-a-small-scale-of-named-roles
+    references:
+      - https://www.w3.org/TR/css-fonts-4/#font-size-adjust-prop
+      - https://developer.apple.com/design/human-interface-guidelines/typography
+      - https://practicaltypography.com/alternate-figures.html
+    findings:
+      - x-height-sets-apparent-size-and-legibility
+      - light-weights-cost-legibility
+      - custom-faces-must-keep-text-settings
+      - unguided-models-fall-back-on-default-styles
+      - tabular-figures-for-aligned-columns
+    dial: [typography, novelty]
+  - id: typography/pair-faces-by-role
+    context: >-
+      Deciding whether a second face is needed, and if so which roles each
+      face takes.
+    problem: >-
+      Each added face is one more voice to reconcile; three or more, or two
+      that are nearly alike, blur the hierarchy and make the interface feel
+      inconsistent.
+    forces:
+      - >-
+        A second face can separate headings from text, or the interface from
+        the content, more clearly than weight alone.
+      - >-
+        One family's sizes and weights already give several levels, and
+        every added face costs consistency.
+      - >-
+        The common rule of a serif with a sans serif is not what makes a
+        pair work; two faces too close in look are not told apart.
+    solution: >-
+      Start from one family and build the levels from its sizes and weights.
+      Add a second face only for a role the first cannot carry, such as
+      display headings or code, and rarely a third. Pick a second face that
+      is clearly different at a glance, not merely of another class; faces
+      by one designer pair most reliably. Give each face a fixed role across
+      the product, and never change face inside a paragraph.
+    evidence: evidenced
+    links:
+      larger: [typography/judge-a-face-by-its-job]
+      smaller:
+        - typography/build-a-small-scale-of-named-roles
+        - typography/mark-headings-with-space-and-weight
+    references:
+      - https://practicaltypography.com/mixing-fonts.html
+      - https://developer.apple.com/design/human-interface-guidelines/typography
+      - https://www.carbondesignsystem.com/building-blocks/foundations/typography/overview
+    findings:
+      - few-faces-in-one-interface
+      - pair-faces-that-differ-clearly-in-fixed-roles
+      - hierarchy-from-size-and-weight
+    dial: [typography]
+  # --- the scale ---
+  - id: typography/build-a-small-scale-of-named-roles
+    context: >-
+      Setting the type scale for a product, or adding a text style to one
+      that has a scale.
+    problem: >-
+      Sizes chosen one screen at a time multiply into near-duplicates that
+      no one can tell apart, and a scale that ignores the window or the
+      reader's text size breaks on a phone or at a larger setting.
+    forces:
+      - >-
+        Every level a view can tell apart is one more thing to rank, while a
+        scale too small has no style for a real role.
+      - >-
+        Dense product screens want compact text, and editorial and
+        marketing pages want large, expressive type that would distract in a
+        product.
+      - >-
+        People change their text size, and narrow windows cannot hold the
+        largest headings.
+    solution: >-
+      Name each style by role, such as display, headline, title, body and
+      label, with a size, weight and line height each, and keep only the
+      styles the product uses, often five or so, not every step a published
+      scale offers. Set body text at 14 to 16 CSS pixels for a
+      dense tool and 16 to 19 for reading, or the platform's default text
+      size on a native platform, never under its minimum. Tighten the line
+      height as size rises, toward 1.0 to 1.25 for display sizes. Keep large
+      expressive sizes for editorial and marketing surfaces, and step
+      headings down on narrow windows while body text stays the same. Size
+      in units that follow the reader's text setting, and check that the
+      hierarchy holds at the largest one. A new style takes a point already
+      on the scale.
+    evidence: evidenced
+    links:
+      larger:
+        - typography/judge-a-face-by-its-job
+        - layout-and-hierarchy/rank-the-view-by-size-contrast-and-position
+      smaller:
+        - typography/set-running-text-for-reading
+        - typography/mark-headings-with-space-and-weight
+    references:
+      - https://developer.android.com/develop/ui/compose/designsystems/material3
+      - https://design-system.service.gov.uk/styles/type-scale/
+      - https://www.carbondesignsystem.com/building-blocks/foundations/typography/type-sets
+      - https://developer.apple.com/design/human-interface-guidelines/typography
+    findings:
+      - scales-are-few-named-roles
+      - body-text-sizes-on-screen
+      - line-height-falls-as-size-rises
+      - headings-shrink-on-narrow-screens
+      - product-and-expressive-sets-differ
+      - text-follows-the-readers-size
+    dial: [typography, density]
+  # --- the block ---
+  - id: typography/set-running-text-for-reading
+    context: >-
+      Any block of running text of more than a line or two: a description,
+      an article, help text, a message body.
+    problem: >-
+      Lines that run the width of a wide window make the eye lose its place
+      on the return, and tight line spacing or fixed-height containers turn
+      a reader's own spacing settings into clipped or overlapping text.
+    forces:
+      - >-
+        A wide window invites full-width text, and a narrow column leaves
+        empty space beside it.
+      - >-
+        Looser line spacing reads more easily in long passages but takes
+        height that list rows and cards do not have.
+      - >-
+        Some readers override the spacing the design sets, and the layout
+        must survive it.
+    solution: >-
+      Cap a text block's width at 45 to 80 characters a line, spaces
+      included, with a maximum width in `ch` or `em`, and widen the margins
+      or add a column rather than the line. Set body line height at 1.3 to
+      1.5 as a unitless value, nearer 1.5 for long passages and wide
+      columns, and tighter only in one- or two-line rows. Align text to the
+      leading edge, never justified. Let every text container grow
+      with its content, so that text set to 1.5 line height, twice the font
+      size after each paragraph, 0.12 em letter spacing and 0.16 em word
+      spacing loses nothing.
+    evidence: evidenced
+    links:
+      larger:
+        - typography/build-a-small-scale-of-named-roles
+        - layout-and-hierarchy/align-to-one-column-grid
+      smaller: []
+    references:
+      - https://practicaltypography.com/line-length.html
+      - https://practicaltypography.com/line-spacing.html
+      - https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html
+      - https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html
+    findings:
+      - measure-in-characters-per-line
+      - reading-mechanism-caps-width-and-sets-spacing
+      - line-spacing-near-a-third-of-the-size
+      - leading-follows-the-column
+      - layouts-survive-reader-text-spacing
+    dial: [typography, density]
+  - id: typography/mark-headings-with-space-and-weight
+    context: >-
+      The headings within a page or a panel of content, below the view's
+      own title.
+    problem: >-
+      Many heading levels, each pushed apart by size, capitals, underline
+      and colour together, leave the reader unable to tell the levels apart
+      and the page shouting.
+    forces:
+      - >-
+        Each level must be told apart from the next and from the text it
+        heads.
+      - >-
+        Every added cue of size, weight, case or colour spends emphasis the
+        rest of the page has to compete with.
+      - The content's outline may have more levels than readers can follow.
+    solution: >-
+      Use two levels of heading within content, three at most. Mark them
+      first with space above and below, then with a medium or semibold
+      weight, then with the smallest size step that shows. Keep headings in
+      sentence case, not centred and unhyphenated; do not underline them or
+      set a heading longer than a few words in capitals. Keep the heavy
+      weight for headings, not for running text.
+    evidence: evidenced
+    links:
+      larger:
+        - typography/build-a-small-scale-of-named-roles
+        - layout-and-hierarchy/give-each-kind-of-gap-its-own-step
+      smaller: [typography/track-capitals-and-keep-them-short]
+    references:
+      - https://practicaltypography.com/headings.html
+      - https://www.carbondesignsystem.com/building-blocks/foundations/typography/overview
+    findings:
+      - headings-few-levels-subtle-cues
+      - hierarchy-from-size-and-weight
+    dial: [typography, spacing]
+  # --- the line ---
+  - id: typography/use-tabular-figures-where-numbers-align
+    context: >-
+      Numbers read in columns or compared as they change: tables, totals,
+      dashboards, timers and counters.
+    problem: >-
+      With proportional figures, digits of one count take different widths,
+      so a column of amounts does not line up and a value that changes
+      shifts its width.
+    forces:
+      - >-
+        Proportional figures space more evenly inside running text.
+      - >-
+        Not every face carries tabular figures, and some carry them only as
+        an alternate.
+    solution: >-
+      Set numbers in columns, and values that update in place, with tabular
+      figures, `font-variant-numeric: tabular-nums` on the web, so the
+      digits line up down the column. Leave running text on the face's default
+      or proportional figures. Check the face first: a line of zeros above a
+      line of ones of the same count should be the same length. Use lining, not
+      oldstyle, figures beside capitals.
+    evidence: strong
+    links:
+      larger:
+        - typography/judge-a-face-by-its-job
+        - layout-and-hierarchy/lay-out-tables-for-scanning-and-comparison
+        - layout-and-hierarchy/fit-a-dashboard-to-one-glance
+      smaller: []
+    references:
+      - https://www.w3.org/TR/css-fonts-4/#font-variant-numeric-prop
+      - https://practicaltypography.com/alternate-figures.html
+    findings: [tabular-figures-for-aligned-columns]
+    dial: [typography]
+  - id: typography/track-capitals-and-keep-them-short
+    context: >-
+      A label, an overline, a button or a short heading set in capitals, and
+      the letter spacing of any line.
+    problem: >-
+      Capitals set with the face's lowercase spacing look cramped and read
+      slowly, a sentence in capitals is skimmed over, and letter spacing
+      added to lowercase text breaks its words apart.
+    forces:
+      - >-
+        Capitals mark a label or an overline compactly and work at small
+        sizes.
+      - >-
+        Lowercase words read by their varied outline, which capitals flatten
+        into a rectangle.
+      - The face's own kerning and spacing are tuned for its text sizes.
+    solution: >-
+      Keep capitals to text shorter than a line: labels, overlines, short
+      headings and captions, never a sentence or a paragraph. Add 5 to
+      12 percent letter spacing to capitals and small capitals, 0.05 to
+      0.12 em, more at small sizes. Leave lowercase at the face's own
+      spacing at text sizes, tighten it slightly only at display sizes, and
+      keep the face's kerning on.
+    evidence: evidenced
+    links:
+      larger: [typography/mark-headings-with-space-and-weight]
+      smaller: []
+    references:
+      - https://practicaltypography.com/all-caps.html
+      - https://practicaltypography.com/letterspacing.html
+      - https://practicaltypography.com/kerning.html
+    findings:
+      - capitals-for-short-labels-only
+      - track-capitals-not-lowercase
+      - keep-kerning-on
+    dial: [typography]

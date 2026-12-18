@@ -1,0 +1,105 @@
+# Finish
+
+What separates a design that is correct from one that looks cared for. Do it
+once the arrangement and words are settled, and before the critic sees it.
+
+**Gist:** let the idea move, let every part answer the person, soften what
+meets without a reason, and read the page as the stranger it is for.
+
+**How much:** a page that has to persuade gets all of it. A tool someone uses
+every day gets responses, joins, shape and the stranger's reading, with
+motion only where it shows what changed.
+
+## 1. Let the idea move
+
+Find the verb in the idea: marks are *drawn*, a night *passes*, a list *sorts*.
+Animate that, and not the page around it. Then settle four things for each
+motion:
+
+- **What starts it.**
+
+  | Where it is | What starts it |
+  | --- | --- |
+  | In the first view | The page loading, once |
+  | Further down | The part coming into view, once, never again on the way back |
+  | An answer to the person | Their own action, at once |
+
+- **What can be read before it ends.** Everything. Text stays in place and
+  legible while a mark is drawn over it or a ground changes behind it.
+- **How long it takes.** An answer to an action is about 100 to 200 ms. The
+  idea's own moment may take longer, as a short sequence that never holds the
+  person up.
+- **What is left without it.** With reduced motion on, the finished state is
+  there from the start.
+
+One such moment a section is the most, and most sections have none. A page
+where every section fades in has no moment at all. Where the settings ask for
+`still`, say in the specification why the subject wants that. Stillness
+nobody chose reads as unfinished.
+
+## 2. Let every part answer
+
+- **Each control has a look for rest, hover, press, focus, waiting and done.**
+  Hover looks apply only where there is a pointer.
+- **What looks workable works.** On a page that has to persuade, give the
+  person one place to work the idea themselves: turn a mark on, choose a
+  reader, move through the night. Its result has to tell them something.
+- **In a tool, the data answers.** A row, a figure or a date leads to what is
+  behind it, and the screen shows what just changed.
+
+## 3. Join the parts
+
+List each place where two sections meet, and say what carries the eye across:
+a ground that shifts by degrees, an element that crosses the line, a shared
+column, or space alone. A hard edge is right where the subject has one, such
+as a page turned or a day ended. A straight band of new colour under each
+heading is a default.
+
+## 4. Settle shape and depth
+
+- **Give corners a reason.** Most people lean towards rounded forms, so square
+  everywhere needs a subject that is square. Keep one short scale.
+- **Nested corners share a centre:** the outer radius is the inner one plus
+  the gap between them.
+- **Show a layer by the quietest means that works:** a shift of ground, then a
+  soft layered shadow, then a line. A box drawn round everything is none of
+  these.
+- **Align by eye** where an icon, a figure or a round shape looks off its line,
+  and balance the lines of a heading.
+
+## 5. Add what only this subject would have
+
+One or two details a person who knows the subject would notice and a template
+could not have. Each one does some work: it explains, confirms or guides.
+
+## 6. Read it as the stranger
+
+Read the page from the top as someone who knows nothing about the project,
+then again as the customer it is for. Repair each of these:
+
+- **An example used before it is explained.** Say what it is, whose it is and
+  why it is shown, in a line, before any of its detail.
+- **An example that narrows the offer.** One case repeated down the page says
+  *this is only for them*. Vary it, or say what else it could be.
+- **A group of customers the project never named.** Do not set who it serves
+  beyond what its files say.
+- **A line that judges how the customer works now.** Say what they would no
+  longer have to do by hand, not that their step is wrong or goes away.
+
+## What it rests on
+
+| Point | Source | Standing |
+| --- | --- | --- |
+| Text that fades or slides in on scroll makes people wait; play scroll motion once, beside the main text | [NN/g, 2017][nng] | Seen in usability tests; the advice is the authors' |
+| Little motion on frequent actions, short interaction times, hover looks only with a pointer | [Freiberg][rauno] | Practitioner's list |
+| Nested corners, layered shadows, balanced headings | [Krehel][krehel], [Vercel][vercel] | Practitioners' lists |
+| Rounded forms are preferred, moderately and not by everyone | The shape module of `ui-build-reference` | Measured |
+| Joins between sections, one place to work the idea, the stranger's reading | None found | Judgement from use |
+
+No study read here shows that motion makes a page more trusted or better
+liked. Use it because it carries the idea.
+
+[nng]: https://www.nngroup.com/articles/scroll-animations/
+[rauno]: https://raw.githubusercontent.com/raunofreiberg/interfaces/main/README.md
+[krehel]: https://jakub.kr/writing/details-that-make-interfaces-feel-better
+[vercel]: https://vercel.com/design/guidelines

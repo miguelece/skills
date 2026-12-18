@@ -16,6 +16,25 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-18 — ui-design (first publish: design-ui and ui-build-reference)
+
+- **New skill.** `design-ui` decides what an interface should be before anyone
+  builds it. It frames who a screen is for, sketches three directions that
+  differ in idea, has you pick or mix them, specifies and finishes the choice,
+  and has a separate critic judge it against a production bar. It hands over a
+  `DESIGN.md`, a specification for each screen and one mock-up, and writes no
+  project code.
+- **New skill.** `ui-build-reference` is for whoever builds that design:
+  researched patterns for layout, colour, typography, shape and motion, a floor
+  for contrast, target size, labels, focus and reduced motion, and a script that
+  checks the rendered page. The script needs Python Playwright or a browser
+  tool. Nine of its detectors are copied from design-bench under the MIT
+  licence, with their notices beside them.
+- **Known limits.** The critic can fail a design for something only you can
+  answer, such as a missing business fact. The page checks give some false
+  readings, among them contrast over pictures. One round of repair is the limit,
+  so a design can arrive with faults, which it reports.
+
 ### 2026-12-14 — task-board-management (refused commands are reported, not routed around; leases that commit nothing)
 
 - **Behaviour change.** `supervise-implementation`: the worker and

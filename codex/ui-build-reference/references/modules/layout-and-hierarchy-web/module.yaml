@@ -1,0 +1,82 @@
+# Layout and hierarchy patterns that hold only on the web, where a source
+# shows they fail elsewhere. The platform-neutral patterns are in
+# layout-and-hierarchy, which loads beside this module on web work.
+id: layout-and-hierarchy-web
+foundation: layout-and-hierarchy
+platforms: [web]
+triggers:
+  files: ["**/*.css", "**/*.scss", "**/*.html"]
+  design-md: [Layout]
+  brief-words:
+    - hero
+    - landing page
+    - above the fold
+    - full-height
+    - viewport
+stages: [make, critique]
+patterns:
+  - id: layout-and-hierarchy-web/budget-the-hero-against-largest-contentful-paint
+    context: >-
+      A web page whose first viewport holds a hero: a large image, video,
+      illustration or headline.
+    problem: >-
+      The hero is often what Largest Contentful Paint measures, so a heavy
+      or late-appearing hero makes the page slow by its headline metric,
+      and animating it in can make the metric report a different element
+      from the one people wait for.
+    forces:
+      - A striking hero sets the page's character.
+      - >-
+        Large images, video and web fonts are what the metric waits for.
+      - >-
+        Fading or sliding the hero in looks polished but delays or hides it
+        from the metric.
+    solution: >-
+      Find the page's LCP element on mobile and desktop and treat its render
+      time as a budget of 2.5 seconds at the 75th percentile. Size and
+      compress the hero image for each width, give a video a light poster,
+      and draw decorative backgrounds with CSS gradients, which are not
+      candidates. Render the hero's main content at once, in place: no fade
+      from zero opacity and no slide in from off screen. Where the record's
+      imagery is none or graphic, let the headline be the hero.
+    evidence: directional
+    links:
+      larger: [layout-and-hierarchy/place-regions-where-people-expect-them]
+      smaller:
+        - layout-and-hierarchy-web/size-full-height-sections-with-small-viewport-units
+    references:
+      - https://web.dev/articles/lcp
+    findings:
+      - lcp-counts-the-largest-visible-element
+      - a-hero-often-holds-the-lcp-element
+    dial: [imagery, motion-character]
+  - id: layout-and-hierarchy-web/size-full-height-sections-with-small-viewport-units
+    context: >-
+      A section, hero, modal or app shell sized to fill the browser's
+      viewport, on phones above all.
+    problem: >-
+      A section set to 100vh is taller than the visible area whenever the
+      browser's toolbars are showing, so its bottom, often its call to
+      action, sits hidden behind them.
+    forces:
+      - The section should fill the screen exactly.
+      - Mobile browsers show and hide their toolbars as the page scrolls.
+      - >-
+        A height that follows the toolbars resizes the content while people
+        scroll.
+    solution: >-
+      Size full-height sections with the small viewport units, as
+      min-height: 100svh, after a 100vh fallback for browsers without them.
+      Use the dynamic units, dvh, only for an element that must track the
+      toolbars exactly, such as a bottom sheet, and check it for layout
+      shift while scrolling. Test on a phone with the toolbars both shown
+      and hidden.
+    evidence: evidenced
+    links:
+      larger:
+        - layout-and-hierarchy-web/budget-the-hero-against-largest-contentful-paint
+        - layout-and-hierarchy/adapt-to-the-window-size-class
+      smaller: []
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/length
+    findings: [default-vh-is-the-large-viewport]

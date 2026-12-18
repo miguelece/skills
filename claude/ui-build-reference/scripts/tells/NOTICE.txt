@@ -1,0 +1,17 @@
+The detectors in this folder are copied unmodified from design-bench
+(https://github.com/ombhojane/design-bench), at commit
+e967bd14a9364c97e7ab41ea1a57d782fdad1d0c.
+
+- lib/*.js and seven of patterns/*.js are design-slop-cop
+  (https://github.com/AdrianKrebs/design-slop-cop), copyright (c) 2026
+  Adrian Krebs, MIT licence: LICENSE-design-slop-cop.
+- patterns/all-caps-headings.js and patterns/icon-card-grid.js are
+  design-bench's own, copyright (c) 2026 ombhojane, MIT licence:
+  LICENSE-design-bench.
+
+Only the nine detectors whose rate on generated pages is significantly
+above their rate on human-made pages, in design-bench's
+tells/tells-2026.12.json at that commit, are included. check_page.py
+assembles them into one in-page script the same way design-bench's
+harness/bundle.py does, itself a port of design-slop-cop's
+src/detector.js (MIT).

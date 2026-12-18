@@ -1,0 +1,10 @@
+# The router's module index: one id per module directory beside this file,
+# and no id without a directory. The router reads it to know what the library
+# holds, then each listed module's module.yaml header to decide what to load.
+modules:
+  - colour
+  - layout-and-hierarchy
+  - layout-and-hierarchy-web
+  - motion
+  - shape
+  - typography

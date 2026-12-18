@@ -1,0 +1,277 @@
+# Motion on any screen: how much the interface moves, decided by how often
+# each motion is seen, then transitions between views, the timing, easing and
+# springs of component motion, and feedback. How long and how eased is the
+# record's `motion` group wherever it sets one, and what kind of motion is its
+# `motion-character` dial.
+id: motion
+foundation: motion
+platforms: [platform-neutral]
+triggers:
+  files: ["**/*motion*", "**/*animation*", "**/*transition*"]
+  design-md: [motion, Motion]
+  brief-words:
+    - animation
+    - animate
+    - motion
+    - transition
+    - easing
+    - spring
+    - reduced motion
+    - view transition
+stages: [make, critique]
+patterns:
+  # --- the motion budget ---
+  - id: motion/budget-motion-by-how-often-it-is-seen
+    context: >-
+      Deciding what in an interface moves at all, before any duration or
+      easing is chosen: a product's screens, a component library, or a
+      landing page that wants to show off.
+    problem: >-
+      Motion added wherever it can go delights once and then slows people
+      down every time after, and showcase motion copied into a product, or
+      a hero that animates in, costs comfort and load time no one budgeted.
+    forces:
+      - >-
+        How often a motion is seen decides most of its worth: what charms
+        the first time is in the way the hundredth.
+      - >-
+        Motion can explain a change or mark a moment that matters, and a
+        page seen once, such as a landing page, has room for more of it.
+      - >-
+        Some people get dizzy or sick from motion they did not ask for.
+      - >-
+        On the web, animating anything but transform and opacity costs
+        layout and paint, and hiding or moving the hero's main element
+        changes what Largest Contentful Paint counts.
+    solution: >-
+      Treat this as a lead, set by the record's `motion-character` where it
+      has one. Rank each motion by how often a person will see it. Give
+      what is used many times a day, hovers, menus a person opens all day
+      and anything started from the keyboard, little or no motion; give
+      ordinary state changes quick, functional motion; and keep larger,
+      characterful motion for rare moments that matter, such as first use,
+      a completed task or a landing page's showcase. That expressive case
+      stays under three limits: it runs only where the person has not asked
+      for reduced motion, under prefers-reduced-motion: no-preference on the
+      web, with Reduce Motion off on Apple platforms and with animations not
+      removed on Android, the same content shown still otherwise; it
+      animates transform and opacity only, promoting few layers; and it
+      never fades in from zero opacity or slides in from off-screen the
+      element Largest Contentful Paint should count, the hero's main image
+      or headline. Under `still`, only state changes move; under
+      `productive`, nothing takes the expressive case. Storytelling a page
+      scrolls through, such as parallax scenes, is beyond this pattern.
+    evidence: directional
+    links:
+      larger: []
+      smaller:
+        - motion/transition-between-views-as-an-enhancement
+        - motion/time-and-ease-motion-by-its-path
+        - motion/answer-input-at-once
+        - layout-and-hierarchy-web/budget-the-hero-against-largest-contentful-paint
+    references:
+      - https://emilkowal.ski/ui/you-dont-need-animations
+      - https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx
+      - https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html
+      - https://web.dev/articles/stick-to-compositor-only-properties-and-manage-layer-count
+      - https://web.dev/articles/lcp
+      - https://developer.apple.com/design/human-interface-guidelines/accessibility
+      - https://support.google.com/accessibility/android/answer/11183305
+    findings:
+      - animate-less-the-more-often-it-is-seen
+      - rare-moments-take-expressive-motion
+      - reduced-motion-is-the-switch
+      - reduce-motion-on-apple-platforms
+      - remove-animations-on-android
+      - transform-and-opacity-stay-on-the-compositor
+      - lcp-ignores-hidden-and-moved-elements
+    dial: [motion, motion-character]
+  # --- transitions between views ---
+  - id: motion/transition-between-views-as-an-enhancement
+    context: >-
+      Moving between screens or pages: opening a detail view, going back,
+      or following a link to another page of the same site.
+    problem: >-
+      A cut between views can lose people's place, but a long or showy
+      transition delays every navigation, and one built on a feature some
+      browsers lack breaks or differs where it is missing.
+    forces:
+      - >-
+        A transition shows where the new view came from and where the old
+        one went.
+      - >-
+        Navigation is frequent, and a transition on it is waited through
+        every time.
+      - >-
+        Cross-document view transitions need both pages to opt in, work
+        only within one origin, and are not available in every widely used
+        browser.
+      - >-
+        A view-sized movement is the kind of motion that can make people
+        with vestibular disorders unwell.
+    solution: >-
+      Keep a transition between views short and plain: a cross-fade, or a
+      movement of the element that carries over, within 200 to 400 ms,
+      longer only for movement across a large screen, and never a
+      one-second slide. Let the navigation work without it. On a
+      multi-page web site, opt both pages in with @view-transition {
+      navigation: auto; } inside @media (prefers-reduced-motion:
+      no-preference), so only same-origin navigations in supporting
+      browsers animate and everyone else navigates as before. In a native
+      app, read the platform's switch and, under it, replace a moving
+      transition with a fade or none: on Apple platforms Reduce Motion,
+      through UIAccessibility.isReduceMotionEnabled and its change
+      notification or SwiftUI's accessibilityReduceMotion. On Android,
+      Remove animations sets the animator duration scale to 0, so
+      Animator-driven motion already ends at once; only motion run on its
+      own clock needs the check, through ValueAnimator.areAnimatorsEnabled(),
+      which is also false under Battery Saver, and a duration-scale change
+      listener. Take the duration and easing from the record's `motion` tokens
+      where it sets them.
+    evidence: evidenced
+    links:
+      larger: [motion/budget-motion-by-how-often-it-is-seen]
+      smaller: [motion/time-and-ease-motion-by-its-path]
+    references:
+      - https://developer.chrome.com/docs/web-platform/view-transitions/cross-document
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/@view-transition
+      - https://www.nngroup.com/articles/animation-duration/
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion
+      - https://developer.apple.com/documentation/uikit/uiaccessibility/isreducemotionenabled
+      - https://developer.apple.com/documentation/swiftui/environmentvalues/accessibilityreducemotion
+      - https://developer.android.com/reference/android/animation/ValueAnimator
+      - https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java
+    findings:
+      - cross-document-transitions-are-opted-into
+      - cross-document-transitions-are-not-baseline
+      - duration-grows-with-distance
+      - interface-motion-is-measured-in-hundreds-of-milliseconds
+      - reduced-motion-is-the-switch
+      - reduce-motion-on-apple-platforms
+      - remove-animations-on-android
+    dial: [motion, motion-character]
+  # --- component motion ---
+  - id: motion/time-and-ease-motion-by-its-path
+    context: >-
+      Any component that enters, leaves or changes size or place: a menu, a
+      dialog, a toast, a panel, an expanding row.
+    problem: >-
+      One duration and one easing for everything makes small changes
+      sluggish and large ones abrupt, and motion that cannot be interrupted
+      makes people wait for it to finish.
+    forces:
+      - >-
+        A short duration feels responsive, but a large movement made too
+        fast is jarring.
+      - >-
+        An element arriving should settle where the eye can follow it, and
+        one leaving should get out of the way.
+      - >-
+        People change their minds mid-animation: they close what is still
+        opening.
+    solution: >-
+      Take each duration from the record's `motion` tokens, or, where it
+      sets none, from 100 to 400 ms, growing with how far the element
+      travels or how much it scales: about 200 to 300 ms for a dialog,
+      400 ms only for movement across a large screen. Ease an element
+      entering out, so it slows to rest, and one leaving in, so it speeds
+      away, and make the exit a little shorter than the entrance. An
+      element that leaves but stays near, such as a side panel, takes the
+      standard easing. Build motion so it can be interrupted, as CSS
+      transitions can, and reversed from where it is.
+    evidence: evidenced
+    links:
+      larger:
+        - motion/budget-motion-by-how-often-it-is-seen
+        - motion/transition-between-views-as-an-enhancement
+      smaller: [motion/keep-springs-to-a-few-presets]
+    references:
+      - https://www.nngroup.com/articles/animation-duration/
+      - https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx
+      - https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md
+      - https://m3.material.io/styles/motion/easing-and-duration/tokens-specs
+      - https://emilkowal.ski/ui/great-animations
+    findings:
+      - duration-grows-with-distance
+      - interface-motion-is-measured-in-hundreds-of-milliseconds
+      - entrances-ease-out-and-exits-ease-in
+      - transitions-should-be-interruptible
+    dial: [motion, motion-character]
+  - id: motion/keep-springs-to-a-few-presets
+    context: >-
+      Motion driven by springs rather than fixed curves, on a platform or
+      library that offers them, such as a sheet that follows a drag.
+    problem: >-
+      Springs tuned one at a time by stiffness and mass drift apart, and a
+      bounce that suits a moving panel makes a colour or a fade overshoot.
+    forces:
+      - A spring keeps the velocity of a gesture and feels physical.
+      - >-
+        Stiffness and damping are hard to reason about, and every
+        hand-tuned spring is one more motion to keep consistent.
+      - >-
+        Bounce reads as character on something that moves, and as a flicker
+        on a colour or an opacity.
+    solution: >-
+      Define a few named springs, by default three speeds chosen by the
+      size of what moves or how far it goes: fast for small controls such
+      as switches, slow for full-screen movement and default for the rest.
+      Set each by its pace and its bounce where the platform allows, not by
+      raw stiffness. Give springs that animate colour or opacity no bounce,
+      critically damped. Give springs that move things at most a slight
+      overshoot, such as a damping ratio of 0.9, and none under the
+      record's `still` motion character or under the platform's
+      reduced-motion setting, as Apple asks of springs under Reduce Motion;
+      a visible bounce is a signature move that only `expressive` leaves
+      room for.
+    evidence: evidenced
+    links:
+      larger: [motion/time-and-ease-motion-by-its-path]
+      smaller: []
+    references:
+      - https://developer.apple.com/documentation/swiftui/animation/spring(duration:bounce:blendduration:)
+      - https://github.com/material-components/material-components-android/blob/master/docs/theming/Motion.md
+      - https://m3.material.io/styles/motion/overview/specs
+      - https://developer.apple.com/design/human-interface-guidelines/accessibility
+    findings:
+      - springs-are-set-by-pace-and-bounce
+      - reduce-motion-on-apple-platforms
+    dial: [motion, motion-character]
+  # --- feedback ---
+  - id: motion/answer-input-at-once
+    context: >-
+      Feedback on a person's own input: a press, a toggle, a checkbox, a
+      hover, or focus moving between controls from the keyboard.
+    problem: >-
+      Feedback that animates slowly feels like lag between the input and
+      its result, and on keyboard focus it makes every step trail behind
+      the key.
+    forces:
+      - >-
+        Feedback has to be noticed to confirm the input.
+      - >-
+        It is the most frequent motion in an interface, repeated hundreds of
+        times a day.
+      - >-
+        A keyboard user's focus moves as fast as they press, and a moving
+        focus ring lags behind.
+    solution: >-
+      Treat this as a lead. Let simple feedback, such as a toggle or a
+      checkbox, take about 100 ms, eased out, from the shortest steps of
+      the record's `motion` tokens. Do not animate what the keyboard
+      starts: move the focus indicator at once, with no transition between
+      controls, and open a command menu with no entrance. Give a hover
+      little or no motion, and once one tooltip is open, open the next with
+      no delay and no animation.
+    evidence: directional
+    links:
+      larger: [motion/budget-motion-by-how-often-it-is-seen]
+      smaller: []
+    references:
+      - https://www.nngroup.com/articles/animation-duration/
+      - https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx
+      - https://emilkowal.ski/ui/you-dont-need-animations
+    findings:
+      - feedback-lasts-about-a-tenth-of-a-second
+      - animate-less-the-more-often-it-is-seen
+    dial: [motion, motion-character]

@@ -1,0 +1,525 @@
+# Layout and hierarchy on any screen: the regions, the complexity budget,
+# the grid and the spacing scale, how a view ranks its content, and where
+# navigation and actions sit. Web-only layout is in layout-and-hierarchy-web.
+id: layout-and-hierarchy
+foundation: layout-and-hierarchy
+platforms: [platform-neutral]
+triggers:
+  files: ["**/*layout*", "**/*grid*", "**/*dashboard*"]
+  design-md: [spacing, Layout]
+  brief-words:
+    - layout
+    - grid
+    - spacing
+    - whitespace
+    - hierarchy
+    - density
+    - dashboard
+    - data table
+    - navigation
+    - sidebar
+stages: [make, critique]
+patterns:
+  # --- the screen ---
+  - id: layout-and-hierarchy/place-regions-where-people-expect-them
+    context: >-
+      A new screen, or a redesign of one, before anything is placed on it.
+    problem: >-
+      Content placed where people do not look for it is found late or not
+      at all, and a screen that does not look like its kind makes a worse
+      first impression, most of all when it is simple.
+    forces:
+      - A distinctive composition can give a product character.
+      - >-
+        People look for the header, navigation, main content and supporting
+        panes where other screens of the same kind put them.
+      - >-
+        The advantage of the expected arrangement shrinks as the screen
+        grows complex, so it matters most on the simple screens a good
+        design aims at.
+    solution: >-
+      Name the screen's kind first: a document or landing page, a
+      list-detail, a feed, a main view with a supporting pane, or a
+      dashboard. Lay out its regions as that kind puts them: a header at the
+      top, navigation in its expected place, the main content taking most of
+      the width, a supporting pane at the trailing side taking about a
+      third, and the most important content at the top and leading edge.
+      Spend the record's novelty on the tokens and one or two signature
+      moves within those regions, not on moving the regions, unless novelty
+      is experimental.
+    evidence: evidenced
+    links:
+      larger: []
+      smaller:
+        - layout-and-hierarchy/spend-complexity-on-the-task
+        - layout-and-hierarchy/adapt-to-the-window-size-class
+        - layout-and-hierarchy/place-navigation-by-window-width
+    references:
+      - https://www.carbondesignsystem.com/building-blocks/foundations/2x-grid/overview
+      - https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts
+      - https://research.google.com/pubs/archive/38315.pdf
+    findings:
+      - people-expect-content-in-set-regions
+      - canonical-layouts-collapse-panes-on-narrow-windows
+      - prototypicality-helps-most-when-simple
+    dial: [novelty]
+  - id: layout-and-hierarchy/spend-complexity-on-the-task
+    context: >-
+      Any screen once its regions are set, and any critique of a rendered
+      one.
+    problem: >-
+      Every extra text group, image and boxed area adds to the complexity
+      people judge in the first half-second, and past a moderate level
+      appeal falls steeply.
+    forces:
+      - Stakeholders want their content above the fold.
+      - >-
+        A screen with too little on it also loses some appeal, and frequent
+        users of data-heavy tools want more at once.
+      - >-
+        The level people prefer differs by audience, so no single count
+        fits every product.
+    solution: >-
+      Count what the screen shows: separate text groups, images, distinct
+      areas and the alignment lines between them. Keep what the person's
+      task on this screen needs and move the rest a step away, to a detail
+      view, a disclosure or another screen. Merge areas that hold one kind
+      of content, align them to one grid, and drop decoration that adds an
+      area without carrying content. Aim at low to moderate complexity, not
+      the least possible: let a compact density show more items, never more
+      kinds of thing, and raise the level only where the record's audience
+      is known to prefer it.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/place-regions-where-people-expect-them]
+      smaller:
+        - layout-and-hierarchy/rank-the-view-by-size-contrast-and-position
+        - layout-and-hierarchy/align-to-one-column-grid
+        - layout-and-hierarchy/group-with-space-before-borders
+    references:
+      - https://kgajos.seas.harvard.edu/papers/reinecke14visual.pdf
+      - https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf
+    findings:
+      - high-complexity-costs-more-than-low
+      - complexity-comes-from-text-groups-images-and-areas
+      - preferred-complexity-varies-by-audience
+    dial: [density, imagery, novelty]
+  - id: layout-and-hierarchy/adapt-to-the-window-size-class
+    context: >-
+      Any screen that may be shown in windows of different sizes, which is
+      any screen not fixed to one device.
+    problem: >-
+      A layout designed at one width either crams a wide one's panes into a
+      phone or stretches a phone's single column across a desktop, and
+      layouts keyed to the device break in split screens and resized
+      windows.
+    forces:
+      - A wide window has room for panes a narrow one cannot show at once.
+      - People expect the same functions wherever they open the product.
+      - Designing a separate layout for every width does not scale.
+    solution: >-
+      Key the layout to the window's size class, never to the device.
+      Design the compact and the expanded class first, then decide the
+      medium one. On a compact window show one pane at a time, with back
+      returning to the list, and move a supporting pane below the main
+      content or into a bottom sheet; on a medium one split the panes
+      evenly, and on an expanded one give the main content about two thirds.
+      Rearrange and reveal, but keep every function available in every
+      class.
+    evidence: strong
+    links:
+      larger: [layout-and-hierarchy/place-regions-where-people-expect-them]
+      smaller:
+        - layout-and-hierarchy/align-to-one-column-grid
+        - layout-and-hierarchy/place-navigation-by-window-width
+    references:
+      - https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes
+      - https://developer.android.com/develop/ui/compose/layouts/adaptive/canonical-layouts
+      - https://developer.apple.com/design/human-interface-guidelines/layout
+    findings:
+      - layout-follows-window-size-classes
+      - canonical-layouts-collapse-panes-on-narrow-windows
+      - columns-grow-with-width
+    dial: [spacing]
+  - id: layout-and-hierarchy/rank-the-view-by-size-contrast-and-position
+    context: >-
+      Any view with more than one thing a person might look at first.
+    problem: >-
+      When everything is equally large, bold and central, nothing leads, and
+      people fall back to an F-shaped scan that misses what the screen is
+      for.
+    forces:
+      - Each stakeholder wants their element emphasised.
+      - >-
+        Every added level of size or contrast is one more thing to tell
+        apart.
+      - Emphasis on one element is paid for by every other.
+    solution: >-
+      Decide the one thing the view is for and give it the top, leading
+      position and the largest size or strongest contrast. Rank the rest
+      with no more than three type sizes and two large elements, using value
+      and saturation contrast rather than more hues, and grouping that puts
+      each heading closest to its own content. Break text into blocks under
+      distinct headings so people can scan from heading to heading. Then
+      blur the screen: the focal point and the groups should still show.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/spend-complexity-on-the-task]
+      smaller:
+        - layout-and-hierarchy/group-with-space-before-borders
+        - layout-and-hierarchy/make-actionable-elements-look-actionable
+    references:
+      - https://www.nngroup.com/articles/visual-hierarchy-ux-definition/
+      - https://www.nngroup.com/articles/text-scanning-patterns-eyetracking/
+    findings:
+      - hierarchy-from-scale-contrast-and-position
+      - few-levels-of-emphasis
+      - structure-makes-content-scannable
+    dial: [typography, colors]
+  # --- the regions ---
+  - id: layout-and-hierarchy/align-to-one-column-grid
+    context: >-
+      Placing the content of a region, once the size class is known.
+    problem: >-
+      Elements placed by eye create many alignment lines and uneven gaps,
+      which read as complexity and carelessness.
+    forces:
+      - Some content, such as an image or a chart, wants its own width.
+      - The number of columns that fits changes with the window.
+      - A grid applied rigidly can leave awkward empty cells.
+    solution: >-
+      Lay each region on one column grid whose column count grows with the
+      window: four columns on a compact window, eight on a medium one, and
+      twelve or sixteen on an expanded one. Take the margins and gutters
+      from the spacing scale, 16 units on a compact window and 16 to 24
+      wider. Let an element span several columns, never part of one, and
+      keep its edges on the grid's lines; drop the gutter only between items
+      that belong together, such as tiles of one gallery.
+    evidence: strong
+    links:
+      larger:
+        - layout-and-hierarchy/adapt-to-the-window-size-class
+        - layout-and-hierarchy/spend-complexity-on-the-task
+      smaller: [layout-and-hierarchy/space-from-one-scale]
+    references:
+      - https://www.carbondesignsystem.com/building-blocks/foundations/2x-grid/overview
+      - https://fluent2.microsoft.design/layout
+      - https://primer.style/product/getting-started/foundations/layout/
+    findings: [columns-grow-with-width, spacing-scales-step-in-fours]
+    dial: [spacing]
+  - id: layout-and-hierarchy/fit-a-dashboard-to-one-glance
+    context: >-
+      A dashboard or overview screen that people read to see how things
+      stand.
+    problem: >-
+      A dashboard that scrolls, or that fills every tile with a chart of
+      equal weight, cannot be read at a glance, which is its purpose.
+    forces:
+      - Every team wants its metric on the dashboard.
+      - Some figures matter far more than others.
+      - >-
+        Decorative charts, gauges and colour scales look rich but are read
+        less accurately.
+    solution: >-
+      Fit the dashboard to one screen at the expected window size. Put the
+      few figures that answer the reader's main question at the top and
+      leading edge, larger than the rest, and the supporting charts below
+      on the column grid. Show quantities as length or position, in bar,
+      line and scatter charts, not as area, angle or colour, and move
+      anything not read at a glance to a detail view.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/place-regions-where-people-expect-them]
+      smaller:
+        - layout-and-hierarchy/align-to-one-column-grid
+        - layout-and-hierarchy/lay-out-tables-for-scanning-and-comparison
+    references:
+      - https://www.nngroup.com/articles/dashboards-preattentive/
+      - https://developer.apple.com/design/human-interface-guidelines/layout
+    findings:
+      - dashboards-are-single-glance-views
+      - hierarchy-from-scale-contrast-and-position
+    dial: [density]
+  - id: layout-and-hierarchy/place-navigation-by-window-width
+    context: >-
+      An application with several top-level sections a person moves
+      between.
+    problem: >-
+      Navigation placed the same way at every width is either out of reach
+      on a phone or wasteful on a desktop, and a navigation bar that also
+      holds actions blurs where to go with what to do.
+    forces:
+      - On a phone the thumb reaches the bottom of the screen best.
+      - A wide window has room to show every section by name.
+      - >-
+        Each section added to the bar crowds the others, and a bar has room
+        for only a few.
+    solution: >-
+      Place primary navigation by the window's size class: a bar at the
+      bottom on a compact window, holding five sections or fewer; a rail on
+      the leading side on a medium or expanded one; and a permanent sidebar
+      when the window is expanded and the sections are many. Keep the bar
+      for sections only, and put actions in a toolbar or in the content they
+      act on.
+    evidence: evidenced
+    links:
+      larger:
+        - layout-and-hierarchy/place-regions-where-people-expect-them
+        - layout-and-hierarchy/adapt-to-the-window-size-class
+      smaller:
+        - layout-and-hierarchy/keep-primary-navigation-partly-visible
+        - layout-and-hierarchy/show-frequent-actions-and-overflow-the-rest
+    references:
+      - https://developer.android.com/develop/ui/compose/layouts/adaptive/build-adaptive-navigation
+      - https://developer.apple.com/design/human-interface-guidelines/tab-bars
+    findings:
+      - navigation-moves-with-window-width
+      - navigation-bars-hold-navigation-not-actions
+  - id: layout-and-hierarchy/keep-primary-navigation-partly-visible
+    context: >-
+      Choosing whether to show navigation on screen or behind a menu
+      button.
+    problem: >-
+      Navigation hidden behind a menu button is opened less, so people find
+      less of the product and take longer over their tasks, most of all on
+      a desktop.
+    forces:
+      - A menu button frees room for content, on a phone above all.
+      - People recognise the standard menu icon.
+      - >-
+        Recognising the icon is not opening it: the cost is the extra
+        step.
+    solution: >-
+      Show the most important destinations on screen as a bar, tabs or
+      links, and hide only the rest. Never hide all navigation on a wide
+      window. Where some must be hidden, put a standard menu button at the
+      top leading corner, labelled Menu, set apart from the logo, and offer
+      other routes as well, such as visible search and links in the
+      content.
+    evidence: directional
+    links:
+      larger: [layout-and-hierarchy/place-navigation-by-window-width]
+      smaller: []
+    references:
+      - https://www.nngroup.com/articles/hamburger-menus/
+      - https://www.nngroup.com/articles/find-navigation-mobile-even-hamburger/
+      - https://www.nngroup.com/articles/hamburger-menu-icon-recognizability/
+    findings: [hidden-navigation-is-used-less]
+  - id: layout-and-hierarchy/show-frequent-actions-and-overflow-the-rest
+    context: >-
+      A toolbar, a table row, a card or a page header with more actions than
+      fit.
+    problem: >-
+      Showing every action crowds the region; turning them all into bare
+      icons trades clutter for guessing, and hiding actions in a generic
+      menu makes them hard to discover.
+    forces:
+      - Visible actions are found and used.
+      - Labelled actions take more room than icons.
+      - Room is limited, in a table row most of all.
+    solution: >-
+      Rank the region's actions by how often they are used. Show the
+      primary one first and most prominent, then the few frequent ones with
+      their labels: up to five in a toolbar and one or two in a row. Put the
+      secondary actions in one overflow menu beside the content they act on,
+      named for what it holds. Show a row's actions inline when there are
+      fewer than three, since a menu then saves nothing. Keep actions on the
+      item apart from actions on the whole screen.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/place-navigation-by-window-width]
+      smaller: [layout-and-hierarchy/set-consequential-actions-apart]
+    references:
+      - https://www.nngroup.com/articles/contextual-menus/
+      - https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines
+      - https://www.nngroup.com/articles/icon-usability/
+    findings: [frequent-actions-stay-out-of-overflow, icon-labels-stay-visible]
+  # --- the groups ---
+  - id: layout-and-hierarchy/set-consequential-actions-apart
+    context: >-
+      A dialog, form or menu where a destructive or irreversible action
+      sits among benign ones.
+    problem: >-
+      An action with serious consequences placed beside a routine one is hit
+      by mistake, whatever its label says.
+    forces:
+      - Related actions are usually grouped together.
+      - Moving the action away makes it slower to reach on purpose too.
+    solution: >-
+      Put distance between the consequential action and the benign ones:
+      the opposite end of the button row, the end of the menu after a
+      divider, or a separate section of the page. Add a second cue beside
+      the distance, a different style or an icon, so it does not rest on
+      position alone.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/show-frequent-actions-and-overflow-the-rest]
+      smaller: []
+    references:
+      - https://www.nngroup.com/articles/proximity-consequential-options/
+    findings: [consequential-actions-need-distance]
+  - id: layout-and-hierarchy/lay-out-tables-for-scanning-and-comparison
+    context: >-
+      Tabular data people scan, compare or act on in bulk, at any window
+      size.
+    problem: >-
+      A large table loses its headers and row names as it scrolls, shrinks
+      to illegibility on a phone, and buries bulk actions in every row.
+    forces:
+      - People compare values across rows and columns.
+      - A narrow window fits only a few legible columns.
+      - Frequent users want many rows at once.
+    solution: >-
+      Put the column that identifies each row first and order the rest by
+      importance, related columns together. Freeze the header row whenever
+      the table is longer than the screen, and the first column when it
+      scrolls sideways. On a narrow window keep the columns legible and let
+      people choose which to show, or scroll sideways with a visible cue,
+      rather than shrinking the type. Give each row a checkbox when actions
+      apply to many, and show the bulk actions in a bar above the table once
+      a row is selected. Set row height by density: 32 units for compact,
+      40 for comfortable and 48 for spacious, one height for the whole
+      table.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/fit-a-dashboard-to-one-glance]
+      smaller: [layout-and-hierarchy/show-frequent-actions-and-overflow-the-rest]
+    references:
+      - https://www.nngroup.com/articles/mobile-tables/
+      - https://www.nngroup.com/articles/data-tables/
+      - https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines
+    findings:
+      - large-tables-freeze-headers-and-identifiers
+      - narrow-tables-let-people-choose-columns
+      - bulk-actions-sit-above-the-table
+      - density-is-a-few-levels-around-a-middle-default
+    dial: [density]
+  - id: layout-and-hierarchy/group-with-space-before-borders
+    context: >-
+      Any set of related elements within a region: a form, a card's
+      content, a settings list.
+    problem: >-
+      Even spacing leaves people unable to tell which label belongs to which
+      field, and boxing every group instead adds areas and clutter.
+    forces:
+      - Proximity groups more strongly than shared colour or shape.
+      - A visible container groups more strongly still, but adds an area.
+      - Space spent between groups is space taken from content.
+    solution: >-
+      Group with space first: keep the gap inside a group clearly smaller
+      than the gap between groups, a heading closer to its own content than
+      to what precedes it, and a label closer to its field than to the next
+      field. Split long runs into small groups, such as twelve fields into
+      three groups of four. Add a container only where space cannot carry
+      the grouping, such as a selectable card, and never a border across the
+      full width that reads as the end of the page.
+    evidence: evidenced
+    links:
+      larger:
+        - layout-and-hierarchy/rank-the-view-by-size-contrast-and-position
+        - layout-and-hierarchy/spend-complexity-on-the-task
+      smaller: [layout-and-hierarchy/space-from-one-scale]
+    references:
+      - https://www.nngroup.com/articles/gestalt-proximity/
+      - https://www.nngroup.com/articles/common-region/
+    findings: [closer-means-related, containers-group-where-space-cannot]
+    dial: [spacing, density]
+  - id: layout-and-hierarchy/space-from-one-scale
+    context: >-
+      Every gap, padding and margin on the screen, where the record's
+      `spacing` group sets no scale of its own.
+    problem: >-
+      Gaps chosen one at a time drift into near-equal values that blur the
+      grouping and look careless.
+    forces:
+      - Each gap wants exactly the size that looks right in place.
+      - >-
+        Grouping needs a few sizes that differ clearly, not many that
+        differ slightly.
+      - Density changes how much space the same screen can afford.
+    solution: >-
+      Take every gap from one scale on a 4-unit base, in the platform's own
+      unit, px on the web and pt or dp natively: 4, 8, 12, 16, 24, 32, 40,
+      48, then steps of 16, with 2 kept for optical adjustment only. Keep
+      the density levels one step apart: at compact, move each gap down one
+      step from comfortable; at spacious, up one step. Where the record's
+      `spacing` group sets a scale, use it instead.
+    evidence: strong
+    links:
+      larger:
+        - layout-and-hierarchy/group-with-space-before-borders
+        - layout-and-hierarchy/align-to-one-column-grid
+      smaller: [layout-and-hierarchy/give-each-kind-of-gap-its-own-step]
+    references:
+      - https://fluent2.microsoft.design/layout
+      - https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview
+      - https://atlassian.design/foundations/spacing
+    findings:
+      - spacing-scales-step-in-fours
+      - density-is-a-few-levels-around-a-middle-default
+      - closer-means-related
+    dial: [spacing, density]
+  - id: layout-and-hierarchy/give-each-kind-of-gap-its-own-step
+    context: >-
+      Choosing which step of the spacing scale each kind of gap takes:
+      inside a component, between items, between groups and between
+      sections.
+    problem: >-
+      A scale alone does not say which step a gap takes, so gaps of
+      different kinds land on neighbouring steps and the grouping blurs.
+    forces:
+      - >-
+        Grouping needs the gap inside a group clearly smaller than the gap
+        between groups.
+      - >-
+        Design systems size their small steps for gaps inside components and
+        their large ones for layout, but publish no allocation by kind.
+      - One fixed allocation cannot suit every component.
+    solution: >-
+      As a starting point at the comfortable density, use 8 to 12 inside a
+      component, 16 between related items, 24 to 32 between groups and 40
+      to 48 between sections, moving each one step down at compact and one
+      up at spacious. Keep each kind at least one step from the next. The
+      record's `spacing` tokens and corrections replace these values
+      wherever they set them.
+    evidence: directional
+    links:
+      larger: [layout-and-hierarchy/space-from-one-scale]
+      smaller: []
+    references:
+      - https://atlassian.design/foundations/spacing
+      - https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview
+      - https://primer.style/product/primitives/size/
+    findings:
+      - gap-allocation-by-kind-is-a-reading
+      - closer-means-related
+    dial: [spacing, density]
+  # --- the elements ---
+  - id: layout-and-hierarchy/make-actionable-elements-look-actionable
+    context: >-
+      Any element a person can press, tap or follow, in a flat or minimal
+      style above all.
+    problem: >-
+      An action styled like plain text or decoration is missed or
+      hesitated over, which costs time on every visit.
+    forces:
+      - A flat style looks clean and current.
+      - >-
+        The cues that mark an action, such as a fill, a border or a link
+        colour, add visual weight.
+    solution: >-
+      Give every actionable element a signifier that sets it apart from
+      static content: a filled or outlined button shape, a consistent link
+      colour with an underline in running text, and a position where
+      actions of its kind usually sit. Use the same signifier for every
+      action of a kind across the product, and keep static text free of it.
+      The flatter the style, the more the layout should stay conventional
+      and the density low.
+    evidence: evidenced
+    links:
+      larger: [layout-and-hierarchy/rank-the-view-by-size-contrast-and-position]
+      smaller: []
+    references:
+      - https://www.nngroup.com/articles/flat-ui-less-attention-cause-uncertainty/
+    findings: [weak-signifiers-cost-time]
+    dial: [colors, novelty]

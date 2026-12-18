@@ -1,0 +1,245 @@
+# Shape on any screen: the shape language and the forms it keeps, the radius
+# scale, how nested corners meet, and smoother corners where the platform can
+# draw them. Which radii to use is the record's `rounded` scale wherever it
+# sets one.
+id: shape
+foundation: shape
+platforms: [platform-neutral]
+triggers:
+  files: ["**/*radius*", "**/*corner*"]
+  design-md: [rounded, Shapes]
+  brief-words:
+    - shape language
+    - corner radius
+    - border radius
+    - rounded corners
+    - sharp corners
+    - squircle
+    - smooth corners
+    - continuous corners
+    - pill
+stages: [make, critique]
+patterns:
+  # --- the shape language ---
+  - id: shape/lean-towards-rounded-corners
+    context: >-
+      Setting a product's shape language, or a direction's, before any
+      radius is chosen, and critiquing one already set.
+    problem: >-
+      A shape language chosen by habit, sharp everywhere or round
+      everywhere, ignores both what most people find pleasant and what the
+      brand needs to say.
+    forces:
+      - >-
+        Most people prefer curved contours to angular ones, by a medium
+        effect that holds on screens.
+      - >-
+        The preference is not universal: it vanishes for designed spaces and
+        among design experts, and angular forms are felt as harder and more
+        serious, which a brand may want.
+      - >-
+        A language far from the platform's usual corners is a signature
+        move, and spends the record's novelty.
+    solution: >-
+      Treat the lean towards curvature as a lead, not a rule. Where the
+      record sets no `rounded` scale, default to modest rounding taken from
+      the scale, not to square corners and not to full rounding. Choose
+      sharper corners only when the brief asks for a hard-edged or serious
+      character, and much rounder ones only as a signature move the
+      record's novelty allows. Keep one language across the product: the
+      same element never sharp on one screen and round on another. Where
+      the record sets `rounded`, its scale is the language.
+    evidence: directional
+    links:
+      larger: []
+      smaller:
+        - shape/give-each-form-one-meaning
+        - shape/take-radii-from-one-scale
+    references:
+      - https://pmc.ncbi.nlm.nih.gov/articles/PMC10091794/
+    findings: [curvature-is-preferred-moderately]
+    dial: [rounded, novelty]
+  - id: shape/give-each-form-one-meaning
+    context: >-
+      Any interface with more than one kind of element: containers,
+      controls, people and tags.
+    problem: >-
+      When circles, pills and rectangles are used at random, a shape stops
+      saying what an element is, and corners rounded where they meet an
+      edge or a neighbour leave awkward gaps.
+    forces:
+      - A distinct form makes an element recognisable at a glance.
+      - Every extra form is one more thing to tell apart.
+      - >-
+        A rounded corner against the screen's edge or another part of the
+        same control opens a gap that reads as a break.
+    solution: >-
+      Keep three forms, each for its own kind: the rectangle, with the
+      scale's radius, for most components and containers; the circle for
+      people, such as avatars; and the pill, the scale's full step, for
+      tags, chips and the tracks of sliders and switches. Do not use a
+      circle or a pill for anything else. Square the corners of an element
+      that reaches the screen's edge, such as a navigation bar, and the
+      inner corners where parts of one control meet, such as the halves of a
+      split button, rounding only its outer corners.
+    evidence: evidenced
+    links:
+      larger: [shape/lean-towards-rounded-corners]
+      smaller: [shape/take-radii-from-one-scale]
+    references:
+      - https://fluent2.microsoft.design/shapes
+      - https://atlassian.design/foundations/radius
+    findings: [forms-carry-meaning, corners-square-at-edges-and-joins]
+    dial: [rounded]
+  # --- the radius scale ---
+  - id: shape/take-radii-from-one-scale
+    context: >-
+      Every corner radius on the screen, where the record's `rounded` group
+      sets no scale of its own.
+    problem: >-
+      Radii chosen one at a time drift into near-equal values, and a small
+      badge ends up rounder than the card that holds it.
+    forces:
+      - Each element wants exactly the radius that looks right on it.
+      - >-
+        The same radius looks rounder on a small element than on a large
+        one.
+      - A scale with many steps is no easier to keep than no scale.
+    solution: >-
+      Take every radius from one short scale with a square and a full end:
+      none 0, then 2, 4, 8, 12 and 16, in the platform's own unit, and full
+      as a length larger than any element, such as 9999px on the web, so it
+      draws a pill on any width. Let the radius grow with the element: 2
+      for badges and checkboxes, 4 for buttons, inputs and tags, 8 for
+      cards, menus and large buttons, and 12 to 16 for dialogs and large
+      containers. Keep the steps in order, small below large. Where the
+      record's `rounded` group sets a scale, use it instead, mapping each
+      kind of element to the step of the same rank.
+    evidence: strong
+    links:
+      larger:
+        - shape/lean-towards-rounded-corners
+        - shape/give-each-form-one-meaning
+      smaller: [shape/nest-corners-concentrically]
+    references:
+      - https://fluent2.microsoft.design/shapes
+      - https://atlassian.design/foundations/radius
+      - https://github.com/material-components/material-components-android/blob/master/docs/theming/Shape.md
+    findings: [radius-scales-run-from-none-to-full, radius-grows-with-element-size]
+    dial: [rounded]
+  # --- the corner ---
+  - id: shape/nest-corners-concentrically
+    context: >-
+      A rounded element inside another, such as an image or a button in a
+      card, a selected item in a rounded list, or a focus ring around a
+      control.
+    problem: >-
+      Giving the inner element the outer one's radius makes the gap between
+      them thicker at the corner than along the sides, so the two curves
+      wobble instead of running parallel.
+    forces:
+      - Each element's radius comes from the scale.
+      - >-
+        Matched curves need the inner radius set by the gap between the two
+        edges, which is rarely a step of the scale.
+      - >-
+        CSS has no value that matches a child's radius to its parent's, and
+        neither do Compose, Flutter or Windows, so the match is computed by
+        hand there; Apple's toolkits compute it from their 26 releases,
+        AppKit's from macOS 27.
+    solution: >-
+      Set the inner radius to the outer radius minus the gap between the
+      two edges, the outer element's border plus its padding, and to 0
+      where that is negative: inner = max(0, outer - border - padding).
+      Apply it outward too: a focus ring or an outline offset from a
+      control takes the control's radius plus the offset. Keep the outer
+      radius on the scale and let the inner one follow it; on the web,
+      compute it with calc() from custom properties the parent passes
+      down. Where the padding is as large as the outer radius, square the
+      inner corners. On Apple platforms the toolkit computes the inner
+      radius: from their 26 releases, SwiftUI's ConcentricRectangle inside
+      a view that sets containerShape(_:) and UIKit's cornerConfiguration
+      with UICornerRadius.containerConcentric, and from macOS 27, AppKit's
+      NSViewCornerConfiguration with NSViewCornerRadius.containerConcentric.
+      Below those versions, and on every other platform, the formula
+      applies.
+    evidence: evidenced
+    links:
+      larger: [shape/take-radii-from-one-scale]
+      smaller: [shape/smooth-corners-only-as-an-enhancement]
+    references:
+      - https://www.w3.org/TR/css-backgrounds-3/#corner-shaping
+      - https://github.com/w3c/csswg-drafts/issues/7707
+      - https://atlassian.design/foundations/radius
+      - https://developer.apple.com/documentation/swiftui/concentricrectangle
+      - https://developer.apple.com/documentation/uikit/uicornerconfiguration-swift.struct
+      - https://developer.apple.com/documentation/appkit/nsviewcornerconfiguration
+    findings:
+      - inner-radius-is-outer-minus-the-gap
+      - nested-radius-is-computed-by-hand
+      - apple-computes-concentric-corners
+    dial: [rounded]
+  - id: shape/smooth-corners-only-as-an-enhancement
+    context: >-
+      A shape language that calls for corners smoother than a circular arc,
+      such as squircles or continuous corners: on the web, where not every
+      browser draws them, or in a native toolkit, where each names and
+      tunes them its own way.
+    problem: >-
+      A corner drawn only by a feature some browsers lack falls back to
+      whatever those browsers draw, and the shape language splits by
+      browser.
+    forces:
+      - >-
+        A squircle corner looks smoother and is a recognisable signature
+        move.
+      - >-
+        On the web, corner-shape is not Baseline: Chromium browsers draw it,
+        and Firefox and Safari do not yet ship it.
+      - >-
+        A squircle is a curve between round and square, so at the same
+        radius it draws a squarer corner than the fallback's arc.
+      - >-
+        Native toolkits draw a smooth corner on every version they run on,
+        but under different names and parameters, and no documented value
+        matches one toolkit's curve to another's.
+    solution: >-
+      Meet the pattern with border-radius first, from the scale, so every
+      browser draws the intended roundness with circular arcs. Then add the
+      smoother corner as an enhancement only: on the web, set corner-shape:
+      squircle inside an @supports (corner-shape: squircle) block, and if
+      the squircle needs a larger radius to read as round as the fallback,
+      raise border-radius inside that block too, leaving the fallback
+      radius outside it. Never rely on corner-shape for any shape the
+      fallback cannot draw. In a native toolkit the smooth corner is the
+      toolkit's own API and needs no fallback: SwiftUI's .continuous
+      corner style, already RoundedRectangle's default; Core Animation's
+      cornerCurve = .continuous on a UIKit or AppKit view's layer;
+      Compose's PolygonShape.rectangle with a CornerRounding whose
+      smoothing is above 0, or the graphics-shapes library's
+      CornerRounding before Compose foundation 1.13; and Flutter's
+      RoundedSuperellipseBorder. A product on more than one platform keeps
+      one language by choosing the same style on each, circular arcs
+      everywhere or smooth corners wherever the platform draws them, and
+      tunes Android's smoothing by eye against the other platforms, since
+      no value is documented to match.
+    evidence: evidenced
+    links:
+      larger: [shape/nest-corners-concentrically]
+      smaller: []
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/corner-shape
+      - https://drafts.csswg.org/css-borders-4/#corner-shaping
+      - https://github.com/mdn/browser-compat-data/blob/main/css/properties/corner-shape.json
+      - https://developer.apple.com/documentation/swiftui/roundedcornerstyle
+      - https://developer.apple.com/documentation/quartzcore/calayer/cornercurve
+      - https://developer.android.com/reference/kotlin/androidx/compose/foundation/shape/PolygonShape
+      - https://developer.android.com/reference/kotlin/androidx/compose/foundation/shape/CornerRounding
+      - https://api.flutter.dev/flutter/painting/RoundedSuperellipseBorder-class.html
+    findings:
+      - corner-shape-reshapes-the-radius
+      - corner-shape-is-not-baseline
+      - apple-draws-continuous-corners
+      - compose-smooths-corners-by-a-parameter
+      - flutter-draws-a-rounded-superellipse
+    dial: [rounded, novelty]

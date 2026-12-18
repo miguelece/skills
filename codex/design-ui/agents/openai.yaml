@@ -1,0 +1,6 @@
+interface:
+  display_name: Design UI
+  short_description: Decide what an interface should be before it is built
+  default_prompt: Use $design-ui to decide how this page should look and work.
+policy:
+  allow_implicit_invocation: true

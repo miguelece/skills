@@ -1,0 +1,6 @@
+interface:
+  display_name: UI Build Reference
+  short_description: Patterns and page checks for building a decided design
+  default_prompt: Use $ui-build-reference while building this screen from its specification.
+policy:
+  allow_implicit_invocation: true

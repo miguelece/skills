@@ -1,0 +1,373 @@
+# Colour on any screen: how much colour the palette carries, how its ramps
+# are built and its dark set derived, which roles a colour may take, how two
+# colours are paired and checked, and how one colour is adjusted to fit.
+id: colour
+foundation: colour
+platforms: [platform-neutral]
+triggers:
+  files: ["**/*colo*r*", "**/*palette*"]
+  design-md: [colors, Colors]
+  brief-words:
+    - colour
+    - color
+    - palette
+    - dark mode
+    - contrast
+    - accent
+stages: [make, critique]
+patterns:
+  # --- the palette ---
+  - id: colour/set-the-amount-of-colour-by-the-dial
+    context: >-
+      A new palette, or a redesign of one, before any colour is chosen.
+    problem: >-
+      A palette chosen hue by hue drifts into many saturated colours that
+      compete with each other and with the content, or into a grey one that
+      the audience finds dull, and nothing says which was meant.
+    forces:
+      - >-
+        On average, sites with medium to high colourfulness make the best
+        first impression.
+      - >-
+        The colourfulness people prefer varies strongly by audience, more
+        than the complexity they prefer.
+      - >-
+        Every saturated hue added is one more area competing for attention,
+        and colours of similar hue sit together more harmoniously than
+        contrasting ones.
+    solution: >-
+      Read the record's colourfulness before choosing a colour. At
+      restrained, let neutrals carry the surfaces and the text and keep one
+      accent; at balanced, add one or two saturated colours for emphasis and
+      status; at vivid, let saturated colour carry whole surfaces, across
+      several hues. Where the dial is not set, default to balanced and say
+      so, since the evidence puts most audiences' peak at medium colour or
+      above but not every audience's. Draw the hues of large neighbouring
+      areas from one part of the hue circle, and keep contrasting hues for
+      small figures.
+    evidence: evidenced
+    links:
+      larger: []
+      smaller:
+        - colour/build-ramps-in-oklch
+        - colour/give-dark-mode-its-own-token-set
+        - colour/reserve-one-accent-for-the-primary-action
+    references:
+      - https://kgajos.seas.harvard.edu/papers/reinecke14visual.pdf
+      - https://pmc.ncbi.nlm.nih.gov/articles/PMC3037488/
+    findings:
+      - colourfulness-preference-varies-by-audience
+      - harmony-rises-with-hue-similarity
+    dial: [colors, colourfulness]
+  - id: colour/build-ramps-in-oklch
+    context: >-
+      Defining the steps of each hue's ramp, and any gradient between
+      colours, where the record's `colors` group sets no ramp of its own.
+    problem: >-
+      Ramps built in HSL at one lightness look uneven across hues, yellow far
+      lighter than blue, so steps meant to match in weight do not, and a
+      gradient left to a default space blends in a way nobody chose.
+    forces:
+      - >-
+        HSL and hex are what most tools and existing palettes are written
+        in.
+      - >-
+        OKLCH's lightness is the lightness people perceive, so equal steps
+        look equal across hues.
+      - >-
+        Equal perceived lightness still does not make a pair legible:
+        contrast is a ratio of luminance between two colours.
+    solution: >-
+      Define each ramp in `oklch()`: hold the lightness of a step the same
+      across hues so that, say, every step-60 colour carries the same weight,
+      and vary chroma within the gamut. Rotate hue in OKLCH, never in HSL,
+      when a palette needs more hues. Name the interpolation space on every
+      gradient, `in oklch` for a sweep through hues and `in oklab` for a
+      blend between two colours, rather than relying on the default. Then
+      check each pair that will be used together by its contrast ratio, as
+      a lightness step proves nothing about one.
+    evidence: evidenced
+    links:
+      larger: [colour/set-the-amount-of-colour-by-the-dial]
+      smaller:
+        - colour/give-dark-mode-its-own-token-set
+        - colour/check-every-pair-by-contrast-ratio
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/oklch
+      - https://www.w3.org/TR/css-color-4/#the-hsl-notation
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/color-interpolation-method
+    findings:
+      - oklch-lightness-is-perceived-lightness
+      - gradients-name-their-interpolation-space
+      - contrast-is-a-luminance-ratio-per-pair
+    dial: [colors, colourfulness]
+  - id: colour/give-dark-mode-its-own-token-set
+    context: >-
+      A product that offers a dark appearance, or a record with a
+      `colors.dark` group to fill.
+    problem: >-
+      A dark mode made by inverting the light colours leaves accents too dark
+      to read on dark surfaces, flattens the layers that shadows separated in
+      the light mode, and loses contrast the light mode had.
+    forces:
+      - >-
+        A token set kept in step with the light one is cheaper to maintain
+        than a second palette designed afresh.
+      - >-
+        Shadows are hard to see on dark surfaces, so the layers need another
+        cue.
+    solution: >-
+      Fill `colors.dark` as its own set of the same roles, each given its dark
+      value, not the light value inverted. Make surfaces lighter as they rise:
+      the base darkest, each raised layer or container one step lighter. Where
+      the accent and other role colours sit on a dark surface as text, links,
+      lines or icons, give them a lighter step of their ramp than in the light
+      mode, so they hold contrast, and hold every text and control pair to the
+      same contrast floors as the light mode. How shadows pair with the lighter
+      surfaces belongs to depth, not here.
+    evidence: strong
+    links:
+      larger:
+        - colour/set-the-amount-of-colour-by-the-dial
+        - colour/build-ramps-in-oklch
+      smaller:
+        - colour/choose-the-dark-base-and-filled-control
+        - colour/check-every-pair-by-contrast-ratio
+    references:
+      - https://developer.apple.com/design/human-interface-guidelines/dark-mode
+      - https://github.com/material-components/material-components-android/blob/master/docs/theming/Color.md
+      - https://carbondesignsystem.com/elements/color/overview/
+      - https://github.com/carbon-design-system/carbon/tree/5541fb890ec53b871b1a745688bb837aa94b7d38/packages/themes/tokens/themes
+      - https://atlassian.design/foundations/elevation
+      - https://primer.style/product/getting-started/foundations/color-usage/
+    findings:
+      - dark-mode-is-its-own-token-set
+      - dark-surfaces-lighten-as-they-rise
+      - dark-mode-keeps-the-contrast-floors
+      - dark-accents-take-a-lighter-tone
+    dial: [colors, colourfulness]
+  - id: colour/choose-the-dark-base-and-filled-control
+    context: >-
+      A dark token set whose record does not choose how dark its base
+      surface sits, or how its filled primary control is lit.
+    problem: >-
+      The design systems answer both choices differently, so a dark set that
+      copies one system's fill and another's label can ship a primary
+      button whose label fails against its own fill.
+    forces:
+      - >-
+        Pure black is the darkest, highest-contrast ground, but systems
+        disagree on whether to use it.
+      - >-
+        A filled control's fill and its label are one pair, so a fill
+        lightened for the dark mode needs a darker label than the light
+        mode's.
+    solution: >-
+      Treat this as a lead, not a rule: the design systems split on both of
+      its parts. Lean towards a near-black base rather than pure black,
+      where the record does not choose. A filled control may keep its light
+      step under a light label, as Carbon does, or take the lighter step
+      under a dark label, as Material does; check the pair either way.
+    evidence: directional
+    links:
+      larger: [colour/give-dark-mode-its-own-token-set]
+      smaller: [colour/check-every-pair-by-contrast-ratio]
+    references:
+      - https://github.com/material-components/material-components-android/blob/master/docs/theming/Color.md
+      - https://carbondesignsystem.com/elements/color/overview/
+      - https://github.com/carbon-design-system/carbon/tree/5541fb890ec53b871b1a745688bb837aa94b7d38/packages/themes/tokens/themes
+      - https://github.com/carbon-design-system/carbon/blob/5541fb890ec53b871b1a745688bb837aa94b7d38/packages/styles/scss/components/button/_button.scss
+      - https://primer.style/product/getting-started/foundations/color-usage/
+    findings:
+      - near-black-or-black-is-split
+      - filled-primary-control-is-split
+    dial: [colors, colourfulness]
+  # --- the roles ---
+  - id: colour/reserve-one-accent-for-the-primary-action
+    context: >-
+      Assigning colours to roles: the primary action, links, selection,
+      status and decoration.
+    problem: >-
+      When the accent also colours headings, icons, borders and decoration,
+      the primary action no longer differs from its surroundings and stops
+      drawing the eye.
+    forces:
+      - >-
+        Among similar items, the one that differs from the rest is the one
+        people remember.
+      - >-
+        Brand teams want the brand colour everywhere it fits.
+      - >-
+        A colour that differs only in hue can still fall below the contrast
+        a control needs.
+    solution: >-
+      Give one accent to the primary action and to little else: not to
+      headings, icons or decoration, so that it differs from everything
+      around it. Make the accent differ in lightness from its surroundings as
+      well as in hue, and check it as a pair: the control at 3 to 1 against what
+      surrounds it, its label at 4.5 to 1 against the control. At vivid
+      colourfulness, where colour carries surfaces, keep the action's accent a
+      hue that no large surface uses.
+    evidence: evidenced
+    links:
+      larger: [colour/set-the-amount-of-colour-by-the-dial]
+      smaller:
+        - colour/carry-meaning-beyond-colour
+        - colour/check-every-pair-by-contrast-ratio
+        - colour/pair-neighbouring-areas-by-hue
+    references:
+      - https://lawsofux.com/von-restorff-effect/
+      - https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
+      - https://pmc.ncbi.nlm.nih.gov/articles/PMC3037488/
+    findings:
+      - the-item-that-differs-is-remembered
+      - contrast-is-a-luminance-ratio-per-pair
+      - a-figure-is-preferred-on-a-contrasting-hue
+    dial: [colors, colourfulness]
+  - id: colour/carry-meaning-beyond-colour
+    context: >-
+      Any colour that means something: an error or success state, a status
+      pill, a link in running text, a series in a chart, a selected item.
+    problem: >-
+      A meaning carried only by hue is lost to people who see colour poorly,
+      in greyscale and in bright light, so a red row or a green dot says
+      nothing to them.
+    forces:
+      - Colour is read faster than a word or an icon.
+      - >-
+        A second cue, such as a label, an icon or an underline, takes room
+        and adds an element.
+      - >-
+        Status colours are conventions people rely on, so dropping them
+        costs the people who do see them.
+    solution: >-
+      Keep the colour, and add a cue that carries the same meaning without
+      it: a word in the status pill, an icon beside the error, an underline
+      on a link in running text, a marker shape or a direct label on each
+      chart series, a check or weight change on the selected item. Then
+      look at the screen in greyscale: every meaning should still read.
+    evidence: strong
+    links:
+      larger: [colour/reserve-one-accent-for-the-primary-action]
+      smaller: []
+    references:
+      - https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html
+    findings: [colour-is-never-the-only-cue]
+    dial: [colors, colourfulness]
+  # --- the pairs ---
+  - id: colour/check-every-pair-by-contrast-ratio
+    context: >-
+      Every text, icon or control colour against the colour behind it, in
+      every mode the product offers.
+    problem: >-
+      Pairs judged by eye on a good screen fail for people with low vision,
+      on poor screens and in sunlight, and a pair that passes in the light
+      mode can fail in the dark one.
+    forces:
+      - >-
+        Low-contrast text looks soft and refined to many designers.
+      - >-
+        Two colours of different hue can look distinct and still sit close in
+        luminance, which is what the ratio measures.
+      - >-
+        Contrast spent on secondary text and borders is taken from the
+        hierarchy's top level.
+    solution: >-
+      Compute the WCAG contrast ratio of every pair in use, in each mode,
+      rather than judging it. Text needs at least 4.5 to 1 against its
+      background; large text, 18 point or 14 point bold and above, at least
+      3 to 1. A control's visual boundary and states, and any part of a
+      graphic needed to understand it, need at least 3 to 1 against the
+      colours next to them. Treat these as floors, not targets: aim higher
+      for small text where the palette allows. Rank secondary text by size
+      and weight, or a lighter step that still passes, never by dropping
+      below the floor. When a pair fails, move the lightness of one colour,
+      not its hue.
+    evidence: strong
+    links:
+      larger:
+        - colour/build-ramps-in-oklch
+        - colour/give-dark-mode-its-own-token-set
+        - colour/reserve-one-accent-for-the-primary-action
+      smaller: [colour/adjust-a-colour-by-lightness-and-chroma]
+    references:
+      - https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+      - https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
+      - https://developer.apple.com/design/human-interface-guidelines/dark-mode
+    findings:
+      - contrast-is-a-luminance-ratio-per-pair
+      - dark-mode-keeps-the-contrast-floors
+    dial: [colors, colourfulness]
+  - id: colour/pair-neighbouring-areas-by-hue
+    context: >-
+      Two colours that sit side by side or one on the other: a card on a
+      section's background, a sidebar beside the content, a badge on a
+      surface.
+    problem: >-
+      Large areas of contrasting hue side by side look clashing, while a
+      small figure in the same hue as its ground disappears.
+    forces:
+      - >-
+        Pairs of similar hue are rated more harmonious and, on average, more
+        preferred.
+      - >-
+        A figure on a ground is preferred more as its hue differs from the
+        ground's.
+      - >-
+        Preferred pairs also differ in lightness, while harmonious ones are
+        lower in saturation.
+    solution: >-
+      For large areas that sit beside or within each other, keep the hues
+      close and separate the areas by lightness: a tint and a shade of one
+      hue, or a neutral beside a muted tint. Keep complementary or distant
+      hues for a small figure on its ground, such as a badge, an accent
+      control or a chart mark, never for two large areas. Lower the
+      saturation of the larger area of a pair before the smaller.
+    evidence: evidenced
+    links:
+      larger: [colour/reserve-one-accent-for-the-primary-action]
+      smaller: [colour/adjust-a-colour-by-lightness-and-chroma]
+    references:
+      - https://pmc.ncbi.nlm.nih.gov/articles/PMC3037488/
+    findings:
+      - harmony-rises-with-hue-similarity
+      - a-figure-is-preferred-on-a-contrasting-hue
+    dial: [colors, colourfulness]
+  # --- the single colour ---
+  - id: colour/adjust-a-colour-by-lightness-and-chroma
+    context: >-
+      One colour that does not fit: a pair below its contrast floor, a tint
+      that looks heavier than its neighbours, an accent that clashes.
+    problem: >-
+      Fixing a colour by swapping its hue changes what it means and rarely
+      fixes the fault, since contrast and weight sit in lightness, not hue.
+    forces:
+      - >-
+        The hue often carries a meaning, a brand or a status convention,
+        that the fix should keep.
+      - >-
+        Contrast is computed from luminance, in which hue is not a key
+        factor.
+      - >-
+        Harmony with the neighbouring colours depends on hue and saturation,
+        so chroma also moves the fit.
+    solution: >-
+      Keep the hue and move the colour in OKLCH: change its lightness until
+      the pair passes or its weight matches the ramp's step, then lower its
+      chroma if it still stands out from its neighbours more than its role
+      warrants. Change the hue only when the meaning itself should change.
+    evidence: evidenced
+    links:
+      larger:
+        - colour/check-every-pair-by-contrast-ratio
+        - colour/pair-neighbouring-areas-by-hue
+      smaller: []
+    references:
+      - https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/oklch
+      - https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+      - https://pmc.ncbi.nlm.nih.gov/articles/PMC3037488/
+    findings:
+      - oklch-lightness-is-perceived-lightness
+      - contrast-is-a-luminance-ratio-per-pair
+      - harmony-rises-with-hue-similarity
+    dial: [colors, colourfulness]
