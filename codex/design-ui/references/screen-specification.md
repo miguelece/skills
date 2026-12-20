@@ -24,8 +24,8 @@ Mock-up: <path>. Settings: <path to DESIGN.md>. Status: proposed | chosen.
 
 <One sentence. Then why it fits this subject and no other.>
 
-| Element | What it draws on | Kind | What that tells the person |
-| --- | --- | --- | --- |
+| Element | What it draws on | Kind | What that tells the person | What else it could say, and what beside it settles that |
+| --- | --- | --- | --- | --- |
 
 ## Kept from the sketch
 
@@ -53,7 +53,8 @@ phone. Name where each width changes.>
 ## Content
 
 <The real words: headings, labels, buttons, messages. Mark each fact nobody
-has confirmed with "confirm:".>
+has confirmed with "confirm:", and each new line that makes a promise or speaks
+for the owner with "approve:".>
 
 ## Controls
 
@@ -75,6 +76,8 @@ has confirmed with "confirm:".>
 | What moves | What starts it | How long | With reduced motion |
 | --- | --- | --- | --- |
 
+- **Effect under the pointer:** <how it spreads, rests and clears; its edge
+  close up; what it never covers; what a phone and a keyboard get>
 - **Joins:** <each place two sections meet, and what carries the eye across>
 - **Shape and depth:** <the corners and layers, and the reason for them>
 - **Only here:** <the one or two details this subject alone would have>
@@ -83,11 +86,13 @@ has confirmed with "confirm:".>
 
 - **Fixed:** <what must survive the build for the idea to hold>
 - **Free:** <what the builder may settle>
-- **Not decided:** <each open question, and who can answer it>
+- **Not decided:** <each open question, and who can answer it; then every
+  "confirm:" and "approve:" line as one list>
 ```
 
 **Kind** is *practice*, *connotation* or *experience*, as
-`design-concepts.md` defines them.
+`design-concepts.md` defines them. The last column of that table is its third
+idea, which also says what the main parts are. Give each one a row.
 
 **It is finished when** a builder would have nothing to guess that changes
 what the person sees. A question the design leaves open goes under *Not

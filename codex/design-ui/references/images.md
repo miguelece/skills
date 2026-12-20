@@ -43,11 +43,20 @@ itself, since one collection holds several.
 | [NASA][nasa] | Sky, earth, machines | Pictures with no logo and no recognisable person |
 | [ambientCG][acg], [Poly Haven][ph] | Paper, stone, cloth, wood | Anything there; all of it is CC0 |
 
-None of these needs a key. If an address has moved, read the source's own
-documentation. Search slowly, and stop if it begins to refuse.
+None of these needs a key. Two need care when a script searches them:
+
+- **Cleveland** may refuse a script's default client; use `curl`.
+- **The Met** searches at `/public/collection/v1.1/search`, a page of results
+  at a time. The older `/v1/search` is retired; `/v1/objects/` still answers.
+
+If an address has moved, read the source's own documentation. Search slowly,
+and stop if it begins to refuse.
 
 - **Look at five or more before choosing.** Open each at full size. A title
   does not say whether the lines are clean or the paper is stained.
+- **Ask whom it shows, and whom it leaves out.** An old print of people at work
+  may show only men, or a trade nobody does by hand now. Choose another, or say
+  so in the specification for the owner to decide.
 - **Generate one only when nothing found will do,** and only with a generator
   the person has already set up. Say in the specification that it is
   generated. Check hands, lettering, screens and reflections.
@@ -68,6 +77,14 @@ treatment. Choose one, and use it for the whole design.
 - **Let it fade into the ground.** Mask its edges, so no straight edge of the
   picture shows unless the design wants a framed one.
 - **Vary the scale.** One picture leads; the others are quieter.
+- **Keep what it shows whole.** Where a panel or a column covers part of a
+  picture, move the crop until the subject is clear of it, or let the panel
+  cover only ground.
+
+**A logo is not given the treatment.** Use the version made for the ground you
+chose. Where there is none and the mark is hard to see there, set it on a patch
+of a ground it was made for, and list the missing version under *Not decided*.
+Never redraw or recolour it.
 
 **To keep only the lines of an engraving,** turn its darkness into
 transparency. The paper disappears and the ink takes any colour and strength.
@@ -91,9 +108,11 @@ ground does.
 ## 4. Check it
 
 - **Measure words against the brightest and darkest pixels behind them,** at
-  every width, not against the ground's colour. Page checks that read colours
-  do not see pictures. Where a word falls short, make the picture fainter or
-  move it, before adding a panel.
+  every width, not against the ground's colour. Page checks that read colours do
+  not see pictures. Photograph the page with the words hidden, read the pixels
+  where each word lay, and take the worst. Do the same for words on glass, with
+  the busiest content behind it. Where a word falls short, make the picture
+  fainter or move it, before adding a panel.
 - **Look for what gives a scan away:** a straight edge, a grey border, a
   caption, a repeat in a tile.
 - **See it at each width.** A picture that reads at 1440 can be one

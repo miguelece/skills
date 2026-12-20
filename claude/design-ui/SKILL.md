@@ -24,8 +24,9 @@ ships no house look and no menu of styles.
 2. **Find the owner's design language**, the dos and don'ts they hold for
    every project. Read it only from the path the repository's or the user's
    instructions name. Where they name none, say so once and go on.
-3. **Read `references/design-concepts.md`.** Its two ideas, ease at every level
-   and building on what people already know, are what every step below uses.
+3. **Read `references/design-concepts.md`.** Its three ideas are what every step
+   below uses: ease at every level, building on what people already know, and
+   reading the parts in relation to each other.
 4. **Rank what you read**, highest first: the floor in `references/floor.md`
    and the language's rules that fail a page alone; the project's
    corrections; its tokens and dials; the language's other rules.
@@ -61,9 +62,18 @@ Make three directions that differ in idea, not only in colour or typeface.
    they already sort or mark things. Write at least six one-sentence ideas.
    Drop any that would suit another product just as well.
 3. **Keep the three furthest apart.** For each, say what it draws on, what
-   that tells the person, and what it gives up.
-4. **Sketch each one cheaply:** one static opening screen at one width, with
-   real words and the true arrangement. No states, no second width, no polish.
+   that tells the person, and what it gives up. Say too what its main parts
+   suggest side by side, and change any that suggest what the subject is not.
+4. **Sketch each one cheaply:** one static opening screen, at the one width the
+   person is likeliest to use, with real words and the true arrangement. No
+   states and no polish; the other width is designed in *Specify*.
+   - **Where the screen has two views,** sketch the one that carries the idea.
+   - **Where a picture leads the sketch,** find one real picture now, from a
+     source in section 2 of `references/images.md`, with its licence read. Crop
+     it and give it the page's colour. The wider search and the rest of
+     section 3 wait for the pick.
+   - **Where an effect leads it,** show the effect working, however roughly.
+
    Stop when the idea can be judged.
 
 ### 3. Choose
@@ -78,17 +88,34 @@ otherwise.
   specification: everything the picked sketch shows, its picture, arrangement,
   colours and words, less what the person asked to change. Ask before
   replacing any of it, and say why. With no answer, keep it and put the
-  objection under *Not decided*.
+  objection under *Not decided*. A change counts if the person would notice it
+  with the sketch beside the mock-up; lining things up does not. Repairing a
+  fault the sketch had is allowed while what they picked stays recognisable,
+  and is listed.
 - **Sketch a joined pick once more.** When the answer joins two sketches, or
   adds a part to one, draw the result as one sketch, as cheaply as the others.
   Go on only with the person's yes to that sketch.
   - **One sketch leads:** the one the person says leads, or else the one they
-    name as the page or name first. The other brings the parts they named, and
-    keeps its background where it has a section of its own.
+    name as the page or name first. The other brings the parts they named. In a
+    section of its own it keeps its background, with the ink and accent that
+    were chosen to be read on it. Its headline becomes that section's heading,
+    in the leader's typeface, or goes.
+  - **The main button is the leader's,** in its words and form wherever it
+    appears, recoloured only as far as a section's ground needs. Repeat it
+    where the first is out of sight. If the other sketch's button does
+    something else, make it a secondary action and say so.
   - **A part neither sketch had** goes in only where the answer asks for it, or
     where the page cannot do its job without it.
   - **A part that does nothing the rest cannot:** draw it if the person named
     it, and leave it out if they did not.
+  - **A named part, other than the main button, that says what the leading
+    sketch already says:** keep the named one, drop the leader's, and list the
+    drop.
+  - **A fault you can already see in the leading sketch:** repair it here and
+    list it. Faults at other widths wait for *Specify*.
+  - **Read the joined parts in relation,** the ones the person asked for too.
+    Where a part now suggests what the subject is not, draw it as asked, say so
+    beside the sketch, and name one change that would settle it.
   - **Draw one second view** only where the idea is likeliest to break, such
     as another time of year, an empty page or a phone.
   - **Beside the sketch, say** which one leads and what it set, and that the
@@ -130,34 +157,61 @@ specification.
 ### 6. Critique
 
 1. **Render and look.** Screenshot the mock-up at 375 and 1440 CSS pixels
-   wide, at any other width the design language asks for, and in each state,
-   each motion at its start, middle and end, and one control of each kind at
-   rest, hovered, pressed and focused. Then look at one level at a time:
-   shrink or blur the page, crop a section, crop a block. Repair what does not
-   say what the specification claims. Without a way to render, say so and
-   claim no critique.
+   wide in every state, each motion at its start, middle and end, and one
+   control of each kind in every look *Finish* gave it. At any other width the
+   design language asks for, look at the resting view only, and picture it only
+   where the layout changes or breaks. Show an effect under the pointer as it
+   spreads, at rest and as it clears, with its edge once at twice the size.
+   Then look at one level at a time: shrink or blur the page, crop a section,
+   crop a block. Repair what does not say what the specification claims.
+   Without a way to render, say so and claim no critique.
 2. **Check the floor** yourself. Where `ui-build-reference` is installed, run
-   its page checks at each width, here and again after the last repair.
+   its page checks at each width.
 3. **Hand it to one separate critic**: a new agent that does not carry this
-   conversation. Give it only the screenshots, the picked sketch, the
-   specification, `DESIGN.md`, the design language and
-   `references/production-bar.md`. Ask for a yes or no on each item, with the
-   place on the screen for each no, and for anything listed as kept that is
-   gone.
+   conversation. Give it only these:
+   - **About twenty pictures,** fewer for a small screen: each view at 375 and
+     1440, one for each other width where the layout changes, then the states
+     that look different. Join related moments on one picture only while their
+     words stay readable. Where it can drive a browser, give it the mock-up
+     too, to settle what a picture cannot show.
+   - **What you measured,** as facts and without your opinion: how long each
+     motion takes, whether it stutters, what the keyboard reaches.
+   - The picked sketch, the specification, `DESIGN.md`, the design language and
+     `references/production-bar.md`.
+
+   Ask it first to write what the page suggests, from the pictures alone,
+   before it opens the specification. Then ask for the bar's answer on each
+   item, with the place on the screen for each no, and for anything listed as
+   kept that is gone.
 4. **Act on the answer:**
    - **A no in *Purpose* or *Composition*:** decide whether the idea caused it.
      If it did, go back to *Explore* with what was learned. If not, repair it.
    - **A no in *Working*:** repair it.
-   - Then ask the same critic about the failed items alone.
-5. **Stop there.** One return to *Explore* and one round of repair is the
-   limit. Report what still fails, and let the person decide whether more work
-   is worth it.
+   - ***Owner*:** do not repair it. Put the question under *Not decided*.
+5. **Check the repairs before asking again.** Run the floor and the page
+   checks, and compare every view a repair touched with its picture from
+   before. Put right once what a repair broke; if that fails, undo the repair
+   and report the first fault.
+6. **Ask the same critic once more,** about the failed items and the views the
+   repairs touched. An item passes when the faults named in it are gone and no
+   repair has broken it. A fault a repair caused fails its item. One that was
+   there before and is named only now is reported as found late.
+7. **Stop there.** One return to *Explore* and one round of repair is the
+   limit.
+   - **After a return to *Explore*,** a new critic judges the new design on
+     every item. The round of repair follows if it has not been used.
+   - **After the critic's last answer,** repair only a fault a repair caused or
+     one the floor or a page check measured. Try each once, undo it if it
+     breaks anything, and list it as changed since the critic looked.
+
+   Report what still fails, and let the person decide whether more work is
+   worth it.
 
 ## Hand it over
 
 Give the person, in this order: the mock-up, what it decided in two or three
-sentences, what still fails or is not decided, and what it cost where the
-harness shows that.
+sentences, what still fails, the questions and lines that wait on them, and what
+it cost where the harness shows that.
 
 - **`DESIGN.md`** is written or changed at the project's root only on the
   person's yes, holding only what the design settled. When no one can answer,
@@ -169,10 +223,12 @@ harness shows that.
 
 ## To critique an interface that exists
 
-Screenshot it at both widths and in each state, write its *Frame* from what
-the project says, then do steps 2 and 3 of *Critique*. Report each no with its
-place and what would fix it, and whether the fault is in the idea or in the
-execution. Change nothing unasked.
+Screenshot it at both widths and in each state, write its *Frame* from what the
+project says, then do steps 2 and 3 of *Critique*, with no picked sketch and
+the *Frame* in place of the specification. P13 is judged against the *Frame*,
+and *owner* is for a fact or decision the project has not supplied. Report each
+no with its place and what would fix it, and whether the fault is in the idea
+or in the execution. Change nothing unasked.
 
 ## The pointer
 

@@ -5,8 +5,13 @@ screen on its own, never against another version of it.
 
 - **Every item must hold.** There is no average, so a strong idea does not
   buy back a broken phone view.
-- **Answer each item yes or no.** For a no, name the place on the screen and
-  what is wrong there.
+- **Answer each item yes, no or *owner*.** For a no, name the place on the
+  screen and what is wrong there.
+- ***Owner* is for what only the owner can settle:** every repair would remove
+  or visibly change something they picked, or needs a fact or decision nobody
+  has supplied. Name it and the question. It is neither a pass nor a fault to
+  repair. A fault that can be repaired with the picked thing still there is a
+  no. Where no person chose, nothing counts as picked.
 - **A no in *Purpose* or *Composition* questions the design** and can send it
   back to be thought again. A no in *Working* is repaired.
 - **The person's own word outranks the bar.** Where they reject a screen it
@@ -21,7 +26,8 @@ screen on its own, never against another version of it.
 - **P3.** **It says each thing once.** A fact is repeated only where the second
   place needs it to be understood.
 - **P4.** **It needs no instructions.** No text explains how to read a chart or
-  work a control, and none describes the limits of the prototype.
+  work a control, and none describes the limits of the prototype. A short mark
+  that says data is a sample, or a fact is missing, is not an instruction.
 - **P12.** **A stranger can follow it.** Each example is introduced before its
   detail, and does not make the offer look narrower than it is. No line judges
   how the customer works today, or names customers the project has not.
@@ -37,11 +43,17 @@ screen on its own, never against another version of it.
   something other than the words stops fitting. On a working tool this may be
   only how the data is arranged.
 - **P8.** **The same thing looks the same.** Elements of one kind share one
-  form and one alignment. A control repeated down the page stays quiet.
+  form and one alignment. A control repeated down the page stays quiet. The
+  main action may repeat at full strength where the first is out of sight.
 - **P11.** **It looks cared for.** The idea moves, or the design says why it is
   still. What looks workable answers the person. No hard join between sections
   and no sharp box is there only because nobody decided otherwise. On a
   working tool, motion need only show what changed.
+- **P13.** **Its parts agree.** Side by side, the pictures, materials, colours,
+  typefaces, effects and words suggest one thing, and it is what the
+  specification means. Nothing suggests what the subject is not. On a working
+  tool, ask only that no colour, mark or typeface suggests a status or mood the
+  data does not have.
 
 ## Working
 

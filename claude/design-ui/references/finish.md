@@ -33,14 +33,28 @@ motion:
   there from the start.
 
 One such moment a section is the most, and most sections have none. A page
-where every section fades in has no moment at all. Where the settings ask for
-`still`, say in the specification why the subject wants that. Stillness
-nobody chose reads as unfinished.
+where every section fades in has no moment at all.
+
+**An effect that follows the pointer** is an answer to the person, so it has
+to show them something about the subject. Settle four things more:
+
+- **What it says beside the page's materials.** Read it in relation, as
+  `design-concepts.md` describes.
+- **Its three moments:** spreading, resting and clearing. Draw the clearing
+  with the same care as the rest.
+- **How it looks close up.** Its edge and particles hold at twice the size,
+  still and moving, and it covers no word or figure the person needs.
+- **What a phone and a keyboard get instead:** one pass on its own, or a
+  button that plays it.
+
+Where the settings ask for `still`, say in the specification why the subject
+wants that. Stillness nobody chose reads as unfinished.
 
 ## 2. Let every part answer
 
 - **Each control has a look for rest, hover, press, focus, waiting and done.**
-  Hover looks apply only where there is a pointer.
+  Hover looks apply only where there is a pointer, and waiting and done only
+  where the control starts something that takes time.
 - **What looks workable works.** On a page that has to persuade, give the
   person one place to work the idea themselves: turn a mark on, choose a
   reader, move through the night. Its result has to tell them something.
@@ -94,7 +108,7 @@ then again as the customer it is for. Repair each of these:
 | Little motion on frequent actions, short interaction times, hover looks only with a pointer | [Freiberg][rauno] | Practitioner's list |
 | Nested corners, layered shadows, balanced headings | [Krehel][krehel], [Vercel][vercel] | Practitioners' lists |
 | Rounded forms are preferred, moderately and not by everyone | The shape module of `ui-build-reference` | Measured |
-| Joins between sections, one place to work the idea, the stranger's reading | None found | Judgement from use |
+| An effect under the pointer, joins between sections, one place to work the idea, the stranger's reading | None found | Judgement from use |
 
 No study read here shows that motion makes a page more trusted or better
 liked. Use it because it carries the idea.

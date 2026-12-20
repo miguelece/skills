@@ -200,7 +200,7 @@ The kind of imagery that carries the interface beside its type and colour.
 - **`photography`**: photographs of people, places or things.
 - **`illustration`**: drawn or rendered illustration in one consistent
   style.
-- **`graphic`**: abstract shapes, patterns, gradients or geometry.
+- **`graphic`**: abstract shapes, patterns, textures, gradients or geometry.
 - **`product`**: screenshots or renders of the product itself.
 
 ### `motion-character`

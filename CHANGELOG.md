@@ -16,6 +16,31 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-19 — ui-design (a third idea, an *owner* answer, steadier critique)
+
+- **Behaviour change.** `design-ui` reads the main parts of a page in relation:
+  what a picture, material, colour, typeface or effect suggests depends on what
+  stands beside it. This is a third idea in `design-concepts.md`, a column in
+  the specification, and item 13 of the production bar, *Its parts agree*.
+- **Behaviour change.** The critic may answer *owner* to an item only the owner
+  can settle, such as a missing business fact. It is neither a pass nor a fault
+  to repair. This removes a known limit of the first publish.
+- **Behaviour change.** The critic first writes what the page suggests from the
+  pictures alone, then judges it. It gets about twenty pictures and the measured
+  facts. Repairs are checked before it is asked once more, and a fault that a
+  repair caused is told apart from one found late.
+- **Behaviour change.** A pick that joins two sketches has rules for whose
+  button leads, what a named part replaces and which faults to repair.
+- **Added.** Guidance for an effect that follows the pointer, for choosing whom
+  a picture shows, for a logo on an unsuited ground, and for measuring the
+  contrast of words over pictures. The Cleveland and Met search notes are
+  corrected.
+- `ui-build-reference` changes only where it shares the production bar and the
+  `DESIGN.md` format.
+- **Known limits.** The page checks still give some false readings, among them
+  contrast over pictures. Repairs made after the critic's last answer are
+  listed, not judged. The skill says little about movement tied to scrolling.
+
 ### 2026-12-18 — ui-design (first publish: design-ui and ui-build-reference)
 
 - **New skill.** `design-ui` decides what an interface should be before anyone
