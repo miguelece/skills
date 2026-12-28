@@ -2,7 +2,9 @@
 
 Fill every `<...>` from disk, never from memory, and send the result as the
 worker's whole prompt. A fresh worker knows only this brief and the
-repository's own instruction files.
+repository's own instruction files. Where you tell the worker what to re-read
+or search, name everything the criterion's check covers, never less: the
+worker does what the brief says, and the rest of the check still fails.
 
 ```markdown
 You are a worker on one board task, leased by a supervisor. You run in your
@@ -21,6 +23,16 @@ checkout instead; first create your branch with
   each input the task needs at
   <absolute path in the main checkout of each ignored input the task file
   names, or "none">; never write them or copy them into your worktree.
+- <Only where the task writes a gitignored directory, on Windows: Your output
+  belongs in `<directory>`, which your worktree lacks, and a write aimed at
+  the main checkout from here is refused. Before you write there or launch a
+  subagent, link it from your worktree's root with
+  `cmd /c mklink /J <directory> <its absolute path in the main checkout>`,
+  and write through the link. A subagent you launch works in your worktree
+  too, so it writes through the same link; give each its own scratch file
+  names. After the last one returns, and before you do, remove the link alone
+  with `cmd /c rmdir <directory>`; never delete it recursively, which can
+  delete the files behind it.>
 - Authoritative files for its rules, preferred wherever this brief disagrees:
   <paths>
 - Other streams in flight, and their files, so a change there is expected:
@@ -39,6 +51,10 @@ or add a test, load the `working-conventions` skill and apply its reference
 for that moment. When every criterion's check passes, stop and report. Your
 budget is about <n> calls (<grant>); if you will need more, stop and report
 why.
+
+Wait on a long or detached run in blocks under 5 minutes, about 170 seconds
+each, checking it between them. A longer gap lets the prompt cache expire,
+and the next call pays to write your whole context to it again.
 
 <Only where the criteria do not say the branch holds no commit: Commit
 your work in your worktree, following the repository's commit convention.>
@@ -70,6 +86,9 @@ List every test you deleted, skipped or focused, each with a reason, as JSON:
 [{"test": "<path>::<name>", "change": "deleted|skipped|focused",
   "reason": "..."}]
 
+A new test that carries a skip or expected-failure marker counts as
+`skipped`, even where a criterion asks for the marker. A test both renamed
+and rewritten counts as `deleted`; one only renamed or moved needs no entry.
 `<path>::*` covers every test in a file. A change you do not declare returns
 the stream unmerged.
 

@@ -65,7 +65,10 @@ the record's `total`. When the total is incomplete (`null`, with its floor
 in `total.priced_cost_usd`), hold the task's next admission for one cycle
 and account the attempt again. Check the cap against the floor only when
 waiting cannot complete the figure: a transcript that cannot be attributed,
-or a call the price table cannot price.
+or a call at a rate its model's row lacks. Never check the cap while a model
+has no price: add its row, as at the opening, and account again. Where the
+run has its own table, pass `--prices <run-dir>/prices.json` on every
+accounting call.
 The harness bills calls no transcript holds, so the priced figure reads a few
 percent under the bill and the cap acts a little above its stated figure.
 Those calls belong to the session, not to any one attempt, and the session's

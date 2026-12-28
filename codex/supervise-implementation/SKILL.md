@@ -36,7 +36,9 @@ turn.
    here, read its fork point with `git merge-base <main line> <branch>`;
    where it differs from the lease row's `Start commit`, correct the row and
    log the correction in the record, so step 5's integrator reads the real
-   base. A stream with no branch here has nothing to read.
+   base. A stream with no branch here has nothing to read. Where the lease
+   linked an ignored directory, check that the link is gone from the worktree,
+   and remove the link alone where it is not.
 3. **Test for stalls** (see *Progress and stalls*), writing each condition to
    the allocation log. Detection only; no action yet.
 4. **Respond** to each condition: re-size, top up or escalate. Act on each
@@ -81,6 +83,13 @@ Only on the owner's word. Then:
    to 300k, recommend that the owner set the window to 300k for this session
    only (a saved environment holding `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300k`,
    or `--autocompact 300k` in a terminal). Never write a setting yourself.
+   Check too that `scripts/prices.json` holds a row for every model the
+   tranche will run on: without one the per-task cap cannot see its spend.
+   Where a row is missing, copy the table to `prices.json` in the run
+   directory, add the row from the page the table's `source` names, never
+   from memory, set `read_on`, and pass that copy with `--prices` on every
+   accounting call. Do it before anything is leased. Delete a copy an
+   earlier tranche left once the bundled table has every row.
 2. **Check the worktree base.** Read `worktree.baseRef`. Unless it is
    `"head"`, a worker's worktree starts from the remote's default branch and
    misses everything integrated in this tranche. Recommend that the owner set
@@ -169,6 +178,14 @@ Launch it from [references/worker-brief.md](references/worker-brief.md),
 filled from disk, with the criteria in the brief. A new attempt always
 starts from a clean worktree; a failed attempt's worktree is kept while an
 entry about it is open.
+
+**A task that writes a gitignored directory**, such as a private source
+layer, needs a route to it, because a worktree holds tracked files only. Name
+the directory at the lease, in the record's *Scope*. On Windows, keep the
+brief's block that links it with a directory junction, which git's ignore
+rule covers. On any other system, lease the task in the main checkout, one
+worker at a time: an ignore rule ending in `/` does not cover a symbolic
+link, and git refuses to check a path beyond one.
 
 ## Progress and stalls
 
@@ -298,8 +315,10 @@ the record's verdicts parse, because the gate's scan and test check read them
 with the same parser and stop on the same exit: from the repository holding
 the record, run `scripts/scan_tranche.py --repo <path> --base <tranche base>
 --tip HEAD --record <record>` once, its report redirected to a file in
-`<run-dir>`; only its exit code is read. On an exit 2 naming a verdict
-bullet, rewrite that verdict into the form
+`<run-dir>`; read its exit code and its `record.log_rows`. Correct each row
+under `ahead`, which is dated after its own commit, to the time its cycle
+read from the clock, or to its commit's time where no read was kept. On an
+exit 2 naming a verdict bullet, rewrite that verdict into the form
 [references/run-state.md](references/run-state.md) gives, every field kept,
 and re-run it until it exits 0. An exit 2 for any other cause, such as a
 commit the repository does not have, is logged in the record for the gate

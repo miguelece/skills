@@ -23,6 +23,11 @@ that commits to the main line while you run, and you never push.
 
 ## Steps
 
+Before every commit below, stage by explicit paths, check that each `git add`
+succeeded rather than chaining the commit after it, and read
+`git diff --cached --stat` against the message: a commit that lacks a file
+its message describes leaves the board in a state its validator refuses.
+
 1. **Check that the lease is still current**: the lease table at
    <path to .supervise-implementation/leases.md> still shows this attempt as
    `integrating`, not `parked` or `released`. If not, stop and report; a

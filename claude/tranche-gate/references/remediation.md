@@ -64,6 +64,8 @@ making it.
   or output.
 - A task id or opaque label in the shipped prose the repository declares
   (D13).
+- A table or figure of results that no committed command rebuilds (D14):
+  committing the script that made it, or running it again, is the owner's call.
 - A test deleted or weakened while its subject remains (D6).
 - Any behaviour change: removing a feature or an option (D7), a changed
   failure path (D8), a dependency (D12).

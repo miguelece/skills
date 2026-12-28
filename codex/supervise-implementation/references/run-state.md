@@ -18,6 +18,7 @@ Never put run files under the board folder: the board validator reads every
 .supervise-implementation/
 ├── .gitignore          # one line: *
 ├── leases.md           # the lease table
+├── prices.json         # only where the bundled table lacks a model's row
 ├── declared/           # each attempt's declared test changes, as JSON
 │   └── <task>-<attempt>.json
 ├── drafts/             # the analyst's draft entries
@@ -80,6 +81,8 @@ these, in this order:
 
 - At opening: <task ids>.
 - Joined: <task id>, <date>, `part-of` <tranche item>.
+- Writes an ignored directory: <task id>: <directory>, <linked into the
+  worktree | leased in the main checkout>; no line when no task does.
 
 ## Allocation log
 

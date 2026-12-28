@@ -16,6 +16,24 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-28 — task-board-management (5.6 model prices, clearer briefs, a fourteenth gate item)
+
+- **Behaviour change.** `supervise-implementation` prices `claude-opus-5-6` and
+  `claude-sonnet-5-6`, reads another price table with
+  `account_attempt.py --prices <file>`, and checks at the opening that every
+  model the tranche will use has a price.
+- **Behaviour change.** The worker brief says to declare a new test's skip
+  marker and a rewritten rename, to wait in blocks shorter than the prompt
+  cache's life, and to re-read a criterion's whole check. The integrator reads
+  the staged diff before each commit.
+- **Behaviour change.** `tranche-gate` has a fourteenth item: a table or figure
+  of results that no committed command rebuilds. It is only reported.
+- **Added.** A tested route for a worker whose task writes a gitignored
+  directory: a directory junction on Windows, the main checkout elsewhere.
+- **Added.** The tranche scan lists allocation-log rows dated after their own
+  commit. The supervisor corrects them at the close, and the gate reports any
+  left.
+
 ### 2026-12-28 — research-tooling (a decline keeps its reason; no captures lost in a worktree)
 
 - **Behaviour change.** `capture-knowledge` refuses to name a capture path in a

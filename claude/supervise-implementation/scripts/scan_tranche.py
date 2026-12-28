@@ -28,6 +28,15 @@ verifies each against the code before it acts on it.
   this one cannot see, and is listed under `record.elsewhere` as
   `<task> merged <sha> in <repository>`, counted in neither `attributed` nor
   `ignored`.
+- **record.log_rows**: how many rows of the record's `## Allocation log` hold a
+  `Date` this could read (`YYYY-MM-DD HH:MM`, with an offset or in the zone
+  of the row's commit), and under `ahead` each one dated after the commit
+  `git blame` gives for its line. A row's time is read from the clock before
+  its commit, so one ahead of it was estimated. The record is read from disk,
+  so an uncommitted row is compared with the clock, and a row corrected since
+  is not listed. One estimated ahead but committed later still is missed.
+  `null` when the record has no such section or git does not track it. A row
+  listed never changes the exit code.
 - **churn** (D1): files two or more units changed, and lines one commit added
   and a later one removed inside the tranche, followed across renames.
 - **clones** (D3): Python functions and methods whose syntax trees are equal
@@ -112,6 +121,7 @@ import tokenize
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 
@@ -459,6 +469,49 @@ def scanned_merges(repo: Path, record: Path) -> tuple[list[tuple[str, int, str]]
         else:
             elsewhere.append(f"{task} merged {sha} in {owner}")
     return here, elsewhere
+
+
+LOG_DATE = re.compile(r"^\|\s*(\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?:\s*([+-]\d{2}):?(\d{2}))?\s*\|")
+
+
+def log_rows(record: Path) -> dict | None:
+    """The allocation log's dated rows, and those dated after their own commit."""
+    try:
+        blame = git(record.resolve().parent, "blame", "--line-porcelain", "--", record.name)
+    except (GitError, OSError):
+        return None
+    read, ahead, in_section, found = 0, [], False, False
+    entry: dict[str, str] = {}
+    number = 0
+    for raw in blame.decode("utf-8", "replace").split("\n"):
+        if not raw.startswith("\t"):
+            key, _, value = raw.partition(" ")
+            entry["commit" if len(key) in (40, 64) else key] = key if len(key) in (40, 64) else value
+            continue
+        number, line = number + 1, raw[1:]
+        if line.startswith("## "):
+            in_section = line.strip() == "## Allocation log"
+            found = found or in_section
+        match = LOG_DATE.match(line) if in_section else None
+        if match is None:
+            continue
+        zone = entry["committer-tz"]
+        offset = f"{match[2]}{match[3]}" if match[2] else zone
+        try:
+            dated = datetime.strptime(f"{match[1]} {offset}", "%Y-%m-%d %H:%M %z")
+        except ValueError:
+            continue
+        read += 1
+        committed = datetime.fromtimestamp(
+            int(entry["committer-time"]), datetime.strptime(zone, "%z").tzinfo)
+        if dated > committed:
+            ahead.append({
+                "line": number,
+                "date": line.split("|")[1].strip(),
+                "commit": entry["commit"] if entry["commit"].strip("0") else "uncommitted",
+                "committed": f"{committed:%Y-%m-%d %H:%M} {zone[:3]}:{zone[3:]}",
+            })
+    return {"read": read, "ahead": ahead} if found else None
 
 
 @dataclass
@@ -1110,6 +1163,7 @@ def report(repo: Path, base: str, tip: str, record: Path | None, board: str | No
         "attribution": "record" if record is not None else "first-parent",
         "record": None if record is None else {
             "path": record.as_posix(), "ignored": ignored, "attributed": attributed, "elsewhere": elsewhere,
+            "log_rows": log_rows(record),
         },
         "excluded": [{"path": path, "side": side, "lines": list(span)} for path, side, span in sorted(hit)],
         "size": size_of(repo, base, tip, diff, board),

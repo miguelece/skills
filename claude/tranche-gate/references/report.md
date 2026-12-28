@@ -88,6 +88,8 @@ the row finds a commit whose message carries no finding ids.
   in its place. Or "none".
 - Not checked: D13 <each `task_refs_not_checked` entry of the scan>, or
   "none".
+- Log rows dated after their commit: <each `record.log_rows` entry under
+  `ahead`>, "none", or "not checked" where the scan gives `null`.
 - D6 declared: <test>, <change>, declared by <task>: <reason>; or "none".
 - D6 declared, nothing matched: <each `declared_unmatched` entry>, or "none".
 
@@ -107,7 +109,7 @@ the row finds a commit whose message carries no finding ids.
 
 ### Proposals
 
-- <a defect outside D1 to D13>: <evidence, path:name>. For the owner to add to
+- <a defect outside D1 to D14>: <evidence, path:name>. For the owner to add to
   the checklist or not; never remediated.
 ```
 

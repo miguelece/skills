@@ -1,6 +1,6 @@
 # The tranche checklist
 
-Thirteen items, closed for a tranche. The gate looks for these and nothing else.
+Fourteen items, closed for a tranche. The gate looks for these and nothing else.
 A defect that fits none of them goes in the report as a proposal to add to the
 list, with its evidence; it is not remediated.
 
@@ -25,6 +25,12 @@ the owner.
 | D11 | Drift from the repository's conventions, including a bad local pattern copied | The repository's own linters and contract tests; judged against its agent instructions and standards | Structural, even in published files, when the tranche introduced it; a recurring one is also a guidance candidate |
 | D12 | Dependency and hard-coded-value hygiene: new or unpinned dependencies, absolute paths | The diff of every manifest and lockfile; a search of added lines for absolute home paths | Report |
 | D13 | Task references: a task id in code, tests, manifests or the shipped prose the repository declares, or an opaque label (one or two capitals and one or two digits) used outside the document that defines it | Scan `task_refs`: `id` and `label` hits on added lines | Comments and docstrings structural, rewritten to state the reason the reference carried; in the shipped prose the repository declares, report |
+| D14 | Unreproducible result: a table or figure of results the tranche added to a committed document outside the board, with no committed command that rebuilds it | Judged: for each one, the command the document or the repository's own instructions name, and whether its script and inputs are committed, or the document says how to obtain them | Report |
+
+**D14 asks where a result came from, not whether it is right.** Raw files that
+git ignores are fine when a committed command makes them again. A result
+measured once, by hand or in a setting that cannot be repeated, passes when the
+document says so and gives its date and method.
 
 **D5 and D7 need criteria.** For a task with no `## Acceptance criteria`
 section, write "not checked: no criteria" against both.

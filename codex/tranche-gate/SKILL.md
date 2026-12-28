@@ -1,6 +1,6 @@
 ---
 name: tranche-gate
-description: 'Gate a closed tranche, or any batch of agent commits, before the owner''s review: scan base to tip against a closed checklist of thirteen defects (churn, reinvented helpers, duplication, dead code, surplus or weakened tests, over-building, leftovers and more), remediate only behaviour-preserving cleanup of what the batch introduced in revertable local commits, and append one report to the tranche record. Use when supervise-implementation closes a tranche, or when asked to "run the tranche gate", "gate this batch", "clean up what the agents left", or to analyse and remediate a range of agent-written commits before packaging.'
+description: 'Gate a closed tranche, or any batch of agent commits, before the owner''s review: scan base to tip against a closed checklist of fourteen defects (churn, reinvented helpers, duplication, dead code, surplus or weakened tests, over-building, leftovers and more), remediate only behaviour-preserving cleanup of what the batch introduced in revertable local commits, and append one report to the tranche record. Use when supervise-implementation closes a tranche, or when asked to "run the tranche gate", "gate this batch", "clean up what the agents left", or to analyse and remediate a range of agent-written commits before packaging.'
 ---
 
 # Gate a tranche
@@ -129,7 +129,7 @@ validator reads every `.md` there. `git clean -x` deletes it.
    dismiss or report each with its reason: a candidate list read once at the
    scan is lost to a compaction before its chunk comes up. In each chunk,
    judge only two things: the detectors' candidates that fall in it, and D2,
-   D7, D8 and D10, which no detector settles. Judge against
+   D7, D8, D10 and D14, which no detector settles. Judge against
    [references/checklist.md](references/checklist.md) and nothing else. The
    list is closed: style and correctness bugs are out, and a defect outside
    it goes in the report as a proposal to add to the list, never as a

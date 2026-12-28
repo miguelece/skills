@@ -24,6 +24,11 @@ one JSON record with the figures the supervisor's allocation log needs:
     scripts/account_attempt.py --sessions <run-dir>/leases.md \\
         --project ~/.claude/projects/<project> [--json]
 
+`--prices FILE` reads the price table from FILE instead, in every mode, so a
+run can price a model released after the bundled table was read: copy
+`prices.json`, add the model's row from the page its `source` names, set
+`read_on`, and pass the copy.
+
 Counting rules:
 
 - **An API call is one distinct message id carrying usage.** A streamed
@@ -132,7 +137,8 @@ prints the same rows as JSON, each with its status. A lease row whose
 transcript is not found is named on stderr and the run exits 1, never dropped.
 
 Standard library only, deterministic, and no network. Exits 0 with a record,
-2 when the transcript, project folder or lease table cannot be read.
+2 when the transcript, project folder, lease table or price table cannot be
+read.
 """
 
 from __future__ import annotations
@@ -1070,6 +1076,15 @@ def account(
     }
 
 
+def read_prices(path: Path) -> dict:
+    """The price table at `path`; ValueError when it is not one."""
+    table = json.loads(path.read_text(encoding="utf-8"))
+    bundled = json.loads(PRICES.read_text(encoding="utf-8"))
+    if not isinstance(table, dict) or bundled.keys() - table.keys():
+        raise ValueError(f"it needs the keys {', '.join(sorted(bundled))}")
+    return table
+
+
 def print_sessions(leases_path: Path, project: Path, as_json: bool, table: dict) -> int:
     """Print the session table; exit 1 naming each lease row with no transcript."""
     if not project.is_dir():
@@ -1103,6 +1118,10 @@ def main(argv: list[str] | None = None) -> int:
         "--also-check", action="append", default=[], metavar="NAME",
         help="count this script name as a checker for this run when it is run with "
         "--check (repeatable)",
+    )
+    parser.add_argument(
+        "--prices", type=Path, default=PRICES, metavar="FILE",
+        help="read the price table from FILE instead of the one beside this script",
     )
     parser.add_argument(
         "--reconcile", action="store_true",
@@ -1139,7 +1158,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--sessions and --project go together")
     if args.json and args.sessions is None:
         parser.error("--json goes with --sessions")
-    table = json.loads(PRICES.read_text(encoding="utf-8"))
+    try:
+        table = read_prices(args.prices)
+    except (OSError, ValueError) as error:
+        print(f"error: cannot read the price table at {args.prices}: {error}", file=sys.stderr)
+        return 2
     if args.sessions is not None:
         return print_sessions(args.sessions, args.project, args.json, table)
     if args.match_rate is not None:
