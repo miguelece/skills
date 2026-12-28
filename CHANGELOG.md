@@ -16,6 +16,14 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-28 — quality-of-life (the commit convention without `/commit`)
+
+- **Behaviour change.** `working-conventions` gives a commit or pull request the
+  commit convention when nobody typed `/commit`. It sets the form only: when to
+  commit stays the user's decision, and `commit` still runs only when typed.
+- **Added.** The commit convention covers a pull request's title and
+  description, and says to stage by path.
+
 ### 2026-12-28 — task-board-management (5.6 model prices, clearer briefs, a fourteenth gate item)
 
 - **Behaviour change.** `supervise-implementation` prices `claude-opus-5-6` and

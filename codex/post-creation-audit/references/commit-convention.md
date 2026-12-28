@@ -1,8 +1,9 @@
 # Commit convention
 
-The single canonical statement of this commit format. `commit` and
-`post-creation-audit` both defer to this file rather than restating it, so the
-rules cannot drift apart between them.
+The single canonical statement of this commit format. `commit`,
+`post-creation-audit` and `working-conventions` all defer to this file rather
+than restating it, so the rules cannot drift apart between them. It says what a
+commit looks like, never when to make one: that is the user's decision.
 
 ## Format
 
@@ -72,9 +73,21 @@ If your project requires AI-contribution disclosure, invert this section; the
 rest of the convention is unaffected. Either way the policy is explicit rather
 than incidental: do not let a tool's default decide your history for you.
 
+## Pull requests
+
+- **Commit what is outstanding by these rules first**, whatever asked for the
+  pull request: a button or a tool's own instructions may say only "commit
+  anything outstanding".
+- The title follows *Summary*, in the *Format* above where the pull request is
+  one change.
+- *Authorship* holds for the title and the description too: no agent named as
+  an author, and no "generated with" line. Strip one a tool appends.
+
 ## Splitting a session into commits
 
 - One coherent change per commit. A commit should be revertible on its own.
+- Stage by path, after looking at each file. `git add -A` takes in whatever
+  else is in the tree.
 - Do not mix a refactor with a behavior change. Land the refactor first, prove
   it is inert, then change behavior on top.
 - Tests belong with the change they cover, unless they are a standalone
