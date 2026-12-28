@@ -379,7 +379,7 @@ records, and a hand-off is recorded only once it has happened, as
 | The index of records, with their status and confidence, one table per tracked layer | **yes** — regenerated from frontmatter, never hand-edited |
 | A record's directory | **no** — keyed to kind, and changed only by a deliberate re-classification |
 | A record's regime, status, confidence | **no** — declared in frontmatter |
-| The undigested captures: each untracked-layer file no tracked record's `sources` names, less those `declined-captures.txt` names | **yes** — listed by `index.py --undigested`, never stored; the decline list it subtracts is hand-written and tracked at the base root, one line per declined capture, its name and the date |
+| The undigested captures: each untracked-layer file no tracked record's `sources` names, less those `declined-captures.txt` names | **yes** — listed by `index.py --undigested`, never stored; the decline list it subtracts is hand-written and tracked at the base root, one line per declined capture, its name, the date and the reason |
 | The outflow: each tracked record, with the records in other layers whose `sources` name it, and the records nothing names | **yes** — listed by `index.py --outflow`, never stored |
 | The citation graph around one record: tracked records and the private-layer names their `sources` give, within a depth | **yes** — drawn by `index.py --graph` as Mermaid source, never stored |
 | The glossary in a base's `README.md`: the entries of `research-base-glossary.md`, which ships beside this contract | **yes** — written by `index.py` between the glossary markers, only where a README carries them, and reported stale by `--check` when the glossary changes |

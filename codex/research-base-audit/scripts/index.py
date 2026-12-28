@@ -46,10 +46,11 @@ names, and writes nothing. A name matches an entry given as the layer-relative
 path, as that path without `.md`, or as a directory prefix ending `/`; a decline
 line matches the same way. Undigested is therefore derived, never stored. The
 decline list is hand-written and tracked at the base root, one line per declined
-capture: its name and the date it was declined (`YYYY-MM-DD`), separated by a
-space; blank lines are skipped. An absent list is an empty one. A line that does
-not parse is reported with `decline-line-malformed`, naming the line, and the
-mode exits 2 and lists nothing rather than guess what was meant.
+capture: its name, the date it was declined (`YYYY-MM-DD`) and the reason,
+which is the rest of the line, separated by spaces; a line with no reason is
+still valid, and blank lines are skipped. An absent list is an empty one. A
+line that does not parse is reported with `decline-line-malformed`, naming the
+line, and the mode exits 2 and lists nothing rather than guess what was meant.
 
 **`--outflow` lists, for each tracked record, the tracked records in other
 layers whose `sources` name it**, one line per record, `<record> <- <citers>`,
@@ -355,7 +356,7 @@ def declined_entries(base: Path) -> tuple[list[str], list[validate_base.Finding]
         if not line.strip():
             continue
         fields = line.split()
-        valid = len(fields) == 2 and DECLINE_DATE.fullmatch(fields[1]) is not None
+        valid = len(fields) >= 2 and DECLINE_DATE.fullmatch(fields[1]) is not None
         if valid:
             try:
                 date.fromisoformat(fields[1])
@@ -364,7 +365,7 @@ def declined_entries(base: Path) -> tuple[list[str], list[validate_base.Finding]
         if not valid:
             refusals.append((
                 f"{DECLINE_FILE}:{number}", "decline-line-malformed",
-                f"expected '<name> <YYYY-MM-DD>', got {line.strip()!r}",
+                f"expected '<name> <YYYY-MM-DD> [<reason>]', got {line.strip()!r}",
             ))
             continue
         entries.append(fields[0])

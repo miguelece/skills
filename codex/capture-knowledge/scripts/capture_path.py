@@ -17,6 +17,10 @@ private:
   whose ignore rule is missing, or a base outside a repository, is
   `capture-not-ignored`: the declaration is a claim, the ignore rule is what
   keeps the file out of a commit;
+- in a linked git worktree the layer's directory must be there: a worktree
+  holds tracked files only, so a capture written to a directory made for it
+  would be lost with the worktree (`private-layer-not-in-worktree`). Anywhere
+  else an absent directory is a base that has no capture yet;
 - the slug is kebab-case and the date is `YYYY-MM-DD`, so neither can lead out
   of the layer (`slug-invalid`, `date-invalid`);
 - an existing capture is never overwritten (`capture-exists`).
@@ -62,6 +66,15 @@ def private_layer(base: Path) -> str:
     return private[0]
 
 
+def in_linked_worktree(base: Path) -> bool:
+    dirs = subprocess.run(
+        ["git", "-C", str(base.resolve()), "rev-parse", "--path-format=absolute",
+         "--git-dir", "--git-common-dir"],
+        capture_output=True, text=True, encoding="utf-8", check=False,
+    ).stdout.splitlines()
+    return len(dirs) == 2 and dirs[0] != dirs[1]
+
+
 def capture_path(base: Path, slug: str, date: str) -> Path:
     if not SLUG.match(slug):
         raise Refused("slug-invalid", f"{slug!r} is not a kebab-case slug")
@@ -75,6 +88,11 @@ def capture_path(base: Path, slug: str, date: str) -> Path:
     if ignored.returncode != 0:
         raise Refused("capture-not-ignored",
                       f"git does not ignore {path.name} in the private layer")
+    if not path.parent.is_dir() and in_linked_worktree(base):
+        raise Refused("private-layer-not-in-worktree",
+                      f"this linked worktree holds no {path.parent.name}/, and a capture "
+                      "written here is lost with it; run from the main checkout, or link "
+                      "its directory here first")
     if path.exists():
         raise Refused("capture-exists", f"{path.name} exists; choose another slug")
     return path

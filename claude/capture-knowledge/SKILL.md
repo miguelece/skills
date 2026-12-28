@@ -75,12 +75,14 @@ resolves itself; the script is
 [scripts/capture_path.py](scripts/capture_path.py), and its docstring carries
 every refusal. It reads `base.json` through
 [scripts/validate_base.py](scripts/validate_base.py)'s reader, picks the one
-untracked layer of kind `source`, checks that git ignores the path, and prints
+untracked layer of kind `source`, checks that git ignores the path and that a
+linked worktree really holds the layer, and prints
 `<base>/<layer>/<date>-<slug>.md`. It writes nothing.
 
 **Write the capture only to the path it prints.** Exit 2 is a refusal with its
 rule id in brackets: report it and stop, or, for `capture-exists`, choose
-another slug. A refusal is never routed around by writing elsewhere.
+another slug. A refusal is never routed around by writing elsewhere, or by
+creating the layer's directory in a worktree, which is removed with it.
 
 ## 4. Write the capture
 

@@ -36,8 +36,10 @@ A digest takes each listed capture to one or more of three exits:
 - **a finding**, filed or amended by the *Procedure* below;
 - **an idea**, filed or amended from the capture's *Candidate ideas* by
   *Filing an idea*;
-- **a decline**, one line on the decline list: the capture's name and the date,
-  separated by a space.
+- **a decline**, one line on the decline list: the capture's name, the date and
+  the reason, as `<name> <YYYY-MM-DD> <reason>`. Write the reason in a few
+  words that stand on their own, so a later re-read need not reopen the
+  capture. Older lines without one stay valid.
 
 A capture that a finding's or an idea's `sources` names leaves the listing
 either way, so one that yields only an idea needs no decline.

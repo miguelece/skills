@@ -16,6 +16,15 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-28 — research-tooling (a decline keeps its reason; no captures lost in a worktree)
+
+- **Behaviour change.** `capture-knowledge` refuses to name a capture path in a
+  linked git worktree that lacks the private layer. The capture would have been
+  lost with the worktree.
+- **Added.** A line on the decline list may carry the reason after the date, and
+  `synthesize-research` asks for one on each new decline. Lines without a reason
+  stay valid.
+
 ### 2026-12-19 — ui-design (a third idea, an *owner* answer, steadier critique)
 
 - **Behaviour change.** `design-ui` reads the main parts of a page in relation:
