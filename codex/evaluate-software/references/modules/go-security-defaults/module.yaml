@@ -273,12 +273,22 @@ checks:
       whose source cannot be read, leaves the case unresolved. An
       `id_token` traced to the request, its header, a cookie, the body or
       the query, such as one a browser or mobile app posts after signing in
-      on its own, is still this defect. A service that relies on a gateway or
-      proxy in front of it to verify the token is named as unresolved, since
-      whether every route to it passes that gateway is not in the code read.
-      A call through any other JWT library, `gopkg.in/square/go-jose.v2`,
-      `github.com/dgrijalva/jwt-go` and `jwx` v4 included, is named as
-      unresolved.
+      on its own, is still this defect. Nor are the claims of a signed UserInfo
+      response the server itself fetches from the identity provider's userinfo
+      endpoint, traced in the code read to a request it sends there, under the
+      token-endpoint case's client and URL conditions above, each read with that
+      request and the userinfo URL in place of the token request and token URL,
+      since OpenID Connect makes a certificate check of the responding provider
+      the first step in validating any UserInfo response and its signature only
+      a recommended one; a userinfo URL taken from a discovery document counts
+      as one whose source cannot be read, and no `sub` comparison with the ID
+      token is required. A UserInfo response not traced to such a request, such
+      as one a browser or mobile app posts, is still this defect. A service that
+      relies on a gateway or proxy in front of it to verify the token is named
+      as unresolved, since whether every route to it passes that gateway is not
+      in the code read. A call through any other JWT library,
+      `gopkg.in/square/go-jose.v2`, `github.com/dgrijalva/jwt-go` and `jwx` v4
+      included, is named as unresolved.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -299,13 +309,14 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://codeql.github.com/codeql-query-help/go/go-missing-jwt-signature-check/
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponseValidation
       - https://github.com/golang-jwt/jwt/blob/v5.4.0/parser.go
       - https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/semmle/go/security/MissingJwtSignatureCheckCustomizations.qll
       - https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/ext/github.com.golang-jwt.jwt.model.json
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/rsa/fips.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ecdsa/ecdsa.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ed25519/ed25519.go
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, hand-split-is-the-unverified-parse-no-model-reads]
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, hand-split-is-the-unverified-parse-no-model-reads]
   - id: go-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -400,10 +411,17 @@ checks:
       token URL, over an HTTP client that does not set
       `InsecureSkipVerify: true` and a token URL not written `http://`, since
       the server fetched it for itself and no one presents it, while a client or
-      token URL whose source cannot be read leaves the case unresolved; and a
-      call with signature verification off, which
-      `go-security-defaults/jwt-signature-not-verified` reads. A call through
-      any other JWT library is named as unresolved.
+      token URL whose source cannot be read leaves the case unresolved; under
+      the same three forms, the claims of a signed UserInfo response the server
+      itself fetches from the identity provider's userinfo endpoint, traced in
+      the code read to a request it sends there, under the conditions of the
+      token-endpoint item before this one, each read with that request and the
+      userinfo URL in place of the token request and token URL, a userinfo URL
+      taken from a discovery document counting as one whose source cannot be
+      read, with no `sub` comparison required, while a UserInfo response not
+      traced to such a request is still reported; and a call with signature
+      verification off, which `go-security-defaults/jwt-signature-not-verified`
+      reads. A call through any other JWT library is named as unresolved.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -425,6 +443,7 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/jwt.go
       - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jwt/jwt.go
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponseValidation
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
       - https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3
       - https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1
@@ -439,7 +458,7 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/options_gen.go
       - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/validate.go
       - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options_gen.go
-    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time]
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`

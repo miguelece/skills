@@ -160,9 +160,18 @@ checks:
       source cannot be read, leaves the case unresolved. An `id_token` traced to
       the request, its header, a cookie, the body or the query, such as one a
       browser or mobile app posts after signing in on its own, is still this
-      defect. A service that relies on a gateway or proxy in front of it to
-      verify the token is named as unresolved, since whether every route to it
-      passes that gateway is not in the code read.
+      defect. Nor are the claims of a signed UserInfo response the server itself
+      fetches from the identity provider's userinfo endpoint, traced in the code
+      read to a request it sends there, under the token-endpoint case's
+      certificate-check, switch and URL conditions above, each read with that
+      request and the userinfo URL in place of the token request and token URL,
+      since OpenID Connect makes a certificate check of the responding provider
+      the first step in validating any UserInfo response and its signature only
+      a recommended one; no `sub` comparison with the ID token is required. A
+      UserInfo response not traced to such a request, such as one a browser or
+      mobile app posts, is still this defect. A service that relies on a gateway
+      or proxy in front of it to verify the token is named as unresolved, since
+      whether every route to it passes that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -178,6 +187,7 @@ checks:
       - https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
       - https://github.com/auth0/jwt-decode/blob/v4.0.0/lib/index.ts
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponseValidation
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
@@ -190,7 +200,9 @@ checks:
       - received-jwt-claims-may-choose-the-key
       - jwt-decode-functions-do-not-verify
       - jwt-simple-and-jwt-decode-skip-verification
+      - node-verify-calls-answer-true-or-false
       - oidc-token-endpoint-id-token-rests-on-tls
+      - oidc-userinfo-response-rests-on-tls
       - node-tls-checks-certificates-unless-turned-off
       - node-tls-off-switch-is-read-per-connection
   - id: typescript-security-defaults/jwt-claims-not-validated
@@ -270,8 +282,14 @@ checks:
       value the code read gives it when none is configured and is unresolved
       where the code read gives none, a client, token URL or helper whose source
       or value cannot be read, a discovery document's included, leaves the case
-      unresolved, and a token traced to the request is still reported; and a
-      decode with no verify, which
+      unresolved, and a token traced to the request is still reported; under the
+      audience form too, the claims of a signed UserInfo response the server
+      itself fetches from the identity provider's userinfo endpoint, traced in
+      the code read to a request it sends there, under the conditions of the
+      token-endpoint item before this one, each read with that request and the
+      userinfo URL in place of the token request and token URL, with no `sub`
+      comparison required, while a UserInfo response not traced to such a
+      request is still reported; and a decode with no verify, which
       `typescript-security-defaults/jwt-signature-not-verified` reads.
     severity: high
     rationale: >-
@@ -289,6 +307,7 @@ checks:
       - https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
       - https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
       - https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponseValidation
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/tls.md
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/cli.md
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
@@ -303,6 +322,7 @@ checks:
       - audience-is-checked-only-when-named
       - logout-hint-is-accepted-after-expiry
       - oidc-token-endpoint-id-token-rests-on-tls
+      - oidc-userinfo-response-rests-on-tls
       - node-tls-checks-certificates-unless-turned-off
       - node-tls-off-switch-is-read-per-connection
   - id: typescript-security-defaults/secret-compared-by-plain-equality

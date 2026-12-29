@@ -324,6 +324,29 @@ app.get("/callback", async (req, res) => {
 });
 ```
 
+**Not this defect, a signed userinfo response.** The server sends its own
+GET, with the access token from its code exchange, to the provider's `https`
+userinfo URL written in the code, with Node's certificate checks left on,
+and decodes the signed response unverified. The checked channel to the
+provider stands in for the signature, as it does at the token endpoint. A
+userinfo JWT the browser posted would be reported:
+
+```typescript
+import type { Request } from "express";
+import { decodeJwt } from "jose";
+
+const USERINFO_URL = "https://idp.example.com/userinfo";
+
+async function signIn(req: Request, accessToken: string): Promise<void> {
+  const response = await fetch(USERINFO_URL, {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) throw new Error("userinfo request failed");
+  const claims = decodeJwt(await response.text());
+  req.session.userId = claims.sub;
+}
+```
+
 ## typescript-security-defaults/jwt-claims-not-validated
 
 **Bad, expiry.** The session cookie's token is verified with its expiry

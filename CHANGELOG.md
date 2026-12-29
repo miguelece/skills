@@ -16,6 +16,28 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-29 — software-evaluation (four corrections to the JWT and TLS checks)
+
+- **Behaviour change.** `python-security-defaults/tls-capped-below-1-3` now
+  reports an `ssl.SSLContext` built on `ssl.PROTOCOL_SSLv3`, which exists only
+  where the linked OpenSSL was built with SSLv3.
+- **Behaviour change.** `python-security-defaults/jwt-claims-not-validated` no
+  longer reports a decode that every path before it in the same function keeps
+  from running. A decode in a function nothing calls, or behind a configuration
+  value, is still read.
+- **Behaviour change.** `python-security-defaults/jwt-signature-not-verified` no
+  longer reports a hand-written decode whose code checks the signature over the
+  bytes decoded from the claims segment, as the Go and TypeScript checks
+  already did.
+- **Behaviour change.** `jwt-signature-not-verified` and
+  `jwt-claims-not-validated` in `go-security-defaults` and
+  `typescript-security-defaults` no longer report a signed UserInfo response the
+  server fetched itself over a checked TLS channel, as the Python checks already
+  did. A userinfo URL taken from a discovery document leaves the case
+  unresolved, and a response that arrives in the request is still reported.
+- **Added.** The TypeScript signature check cites what Node's `crypto.verify`
+  and `subtle.verify` return on a bad signature.
+
 ### 2026-12-29 — task-board-management (the supervisor reads what its session spends)
 
 - **Behaviour change.** `supervise-implementation` reads the whole session's

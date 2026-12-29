@@ -37,7 +37,7 @@ sources:
     url: https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
     date: 2022-12-21
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 12.2, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: node-tls-v24
@@ -346,6 +346,16 @@ findings:
       `jwt-decode`'s module.
     confidence: evidenced
     sources: [jwt-simple-source, jwt-decode-source, codeql-js-jwt-model]
+  - id: node-verify-calls-answer-true-or-false
+    claim: >-
+      Node's `crypto.verify` returns `true` or `false` by whether the
+      signature is valid for the data and key given, or passes that boolean to
+      its callback, and Web Crypto's `subtle.verify` returns a promise that
+      resolves with `true` or `false` the same way, for an HMAC key as for a
+      public one. Each checks only the data it is handed, and its answer
+      refuses nothing until the code acts on it.
+    confidence: evidenced
+    sources: [node-crypto-v24, node-webcrypto-v24]
   - id: jwt-expiry-must-be-enforced
     claim: >-
       A JWT must not be accepted for processing on or after the time its
@@ -408,6 +418,20 @@ findings:
       must check the server's certificate whenever TLS is used (section
       16.17), so a client that skips the check has no validation to stand
       in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
+    confidence: evidenced
+    sources: [openid-connect-core]
+  - id: oidc-userinfo-response-rests-on-tls
+    claim: >-
+      OpenID Connect Core 1.0 requires TLS for every call to the UserInfo
+      endpoint (section 5.3), and the client's first step in validating any
+      UserInfo response is a TLS server certificate check that the provider
+      responding is the intended one (section 5.3.4); a signed response's
+      signature the client only SHOULD validate, after that check. The
+      response is a plain JSON object over that channel unless the client
+      registered for a signed or encrypted one (section 5.3.2), and section
+      5.3.4 asks no `aud` or `exp` check of it. So a client that fetched the
+      response itself over a checked channel holds the tie to the issuer the
+      default unsigned response rests on.
     confidence: evidenced
     sources: [openid-connect-core]
   - id: node-tls-checks-certificates-unless-turned-off
@@ -741,8 +765,10 @@ was then corrected, also on its own approval, so that a check against
 a record no longer passes a path that never writes it. The signature
 check's hand-written decode was later narrowed, approved the same way, to
 count a signature the code checks by hand as the verify, read at Node's
-`v24.24.0` crypto and Web Crypto documentation. How each was narrowed is
-below.
+`v24.24.0` crypto and Web Crypto documentation. Both JWT checks were then
+corrected, approved the same way, to pass a signed UserInfo response the server
+fetched itself, read in OpenID Connect Core at the sections its title names. How
+each was narrowed is below.
 
 ## How each check was decided
 
@@ -808,7 +834,9 @@ below.
   `crypto.timingSafeEqual`, or a `crypto.verify` or Web Crypto `subtle.verify`,
   refusing a mismatch. A hand signature check over input holding the segment the
   claims are decoded from, or the bytes decoded from it, ties those claims to
-  the key holder as a library verify does, so it counts as the verify, except on
+  the key holder as a library verify does, provided the code refuses a token on
+  a `false`, which is all `crypto.verify` and `subtle.verify` give for a bad
+  signature, the second through a promise, so it counts as the verify, except on
   a branch that skips it, while a check over input without that segment ties
   nothing the decision reads.
 - **A token-endpoint ID token.** One source exempts a token outright from
@@ -834,7 +862,19 @@ below.
   trust store, such as `NODE_EXTRA_CA_CERTS` gives, still performs the
   certificate check OpenID Connect asks for, so only a switch that turns the
   check off undoes the exemption, and a switch only a test run sets is read as a
-  decode in a test is.
+  decode in a test is. A signed UserInfo response the server fetched itself is
+  exempt by the same reasoning, though it is no ID token: OpenID Connect
+  requires TLS for every call to the UserInfo endpoint, makes a certificate
+  check of the responding provider the first step in validating any UserInfo
+  response, and asks for a signed one's signature only as a recommended
+  addition, while its default response is plain JSON trusted on that check
+  alone. A response traced to the server's own request there is therefore tied
+  to the issuer, and one traced to the request, such as one a browser posts, is
+  still reported. The `evidence` names its conditions by reference to the
+  token-endpoint case's, so one list governs both channels, and a userinfo URL
+  taken from a discovery document leaves the case unresolved, as a token URL
+  does. The response's `sub` is not required to match the ID token's: that
+  comparison guards against a response about another user, not a forged one.
 - **A JWT's expiry or audience left unchecked.** Named as the Python
   module's claims check is, and at its severity, **`high`**, one below the
   forged-token checks: the attacker needs a token once validly issued, so
@@ -895,9 +935,12 @@ below.
   someone presents, and no one presents that one, which was issued to this
   client at that moment. OpenID Connect still asks the client to check its
   `aud` and `exp`, so the exemption departs from the specification's letter
-  where no attack is in reach, and keeps the two checks from disagreeing
-  about one token. The expiry forms need no such clause, since each already
-  needs a token traced to the request.
+  where no attack is in reach, and keeps the two checks from disagreeing about
+  one token. A signed UserInfo response the server fetched itself is exempt the
+  same way and under the same conditions: no one presents it either, and OpenID
+  Connect asks no `aud` or `exp` check of a UserInfo response, so here the
+  exemption departs from no letter of the specification. The expiry forms need
+  no such clause, since each already needs a token traced to the request.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a

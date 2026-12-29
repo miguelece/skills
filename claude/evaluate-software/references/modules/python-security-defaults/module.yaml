@@ -122,15 +122,15 @@ checks:
       tenant checked, or a session or permission granted. For the last form,
       a signature the code checks itself on that path before the decision
       is a verifying decode of the same token: an HMAC over input that
-      holds the segment the claims are decoded from, such as a JWT's first
-      two segments, compared with the token's signature segment, as with
-      `hmac.compare_digest`, or a public key's `verify` over that input, as
-      with `cryptography`, with the token refused on a mismatch. An HMAC or
-      `verify` over input that leaves that segment out does not count. A
-      check that a branch skips, such as for a header naming `none`, does
-      not count for that branch. The PyJWT version is quoted from the lockfile,
-      or from the manifest where it pins one exactly; when neither can be
-      read, a `verify=False` call is named as unresolved, since from
+      holds the segment the claims are decoded from, or the bytes decoded from
+      it, such as a JWT's first two segments, compared with the token's
+      signature segment, as with `hmac.compare_digest`, or a public key's
+      `verify` over that input, as with `cryptography`, with the token refused
+      on a mismatch. An HMAC or `verify` over input that leaves that segment out
+      does not count. A check that a branch skips, such as for a header naming
+      `none`, does not count for that branch. The PyJWT version is quoted from
+      the lockfile, or from the manifest where it pins one exactly; when neither
+      can be read, a `verify=False` call is named as unresolved, since from
       2.0.0 that argument does nothing. A claim or header value read
       from the unverified decode, such as a header's `kid`, the `iss`
       claim or a user or client id, and whatever is looked up by it, is not
@@ -327,12 +327,16 @@ checks:
       expired token with `verify_exp` false or its time claims widened only to
       reissue one after a separate check, such as a stored refresh token or
       session looked up and found valid; a decode in a test, in any of the forms
-      above; `verify_aud` set false on a token the repository's own service
-      issues and verifies, with a key it holds or a key set it publishes, where
-      the issuer serves only this one party or the code read fixes which of its
-      parties' tokens are accepted, such as a stored token row looked up among
-      the providers this one trusts; `verify_exp` set false, or the
-      time claims widened, on such a token, or such a token decoded by
+      above; a decode that control flow in the code read can never reach, every
+      path before it in the same function returning or raising, the statements
+      that end those paths quoted, while a decode in a function nothing in the
+      code read calls, or on a branch a configuration value turns off, is not
+      exempt on this ground; `verify_aud` set false on a token the repository's
+      own service issues and verifies, with a key it holds or a key set it
+      publishes, where the issuer serves only this one party or the code read
+      fixes which of its parties' tokens are accepted, such as a stored token
+      row looked up among the providers this one trusts; `verify_exp` set false,
+      or the time claims widened, on such a token, or such a token decoded by
       Authlib or `joserfc` with no `validate()` call, or with one widened or
       given a fixed clock, where its parties are bounded the same way, only
       where its claims only choose the tokens or sessions to revoke or end
@@ -666,30 +670,31 @@ checks:
       `ssl.TLSVersion.TLSv1_2`, `TLSv1_1`, `TLSv1`, `SSLv3` or
       `MINIMUM_SUPPORTED`, the last of which the setter turns into the lowest
       version available; an `ssl.SSLContext` built on `ssl.PROTOCOL_TLSv1_2`,
-      `PROTOCOL_TLSv1_1` or `PROTOCOL_TLSv1`, each a method fixed to that one
-      version; `ssl.OP_NO_TLSv1_3`, or `ssl.Options.OP_NO_TLSv1_3`, added to a
-      context's `options`; pyOpenSSL's `Context` built on `TLSv1_2_METHOD`,
-      `TLSv1_1_METHOD` or `TLSv1_METHOD`, its `set_max_proto_version` given
-      `TLS1_2_VERSION` or a lower version, or its `OP_NO_TLSv1_3` passed to
-      `Context.set_options` or `Connection.set_options`; or a `MaxProtocol`
-      line of `TLSv1.2` or lower, or a `Protocol` line holding `-TLSv1.3`, in
-      an OpenSSL configuration file the repository holds and the code in scope
-      applies by setting `OPENSSL_CONF` to that file. The verdict does not
-      rest on the linked OpenSSL's version, which no code, manifest or
-      lockfile records, as for the group-list check: the default maximum,
-      `TLSVersion.MAXIMUM_SUPPORTED`, leaves TLS 1.3 on, so where the linked
-      OpenSSL offers the hybrid by default the cap drops it, and where it does
-      not the cap keeps it off once the interpreter links one that does, so a
-      finding is not doubted on that ground. A deliberate cap, scoped to a
-      named peer or host or given a stated reason, such as a peer that fails
-      on TLS 1.3, a cipher suite only TLS 1.2 carries, such as PSK, or a
-      client fingerprint a service checks, is still reported, its scope and
-      reason quoted in the finding, so a reader can set it aside. A cap set by
-      a configuration switch is judged by the switch's shipped default: a
-      default written in the code or in a configuration file the repository
-      ships that caps is this defect, and a switch whose shipped default sets
-      no cap is not. A value built in a helper whose source cannot be read is
-      named as unresolved. Not this defect: a `maximum_version` of
+      `PROTOCOL_TLSv1_1`, `PROTOCOL_TLSv1` or `PROTOCOL_SSLv3`, each a method
+      fixed to that one version, the last present only where the linked OpenSSL
+      was built with SSLv3; `ssl.OP_NO_TLSv1_3`, or `ssl.Options.OP_NO_TLSv1_3`,
+      added to a context's `options`; pyOpenSSL's `Context` built on
+      `TLSv1_2_METHOD`, `TLSv1_1_METHOD` or `TLSv1_METHOD`, its
+      `set_max_proto_version` given `TLS1_2_VERSION` or a lower version, or its
+      `OP_NO_TLSv1_3` passed to `Context.set_options` or
+      `Connection.set_options`; or a `MaxProtocol` line of `TLSv1.2` or lower,
+      or a `Protocol` line holding `-TLSv1.3`, in an OpenSSL configuration file
+      the repository holds and the code in scope applies by setting
+      `OPENSSL_CONF` to that file. The verdict does not rest on the linked
+      OpenSSL's version, which no code, manifest or lockfile records, as for the
+      group-list check: the default maximum, `TLSVersion.MAXIMUM_SUPPORTED`,
+      leaves TLS 1.3 on, so where the linked OpenSSL offers the hybrid by
+      default the cap drops it, and where it does not the cap keeps it off once
+      the interpreter links one that does, so a finding is not doubted on that
+      ground. A deliberate cap, scoped to a named peer or host or given a stated
+      reason, such as a peer that fails on TLS 1.3, a cipher suite only TLS 1.2
+      carries, such as PSK, or a client fingerprint a service checks, is still
+      reported, its scope and reason quoted in the finding, so a reader can set
+      it aside. A cap set by a configuration switch is judged by the switch's
+      shipped default: a default written in the code or in a configuration file
+      the repository ships that caps is this defect, and a switch whose shipped
+      default sets no cap is not. A value built in a helper whose source cannot
+      be read is named as unresolved. Not this defect: a `maximum_version` of
       `TLSVersion.TLSv1_3` or `MAXIMUM_SUPPORTED`; a `minimum_version` alone;
       a cap set only in a test, or in a probe of which versions a peer accepts
       whose context makes no other connection; and a value the code does not

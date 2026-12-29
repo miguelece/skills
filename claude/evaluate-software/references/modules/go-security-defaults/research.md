@@ -229,7 +229,7 @@ sources:
     url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.go-jose.go-jose.jwt.model.json
     date: 2026-11-28
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 12.2, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 12.2, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: oidc-rp-initiated-logout
@@ -686,6 +686,20 @@ findings:
       in. The `aud` and `exp` steps of section 3.1.3.7 still apply.
     confidence: evidenced
     sources: [openid-connect-core]
+  - id: oidc-userinfo-response-rests-on-tls
+    claim: >-
+      OpenID Connect Core 1.0 requires TLS for every call to the UserInfo
+      endpoint (section 5.3), and the client's first step in validating any
+      UserInfo response is a TLS server certificate check that the provider
+      responding is the intended one (section 5.3.4); a signed response's
+      signature the client only SHOULD validate, after that check. The
+      response is a plain JSON object over that channel unless the client
+      registered for a signed or encrypted one (section 5.3.2), and section
+      5.3.4 asks no `aud` or `exp` check of it. So a client that fetched the
+      response itself over a checked channel holds the tie to the issuer the
+      default unsigned response rests on.
+    confidence: evidenced
+    sources: [openid-connect-core]
   - id: jwt-audience-must-be-validated
     claim: >-
       Where the same issuer can issue JWTs for more than one relying party,
@@ -1002,7 +1016,10 @@ later widened to a hand-written split and decode, approved the same way,
 with a signature the code checks by hand counted as the verifying parse.
 That form was read at `golang-jwt/jwt`'s `parser.go` at v5.4.0, CodeQL's
 Go query and `golang-jwt/jwt` model at commit `c3ac151`, and the `crypto/rsa`,
-`crypto/ecdsa` and `crypto/ed25519` source at go1.27.4.
+`crypto/ecdsa` and `crypto/ed25519` source at go1.27.4. Both JWT checks were
+then corrected, approved the same way, to pass a signed UserInfo response the
+server fetched itself, read in OpenID Connect Core at the sections its title
+names.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -1133,17 +1150,29 @@ the independent rule.
   token traced to the server's own code exchange or refresh is not
   reported, while one a client posts after signing in elsewhere is. The
   channel is the condition, so a client that sets `InsecureSkipVerify` or
-  a token URL written `http://` undoes the exemption. A function that
-  splits a token on `.` and base64-decodes its payload is the library-free
-  form of the parses named, since `golang-jwt/jwt`'s own unverified parse
-  is that split and decode, and CodeQL's model reads library calls and no
-  hand-written form, so the check reports it under the same trace. The
-  trace, and the exemption for claims only logged or displayed, keep an
-  ordinary base64 decode quiet. Such a function often checks the signature
-  by hand first, an HMAC compared with `hmac.Equal` or a public key's
-  verify, refusing a mismatch; when the signed input holds the segment the
-  claims are decoded from, or the bytes decoded from it, that ties the
-  claims to the key holder as a library verify does, so it counts as the
+  a token URL written `http://` undoes the exemption. A signed UserInfo response
+  the server fetched itself is exempt by the same reasoning, though it is no ID
+  token: OpenID Connect requires TLS for every call to the UserInfo endpoint,
+  makes a certificate check of the responding provider the first step in
+  validating any UserInfo response, and asks for a signed one's signature only
+  as a recommended addition, while its default response is plain JSON trusted on
+  that check alone. A response traced to the server's own request there is
+  therefore tied to the issuer, and one traced to the request, such as one a
+  browser posts, is still reported. The `evidence` names its conditions by
+  reference to the token-endpoint case's, so one list governs both channels, and
+  a userinfo URL taken from a discovery document leaves the case unresolved,
+  since the code read does not show its scheme. The response's `sub` is not
+  required to match the ID token's: that comparison guards against a response
+  about another user, not a forged one. A function that splits a token on `.`
+  and base64-decodes its payload is the library-free form of the parses named,
+  since `golang-jwt/jwt`'s own unverified parse is that split and decode, and
+  CodeQL's model reads library calls and no hand-written form, so the check
+  reports it under the same trace. The trace, and the exemption for claims only
+  logged or displayed, keep an ordinary base64 decode quiet. Such a function
+  often checks the signature by hand first, an HMAC compared with `hmac.Equal`
+  or a public key's verify, refusing a mismatch; when the signed input holds the
+  segment the claims are decoded from, or the bytes decoded from it, that ties
+  the claims to the key holder as a library verify does, so it counts as the
   verifying parse, except on a branch that skips it, while a check over
   input without that segment ties nothing the decision reads. **Severity
   `critical`**, the siblings' and
@@ -1210,9 +1239,13 @@ the independent rule.
   issued to this client at that moment. OpenID Connect still asks the client to
   check its `aud` and `exp`, so the exemption departs from the specification's
   letter where no attack is in reach, and keeps the two checks from disagreeing
-  about one token. An OpenID Connect `id_token_hint` read at the provider's
-  logout endpoint with its expiry unchecked is exempt when its signature, issuer
-  and audience are still checked: RP-Initiated Logout requires the provider to
+  about one token. A signed UserInfo response the server fetched itself is
+  exempt the same way and under the same conditions, under every form: no one
+  presents it either, and OpenID Connect asks no `aud` or `exp` check of a
+  UserInfo response, so here the exemption departs from no letter of the
+  specification. An OpenID Connect `id_token_hint` read at the provider's logout
+  endpoint with its expiry unchecked is exempt when its signature, issuer and
+  audience are still checked: RP-Initiated Logout requires the provider to
   validate that it issued the hint and has it accept one whose `exp` has passed,
   and the hint's claims grant no identity or access, only choose the session to
   end. In Go the issuer and audience are usually compared by hand, because

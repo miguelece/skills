@@ -249,7 +249,7 @@ sources:
     url: https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56
     date: 2024-05-20
   - id: cpython-3-15-3-ssl-docs
-    title: "CPython v3.15.3 source, Doc/library/ssl.rst (SSLContext.set_groups, get_groups, set_ecdh_curve, OPENSSL_VERSION_INFO, maximum_version, PROTOCOL_TLSv1_2, OP_NO_TLSv1_3)"
+    title: "CPython v3.15.3 source, Doc/library/ssl.rst (SSLContext.set_groups, get_groups, set_ecdh_curve, OPENSSL_VERSION_INFO, maximum_version, PROTOCOL_TLSv1_2, PROTOCOL_SSLv3, OP_NO_TLSv1_3)"
     url: https://github.com/python/cpython/blob/v3.15.3/Doc/library/ssl.rst
     date: 2026-12-08
   - id: cpython-3-15-3-ssl-module-source
@@ -775,12 +775,13 @@ findings:
       `SSL_CTX_set_max_proto_version` as no limit; any other value is passed
       as that version's maximum, and `MINIMUM_SUPPORTED` as the lowest
       version available. A context built on `PROTOCOL_TLSv1_2`,
-      `PROTOCOL_TLSv1_1` or `PROTOCOL_TLSv1`, each deprecated but still
-      accepted, uses OpenSSL's method fixed to that one version, and its
-      `maximum_version` is read-only. `OP_NO_TLSv1_3` in `options`, deprecated
-      but still honoured, prevents a TLS 1.3 connection, and the documentation
-      says `maximum_version`, `minimum_version` and `options` all bound the
-      versions a context supports.
+      `PROTOCOL_TLSv1_1`, `PROTOCOL_TLSv1` or `PROTOCOL_SSLv3`, each deprecated
+      but still accepted, uses OpenSSL's method fixed to that one version, and
+      its `maximum_version` is read-only; `PROTOCOL_SSLv3` exists only where the
+      linked OpenSSL was built with SSLv3. `OP_NO_TLSv1_3` in `options`,
+      deprecated but still honoured, prevents a TLS 1.3 connection, and the
+      documentation says `maximum_version`, `minimum_version` and `options` all
+      bound the versions a context supports.
     confidence: evidenced
     sources: [cpython-3-15-3-ssl-docs, cpython-3-15-3-ssl-module-source]
   - id: pyopenssl-version-cap-forms
@@ -861,13 +862,15 @@ unverified-decode check was later widened to a hand-written decode that
 splits a token on `.`, approved the same way, and then given a rule for a
 decode only a configuration value turns on, approved the same way too. Its
 hand-written signature check was then reworded to name the signed input by
-the segment the claims are decoded from rather than by a segment count,
-approved the same way. The claims check was then corrected to read a leeway
-or `now` passed in as a parameter by each caller's argument rather than by the
-parameter's default, approved the same way. A tenth check, a TLS context's
-key-exchange groups set by hand to a list with no post-quantum group, was
-added after publication on its own approval, and an eleventh, a TLS version
-capped below 1.3, the same way. How each was narrowed is below.
+the segment the claims are decoded from rather than by a segment count, and then
+to count one over the bytes decoded from that segment, each approved the same
+way. The claims check was then corrected to read a leeway or `now` passed in as
+a parameter by each caller's argument rather than by the parameter's default,
+and to pass a decode no path can reach, each approved the same way. A tenth
+check, a TLS context's key-exchange groups set by hand to a list with no
+post-quantum group, was added after publication on its own approval, and an
+eleventh, a TLS version capped below 1.3, the same way, later corrected on its
+own approval to name `PROTOCOL_SSLv3`. How each was narrowed is below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
@@ -939,8 +942,9 @@ search of public code for how often a cap is deliberate.
   `verify`, refusing a mismatch; that ties the claims to the issuer, which
   is what the `rationale` says is missing, so it counts as the verifying
   decode, except on a branch that skips it. What ties them is that the
-  signed input holds the segment the claims are decoded from, whatever the
-  token's other segments, so a hand token with no header, or with a fixed
+  signed input holds the segment the claims are decoded from, or the bytes
+  decoded from it, which are the ones the claims are then loaded from, whatever
+  the token's other segments, so a hand token with no header, or with a fixed
   prefix left unsigned, is read the same way, and a check over input
   without that segment ties nothing the decision reads. One source exempts
   a token outright, as the Go module's check of the same name reads it: OpenID
@@ -1096,7 +1100,13 @@ search of public code for how often a cap is deliberate.
   asks no `aud` or `exp` check of a UserInfo response, so here the exemption
   departs from no letter of the specification. Exempting its unverified decode
   while reporting a verifying one with the audience off would be the
-  disagreement the two checks avoid.
+  disagreement the two checks avoid. A decode no path can reach, because every
+  one before it in its function returns or raises, accepts no token, so nothing
+  the `rationale` names can happen there and it is not reported; dead code is a
+  maintainability question, not this defect. The line is what the function's own
+  statements show: a function nothing in the code read calls may be called from
+  outside it, and a branch a configuration value turns off runs once the value
+  changes, so neither is unreachable in this sense.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -1173,16 +1183,20 @@ search of public code for how often a cap is deliberate.
   `set_max_proto_version` and `set_options` reach the same OpenSSL calls, and an
   OpenSSL configuration file, whose `MaxProtocol` line, or a `Protocol` line
   disabling TLS 1.3, is read only where the code applies the file through
-  `OPENSSL_CONF`, as for `Groups`. The linked OpenSSL's version is not read, for
-  the group-list check's reason. A search of public code found most caps
-  deliberate, scoped to a named peer or given a reason such as a PSK or GOST
-  cipher suite; a deliberate cap is still reported, its scope and reason quoted,
-  because the code cannot show that the peer lacks TLS 1.3, and a reader can set
-  it aside. A cap a configuration switch sets is judged by its shipped
-  default, as the group-list check leaves out a setting whose shipped
-  default sets none. A cap only a test or a version probe sets sends none
-  of the program's own traffic, so nothing it carries is recorded for
-  later. The severity is the group-list check's, for the same harm.
+  `OPENSSL_CONF`, as for `Groups`. `PROTOCOL_SSLv3` is named beside the TLS
+  protocols, though the `ssl` module has it only when the linked OpenSSL was
+  built with SSLv3: a context built on it is fixed below TLS 1.3 like the
+  others. `PROTOCOL_SSLv2` is not, because the source read builds no context on
+  it, nor is pyOpenSSL's `SSLv3_METHOD`, which the release read no longer has.
+  The linked OpenSSL's version is not read, for the group-list check's reason. A
+  search of public code found most caps deliberate, scoped to a named peer or
+  given a reason such as a PSK or GOST cipher suite; a deliberate cap is still
+  reported, its scope and reason quoted, because the code cannot show that the
+  peer lacks TLS 1.3, and a reader can set it aside. A cap a configuration
+  switch sets is judged by its shipped default, as the group-list check leaves
+  out a setting whose shipped default sets none. A cap only a test or a version
+  probe sets sends none of the program's own traffic, so nothing it carries is
+  recorded for later. The severity is the group-list check's, for the same harm.
 
 ## Reading, not running
 

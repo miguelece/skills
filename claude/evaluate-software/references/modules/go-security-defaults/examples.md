@@ -295,6 +295,52 @@ func callback(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Not this defect, a signed userinfo response.** The server sends its own
+GET, with the access token from its code exchange, to the provider's `https`
+userinfo URL written in the code, on the default client, which checks
+certificates, and decodes the signed response unverified. The checked channel to
+the provider stands in for the signature, as it does at the token endpoint. A
+userinfo JWT the browser posted would be reported:
+
+```go
+import (
+    "io"
+    "net/http"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+const userinfoURL = "https://idp.example.com/userinfo"
+
+func signIn(w http.ResponseWriter, r *http.Request, accessToken string) {
+    req, err := http.NewRequestWithContext(
+        r.Context(), http.MethodGet, userinfoURL, nil)
+    if err != nil {
+        http.Error(w, "server error", http.StatusInternalServerError)
+        return
+    }
+    req.Header.Set("Authorization", "Bearer "+accessToken)
+    resp, err := http.DefaultClient.Do(req)
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    defer resp.Body.Close()
+    body, err := io.ReadAll(resp.Body)
+    if err != nil || resp.StatusCode != http.StatusOK {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    claims := jwt.MapClaims{}
+    _, _, err = jwt.NewParser().ParseUnverified(string(body), claims)
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    sessions.Start(w, claims["sub"])
+}
+```
+
 **Bad, a claim choosing a per-user key.** The unverified `uid` claim finds
 the user whose own key then verifies the token, but the user is returned
 even when that parse fails, so a caller that checks only for a user signs
