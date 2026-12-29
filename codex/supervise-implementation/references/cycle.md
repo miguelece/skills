@@ -1,8 +1,7 @@
 # The cycle's limits and responses
 
 Re-read this first, at step 1 of every cycle. It holds every number a cycle
-decides with, so nothing depends on what a compaction kept. The reasons live
-in the design this skill implements, not here.
+decides with, so nothing depends on what a compaction kept.
 
 ## Capacity
 
@@ -35,18 +34,14 @@ scripts/account_attempt.py <transcript.jsonl> --grant "<size>: <n> calls" --just
 On every accounting call, pass the checkers the repository's instructions
 declare: `--also NAME` for one that checks whatever its arguments, and
 `--also-check NAME` for a script that checks only when run with `--check`.
-The script counts only the validators that ship with the board and
-research-base skills and common test runners and linters, so a repository's
-own checkers go uncounted without them.
+Without them a repository's own checkers go uncounted.
 
 The transcript is the subagent's own, under the session's project directory.
 Write its figures into the allocation log: model and effort, API calls, the
 four token counts, the list-price cost, the raw verification share, the
 grant and its justification. The share is a logged figure and never
 escalates: it counts test runners, linters, validators, `--check` builds,
-check scripts and reviewing a change (`git diff`, `git show` of a commit),
-and is kept as the data series a later calibration needs. Checking done by
-reading files is invisible to it.
+check scripts and reviewing a change (`git diff`, `git show` of a commit).
 
 ## The per-task cap
 
@@ -71,8 +66,26 @@ run has its own table, pass `--prices <run-dir>/prices.json` on every
 accounting call.
 The harness bills calls no transcript holds, so the priced figure reads a few
 percent under the bill and the cap acts a little above its stated figure.
-Those calls belong to the session, not to any one attempt, and the session's
-ratio is known only once it ends, after the cap was checked.
+
+## The session's spend
+
+The repository's or the user's instructions set a **drain point** and a
+**ceiling**; this skill ships neither. Both count the whole session at list
+price: the opening, your own turns and every agent. Read the spend every
+cycle, at step 6 before leasing:
+
+```text
+scripts/account_attempt.py <project-dir>/<session id>.jsonl --reconcile
+```
+
+The figure is `reconciliation.priced_usd`. Write it to the lease table's
+header. Where a call has no price it is a floor; act on it all the same.
+
+- **At or past the drain point**, grant no new lease, a re-grant included:
+  let the work in flight finish and integrate, then close the tranche.
+- **At or past the ceiling**, do the same and log the overshoot. Never hold
+  the close or the gate for it.
+- **With no limit declared**, log the figure and act on nothing.
 
 ## Stuck attempts
 
@@ -85,20 +98,16 @@ The script reads it from the transcript and lists each episode under
 - 6 steps alternating an edit and a check whose result does not change.
 
 "The same" is the command text and the result with its timings stripped,
-and a changed result clears the pattern. A healthy attempt checks often;
-only repetition without change marks one stuck. The thresholds are the
-OpenHands SDK's defaults, borrowed and not yet calibrated against
-supervised attempts.
+and a changed result clears the pattern. The thresholds are the OpenHands
+SDK's defaults, borrowed and not yet calibrated against supervised attempts.
 
-Progress stays the integrator's confirmed criteria, and the per-task cap
-stays the backstop. A stuck attempt can still have moved a criterion; the
-integrator's verdict decides that, not the episodes.
+A stuck attempt can still have moved a criterion: the integrator's verdict
+decides that, not the episodes. The per-task cap stays the backstop.
 
 The first stuck attempt's re-grant runs at one effort level above the
 attempt it replaces (`medium` to `high`), and the allocation log records
-that effort on its row, as for any attempt. A stuck attempt re-run at the
-same effort tends to hit the same wall. First attempts stay at `medium`, and
-a second stuck attempt still escalates.
+that effort on its row. First attempts stay at `medium`, and a second stuck
+attempt still escalates.
 
 ## Responses
 
@@ -119,17 +128,14 @@ a second stuck attempt still escalates.
 
 **8,000 changed lines** by default, the limit the gate declares, and
 measured once by a seeded replay: no study sizes it, and one replay that only
-just passed licenses no higher limit. Each gate keeps checking it, by its
-findings per changed line and by whether it read every chunk or sampled.
-Count it every cycle, at step 6 before leasing:
+just passed licenses no higher limit. Count it every cycle, at step 6 before
+leasing:
 
 ```text
 scripts/scan_tranche.py --repo <path> --base <tranche base> --tip HEAD --size --board <board>
 ```
 
-It prints one number, leaving out generated regions and every file under
-the board, so the limit counts the code and docs the gate reads by task
-chunk, not board bookkeeping. Write it to
+It leaves out generated regions and every file under the board. Write it to
 the lease table's header. At or past the limit, grant no new lease: let the
 work in flight finish and integrate, then close the tranche.
 
@@ -154,8 +160,9 @@ Their options are fixed:
 4. Respond per the table; check the precedent register before writing an
    entry; write entries, park streams, act on answers.
 5. Integrate: one integrator, if none is in flight.
-6. Lease: count the size; at the limit, no new lease. Otherwise up to three
-   workers, criteria first, in interference order.
+6. Lease: count the size and read the session's spend; at the size limit or
+   the drain point, no new lease. Otherwise up to three workers, criteria
+   first, in interference order.
 7. Write back, append drafts, at most one push, end the turn.
 
 On the owner's message: ask the open entries first. On a heartbeat: run a

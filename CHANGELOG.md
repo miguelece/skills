@@ -16,6 +16,18 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-29 — task-board-management (the supervisor reads what its session spends)
+
+- **Behaviour change.** `supervise-implementation` reads the whole session's
+  spend at list price in every cycle, and grants no new lease once it reaches
+  the drain point your repository's or your own instructions declare. It ships
+  no limit: with none declared it logs the figure and acts on nothing.
+- **Behaviour change.** A passed ceiling never holds the close or the gate. The
+  overshoot goes in the tranche record and in the closing push.
+- **Added.** The opening states the pool's estimated cost beside its hours, and
+  how many tickets fit under the drain point. The tranche record keeps the
+  limits and the session's spend.
+
 ### 2026-12-28 — quality-of-life (the commit convention without `/commit`)
 
 - **Behaviour change.** `working-conventions` gives a commit or pull request the

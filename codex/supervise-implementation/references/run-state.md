@@ -36,8 +36,8 @@ rest of the run directory, so `git clean -x` deletes them.
 ## The lease table
 
 `leases.md` opens with the tranche's id, its base commit, the heartbeat's job
-id, the last cycle's number and time, and the size it counted, then one row
-per attempt:
+id, the last cycle's number and time, the size it counted and the session's
+spend it read, then one row per attempt:
 
 ```markdown
 | Task | Attempt | State | Agent id | Branch | Start commit | Grant | Spend so far |
@@ -68,6 +68,11 @@ these, in this order:
 - Target: 6 to 8 hours of running time by default, net of what the
   `Running time:` line nets out; pool estimate <hours> from <n> tickets at
   opening.
+- Spend limits: <drain point and ceiling, at list price over the whole
+  session, and the instructions that set them | none declared>; pool estimate
+  <cost | none, with the reason>.
+- Session spend: <total at the first lease>, <total at the last integration>,
+  <the overshoot past the ceiling, or none>.
 - Running time: <hours, opening to last integration, net of owner waits,
   slept intervals and awake gaps, written at the close; then each excluded
   stretch with its evidence, as the rule below says>.

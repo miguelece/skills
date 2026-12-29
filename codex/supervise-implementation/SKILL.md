@@ -47,10 +47,11 @@ turn.
    stream's lease `integrating` and dispatch one for it. There is at most one
    integrator at a time.
 6. **Lease**: count the tranche's size with
-   `scripts/scan_tranche.py --size --board <board>`;
-   at the size limit in [references/cycle.md](references/cycle.md), grant no
-   new lease. Otherwise fill free capacity, up to three workers, from the
-   tranche's leasable items in interference order (see *Leasing*).
+   `scripts/scan_tranche.py --size --board <board>`, and read the session's
+   spend as [references/cycle.md](references/cycle.md) gives; at the size
+   limit or the drain point there, grant no new lease. Otherwise fill free
+   capacity, up to three workers, from the tranche's leasable items in
+   interference order (see *Leasing*).
 7. **Write back** the tranche record and the lease table, append the
    analyst's drafts, send at most one push for this cycle's new blocking
    entries, then end the turn.
@@ -66,9 +67,10 @@ the gate's report.
 
 **Platform.** On Claude Code, a subagent is a fresh `Agent` call in the
 background, never a fork; the heartbeat is `CronCreate`; a push is
-`PushNotification`; the owner is asked through `AskUserQuestion`. Where the
-platform lacks background subagents, do not run a tranche: say so and offer
-`orchestrate-implementation`.
+`PushNotification`; the owner is asked through `AskUserQuestion`; the
+session's id is in `CLAUDE_CODE_SESSION_ID` (observed, not documented). Where
+the platform lacks background subagents, do not run a tranche: say so and
+offer `orchestrate-implementation`.
 
 ## Opening a tranche
 
@@ -104,20 +106,27 @@ Only on the owner's word. Then:
    Estimate the pool as its ticket count times the median hours per ticket
    of the earlier tranche records: each record's `Running time:` over the
    tickets it integrated, or its base-to-tip wall time where it has no such
-   line. **A tranche leases
-   digest tickets only, or no digest ticket**, read from each leased ticket's
-   `kind: digest`, so digest work neither crowds out nor is crowded out by
-   other tickets; the budget, the target and the precedent register apply
-   unchanged. When the pool falls
-   short, scope drafts first: launch one fresh agent per draft, at most three
-   at a time, each running `task-interview` with the precedent register,
-   recording `RESOLVED` what a precedent or the evidence settles, asking no
-   one, and returning the questions left. A draft with none left joins the
-   pool. Ask the owner the questions left in one batch, through the
-   structured prompt. **Never offer a tranche below the target**: when the
-   pool still falls short, report the shortfall in hours and tickets, and
-   open only if the owner, told it, says to. Present the set and every
-   exclusion with its reason, shaped per
+   line. Estimate its cost too: the session's spend so far, read as
+   [references/cycle.md](references/cycle.md) gives, plus the ticket count
+   times the median session cost per ticket of the earlier records, each
+   record's `Session spend:` line from the first lease to the last
+   integration over the tickets it integrated. Where no record has the line,
+   use a figure the instructions declare, or say there is no estimate. When
+   the estimate passes the drain point, say how many tickets fit under it and
+   leave the pool whole: what the drain leaves stays scoped for the next
+   tranche. When the instructions declare no spend limit, say so. **A tranche
+   leases digest tickets only, or no digest ticket**, read from each leased
+   ticket's `kind: digest`, so digest work neither crowds out nor is crowded
+   out by other tickets; the budget, the target and the precedent register
+   apply unchanged. When the pool falls short, scope drafts first: launch one
+   fresh agent per draft, at most three at a time, each running
+   `task-interview` with the precedent register, recording `RESOLVED` what a
+   precedent or the evidence settles, asking no one, and returning the
+   questions left. A draft with none left joins the pool. Ask the owner the
+   questions left in one batch, through the structured prompt. **Never offer
+   a tranche below the target**: when the pool still falls short, report the
+   shortfall in hours and tickets, and open only if the owner, told it, says
+   to. Present the set and every exclusion with its reason, shaped per
    [references/report-form.md](references/report-form.md), and get the
    owner's agreement.
 4. **Archive the previous tranche's run files.** When the previous tranche
@@ -150,13 +159,14 @@ Only on the owner's word. Then:
 **Joining.** A new `part-of` piece of a tranche item that is `scoped` and
 `gate: none` joins the tranche, logged in the record. So does any other
 ticket that becomes `scoped` and `gate: none` during the tranche, while the
-running time is short of the target and the size limit allows. The running
-time read here is the wall time since the opening, net of the owner waits so
-far: an upper bound on the close's netted figure, so the rule may refuse a
-join a netted reading would admit but never admits one it would refuse. A
-lineage follow-on (`parent`) of a tranche item and any tooling a worker
-reports for a follow-on still wait for the next tranche, so a tranche never
-builds the tooling it filed. A draft or gated piece becomes a routine entry.
+running time is short of the target and the size limit and the drain point
+allow. The running time read here is the wall time since the opening, net of
+the owner waits so far: an upper bound on the close's netted figure, so the
+rule may refuse a join a netted reading would admit but never admits one it
+would refuse. A lineage follow-on (`parent`) of a tranche item and any
+tooling a worker reports for a follow-on still wait for the next tranche, so
+a tranche never builds the tooling it filed. A draft or gated piece becomes a
+routine entry.
 
 ## Leasing
 
@@ -280,15 +290,19 @@ finish and integrate, write the state back, commit, and report a clean
 boundary as [references/session-queue.md](references/session-queue.md)
 defines one, listing the open entries. The owner can then compact or change
 session. Never stop a tranche for context alone; compaction carries it.
+Reaching the spend's drain point is not this pause: it closes the tranche.
 
 ## Closing a tranche
 
 The tranche closes when nothing in it can be leased, or once it reaches the
-size limit the gate declares it can review and the work in flight has
-integrated. It closes by those stops, never by the target: write the
-measured running time into the record's `Running time:` line beside it,
-net of owner waits, of each stretch the host slept through and of each awake
-gap over the threshold, with the evidence
+size limit the gate declares it can review, or the drain point the
+instructions declare, and the work in flight has integrated. A passed ceiling
+never holds the close or the gate: write the session's spend, and any
+overshoot of the ceiling, into the record's `Session spend:` line, and name
+the overshoot in the push that says the report is ready. It closes by those
+stops, never by the target: write the measured running time into the record's
+`Running time:` line beside it, net of owner waits, of each stretch the host
+slept through and of each awake gap over the threshold, with the evidence
 [references/run-state.md](references/run-state.md) names for each. Delete the
 heartbeat. Write
 `scripts/account_attempt.py --match-rate` over the project's recent finished
