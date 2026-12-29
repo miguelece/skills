@@ -111,7 +111,7 @@ far side. **close-out** composes three of the others — typed bare it runs
 | `post-creation-audit` | Test, document, clean up, and land a block of work |
 | `resume-handoff` | Resume from a handoff: verify, check in, then act |
 | `spike` | Throwaway prototype in scratch space to answer one question |
-| `working-conventions` | Standing checks before heavy runs, installs, questions, helpers, and tests |
+| `working-conventions` | Standing checks before heavy runs, installs, questions, helpers, tests, and commits |
 
 ### Research base
 
