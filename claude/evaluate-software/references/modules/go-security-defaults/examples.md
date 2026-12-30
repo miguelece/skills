@@ -296,6 +296,49 @@ func callback(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Good, the server's own access token.** The server reads the caller's roles
+from the access token its own `Exchange` just returned, on the default client,
+which checks the provider's certificate. The channel that vouches for the ID
+token vouches for the access token beside it, so nobody else could have written
+these roles. The same parse of a token from the request's `Authorization` header
+would be reported, even through this helper:
+
+```go
+import (
+    "net/http"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+type accessClaims struct {
+    RealmAccess struct {
+        Roles []string `json:"roles"`
+    } `json:"realm_access"`
+    jwt.RegisteredClaims
+}
+
+func rolesOf(accessToken string) ([]string, error) {
+    claims := accessClaims{}
+    _, _, err := jwt.NewParser().ParseUnverified(accessToken, &claims)
+    return claims.RealmAccess.Roles, err
+}
+
+// oauthConfig is an *oauth2.Config whose Endpoint.TokenURL is https://.
+func callback(w http.ResponseWriter, r *http.Request) {
+    tok, err := oauthConfig.Exchange(r.Context(), r.URL.Query().Get("code"))
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    roles, err := rolesOf(tok.AccessToken)
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    sessions.StartWithRoles(w, roles)
+}
+```
+
 **Not this defect, a signed userinfo response.** The server sends its own
 GET, with the access token from its code exchange, to the provider's `https`
 userinfo URL written in the code, on the default client, which checks
@@ -678,6 +721,44 @@ func sessionUser(r *http.Request) (string, error) {
     }
     sub, _ := tok.Subject()
     return sub, nil
+}
+```
+
+## go-security-defaults/access-token-client-not-checked
+
+**Bad.** The app posts its Google access token, and the server signs in
+whoever the userinfo answer names, so a token the user gave any other
+application signs in here too:
+
+```go
+import (
+    "github.com/coreos/go-oidc/v3/oidc"
+    "golang.org/x/oauth2"
+)
+
+func (s *server) appLogin(w http.ResponseWriter, r *http.Request) {
+    token := &oauth2.Token{AccessToken: r.FormValue("access_token")}
+    info, err := s.google.UserInfo(r.Context(), oauth2.StaticTokenSource(token))
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    s.startSession(w, info.Subject)
+}
+```
+
+**Good.** The app posts its ID token instead, and the verifier refuses one
+that was not issued to this application's client id:
+
+```go
+func (s *server) appLogin(w http.ResponseWriter, r *http.Request) {
+    verifier := s.google.Verifier(&oidc.Config{ClientID: googleClientID})
+    idToken, err := verifier.Verify(r.Context(), r.FormValue("id_token"))
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    s.startSession(w, idToken.Subject)
 }
 ```
 

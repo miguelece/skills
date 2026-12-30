@@ -249,6 +249,41 @@ async def callback(request: Request) -> Response:
     return sessions.start(claims["sub"])
 ```
 
+**Good, the server's own access token.** The server reads the caller's roles
+from the access token its own code exchange just returned, on a client that
+keeps its certificate checks. The channel that vouches for the ID token vouches
+for the access token beside it, so nobody else could have written these roles.
+The same decode of a token from the request's `Authorization` header would be
+reported, even through this helper:
+
+```python
+import httpx
+import jwt
+
+TOKEN_URL = "https://idp.example.com/token"
+
+
+def _roles_of(access_token: str) -> list[str]:
+    claims = jwt.decode(access_token, options={"verify_signature": False})
+    return claims.get("realm_access", {}).get("roles", [])
+
+
+async def callback(request: Request) -> Response:
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            TOKEN_URL,
+            data={
+                "grant_type": "authorization_code",
+                "code": request.query_params["code"],
+                "redirect_uri": REDIRECT_URI,
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+            },
+        )
+    response.raise_for_status()
+    return sessions.start_with_roles(_roles_of(response.json()["access_token"]))
+```
+
 **Not this defect, a signed userinfo response.** The server sends its own
 `httpx` GET, with the access token from its code exchange, to the provider's
 `https` userinfo URL written in the code, on a client that keeps its
@@ -470,6 +505,51 @@ def current_user(token: str) -> User:
     )
     claims.validate()
     return users.get(claims["sub"])
+```
+
+## python-security-defaults/access-token-client-not-checked
+
+**Bad.** The app posts its Facebook access token, and the server signs in
+the account with the email the Graph API returns, so a token the user gave any
+other app signs in here too:
+
+```python
+@app.post("/login/facebook")
+def facebook_login():
+    token = request.json["access_token"]
+    profile = requests.get(
+        "https://graph.facebook.com/me",
+        params={"fields": "id,email", "access_token": token},
+        timeout=10,
+    ).json()
+    user, _ = User.get_or_create(email=profile["email"])
+    login_user(user)
+    return "", 204
+```
+
+**Good.** Facebook is asked which app the token was issued to, and a token of
+any other app is refused before the profile is read:
+
+```python
+@app.post("/login/facebook")
+def facebook_login():
+    token = request.json["access_token"]
+    answer = requests.get(
+        "https://graph.facebook.com/debug_token",
+        params={"input_token": token, "access_token": APP_ACCESS_TOKEN},
+        timeout=10,
+    ).json()
+    data = answer.get("data", {})
+    if not data.get("is_valid") or data.get("app_id") != FACEBOOK_APP_ID:
+        abort(401)
+    profile = requests.get(
+        "https://graph.facebook.com/me",
+        params={"fields": "id,email", "access_token": token},
+        timeout=10,
+    ).json()
+    user, _ = User.get_or_create(email=profile["email"])
+    login_user(user)
+    return "", 204
 ```
 
 ## python-security-defaults/secret-compared-by-plain-equality

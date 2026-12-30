@@ -16,6 +16,32 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-30 — software-evaluation (a sign-in from any application's access token)
+
+- **Behaviour change.** The Go, Python and TypeScript security defaults modules
+  gain `access-token-client-not-checked`, at `high`. It reports a server that
+  signs a user in from the profile an access token fetches, where the caller
+  supplies the token and nothing shows it was issued to this application. It
+  is silent on a token from the server's own code exchange, on an account
+  matched only by an id the provider documents as unique to each application,
+  and on an API that only identifies its caller on each request.
+- **Behaviour change.** The Go and Python `jwt-claims-not-validated` checks no
+  longer leave `go-oidc`'s `Provider.UserInfo` and `mozilla-django-oidc`'s
+  `get_userinfo` unresolved. The new check reads them.
+- **Behaviour change.** `jwt-signature-not-verified` in the three modules no
+  longer reports an access token the server got from its own request to the
+  token endpoint over a checked channel, nor one matched by the `at_hash` of a
+  verified ID token. One whose client, URL or helper cannot be read is
+  unresolved.
+- **Behaviour change.** `jwt-claims-not-validated` in the three modules reads
+  the same token the same way, asks which client it was fetched for, and no
+  longer accepts a cookie signed with a key written in the code.
+- **Known limits.** No check reports an API that accepts any application's
+  token by asking the profile endpoint on each request, or a sign-in from an ID
+  token that only a provider's endpoint checked, with no audience compared.
+  The JWT checks still accept a match on an access token's `aud`, which the new
+  check leaves unresolved.
+
 ### 2026-12-30 — ui-design (gaps in the text, pages the checks misread)
 
 - **Behaviour change.** In `design-ui`, a counted rule broken by colour that

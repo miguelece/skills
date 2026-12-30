@@ -326,6 +326,42 @@ app.get("/callback", async (req, res) => {
 });
 ```
 
+**Good, the server's own access token.** The server reads the caller's roles
+from the access token its own code exchange just returned, with Node's
+certificate checks left on. The channel that vouches for the ID token vouches
+for the access token beside it, so nobody else could have written these roles.
+The same decode of a token from the request's `Authorization` header would be
+reported, even through this helper:
+
+```typescript
+import { decodeJwt } from "jose";
+
+const TOKEN_URL = "https://idp.example.com/token";
+
+type AccessClaims = { realm_access?: { roles?: string[] } };
+
+function rolesOf(accessToken: string): string[] {
+  return decodeJwt<AccessClaims>(accessToken).realm_access?.roles ?? [];
+}
+
+app.get("/callback", async (req, res) => {
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: String(req.query.code),
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID,
+      client_secret: CLIENT_SECRET,
+    }),
+  });
+  if (!response.ok) return res.sendStatus(401);
+  const tokens = (await response.json()) as { access_token: string };
+  req.session.roles = rolesOf(tokens.access_token);
+  res.redirect("/");
+});
+```
+
 **Not this defect, a signed userinfo response.** The server sends its own
 GET, with the access token from its code exchange, to the provider's `https`
 userinfo URL written in the code, with Node's certificate checks left on,
@@ -513,6 +549,46 @@ async function signInWithGoogle(idToken: string): Promise<User> {
   });
   return users.findOrCreateByEmail(payload.email as string);
 }
+```
+
+## typescript-security-defaults/access-token-client-not-checked
+
+**Bad.** The page posts its Google access token, and the server signs in
+whoever the userinfo answer names, so a token the user gave any other
+application signs in here too:
+
+```typescript
+app.post("/login/google", async (req, res) => {
+  const answer = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${req.body.accessToken}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const profile = await answer.json();
+  req.session.userId = await findOrCreateUser(profile.sub, profile.email);
+  res.sendStatus(204);
+});
+```
+
+**Good.** Google is asked which client the token was issued to, and a token
+of any other client is refused before the profile is read:
+
+```typescript
+import { OAuth2Client } from "google-auth-library";
+
+const google = new OAuth2Client();
+
+app.post("/login/google", async (req, res) => {
+  const token = req.body.accessToken;
+  const info = await google.getTokenInfo(token).catch(() => null);
+  if (!info || info.aud !== GOOGLE_CLIENT_ID) return res.sendStatus(401);
+  const answer = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const profile = await answer.json();
+  req.session.userId = await findOrCreateUser(profile.sub, profile.email);
+  res.sendStatus(204);
+});
 ```
 
 ## typescript-security-defaults/secret-compared-by-plain-equality
