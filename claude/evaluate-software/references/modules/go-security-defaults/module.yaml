@@ -1,13 +1,14 @@
-# Security mistakes in Go code that behave like the secure version until
-# someone attacks them, so a functional test passes on both. Each is read from
-# the source and go.mod, never by running the code, `gosec` or `govulncheck`.
-# Every check rests on a finding in research.md beside this file. What a
-# check reads for a diff follows the module contract's `diff` input kind:
-# go.mod, a helper's body or the success path of a verifier is read where it
-# lives, inside or outside the diff. Any Go file can mint a token or compare a
-# secret, so the triggers are the source glob and the module's manifest, and a
-# library a check names is read from the code in scope, not used to decide
-# whether the module loads.
+# Security mistakes in Go code that behave like the secure version until someone
+# attacks them, so a functional test passes on both. Each is read from the
+# source and go.mod, never by running the code, `gosec` or `govulncheck`. Every
+# check rests on a finding in research.md beside this file. One check, of kind
+# `inventory`, reports no mistake: it lists the public-key algorithms a quantum
+# computer could break. What a check reads for a diff follows the module
+# contract's `diff` input kind: go.mod, a helper's body or the success path of a
+# verifier is read where it lives, inside or outside the diff. Any Go file can
+# mint a token or compare a secret, so the triggers are the source glob and the
+# module's manifest, and a library a check names is read from the code in scope,
+# not used to decide whether the module loads.
 id: go-security-defaults
 languages: [go]
 concept: security
@@ -258,42 +259,95 @@ checks:
       succeeds or on its failure path is still this defect, as is a user
       looked up by `sub` with no verifying parse. Claims only logged or
       displayed are not this defect either. Nor are claims read from an
-      `id_token` in the response of a token request the server itself sends
-      to the identity provider's token endpoint, a code exchange or a
-      refresh, traced in the code read: the `oauth2.Token` an
-      `oauth2.Config` `Exchange` or a `TokenSource` refresh returns, read by
-      `Extra("id_token")`, or a field decoded from the body of a POST the
-      code sends to the token URL. That holds only while the HTTP client the
-      request goes through, the `oauth2.HTTPClient` value in its context or
-      the client the POST uses, does not set `InsecureSkipVerify: true`, and
-      the token URL is not written `http://`, since OpenID Connect lets a
-      validated TLS channel to the token endpoint stand in for the
-      signature, and for no other ID token. A client or token URL whose
-      source cannot be read, or a helper between the exchange and the parse
-      whose source cannot be read, leaves the case unresolved. An
-      `id_token` traced to the request, its header, a cookie, the body or
-      the query, such as one a browser or mobile app posts after signing in
-      on its own, is still this defect. Nor are the claims of a signed UserInfo
-      response the server itself fetches from the identity provider's userinfo
-      endpoint, traced in the code read to a request it sends there, under the
-      token-endpoint case's client and URL conditions above, each read with that
-      request and the userinfo URL in place of the token request and token URL,
-      since OpenID Connect makes a certificate check of the responding provider
-      the first step in validating any UserInfo response and its signature only
-      a recommended one; a userinfo URL taken from a discovery document counts
-      as one whose source cannot be read, and no `sub` comparison with the ID
-      token is required. A UserInfo response not traced to such a request, such
-      as one a browser or mobile app posts, is still this defect. A service that
-      relies on a gateway or proxy in front of it to verify the token is named
-      as unresolved, since whether every route to it passes that gateway is not
-      in the code read. A call through any other JWT library,
-      `gopkg.in/square/go-jose.v2`, `github.com/dgrijalva/jwt-go` and `jwx` v4
-      included, is named as unresolved.
+      `id_token` in the response of a token request the server itself sends to
+      the identity provider's token endpoint, a code exchange, refresh, password
+      or device grant, traced in the code read: the `oauth2.Token` the `oauth2`
+      package returns for it, read by `Extra("id_token")`, or a field decoded
+      from the body of a POST the code sends to the token URL. That holds only
+      while the HTTP client the request goes through, the `oauth2.HTTPClient`
+      value in its context, `http.DefaultClient` where the context carries none,
+      or the client the POST uses, does not set `InsecureSkipVerify: true` on
+      the transport it ends in, `http.DefaultTransport` where nothing names one,
+      and the token URL is not written `http://`, since OpenID Connect lets a
+      validated TLS channel to the token endpoint stand in for the signature,
+      and for no other ID token. A TLS switch read from configuration is judged
+      by the value the configuration file or environment the repository starts
+      the service with gives it, else by the one the code read gives it when
+      none is configured, a Go `bool` that no struct tag or flag gives a default
+      being false. A token URL read from configuration is judged by the value
+      the code read gives it when none is configured, and leaves the case
+      unresolved where the code read gives none, or only a placeholder or a
+      localhost address. A client or token URL whose source or value cannot be
+      read, one taken from a discovery document included, or a helper between
+      the exchange and the parse whose source cannot be read, leaves the case
+      unresolved, though a client or URL that fails outright decides it,
+      whatever else is unread. An `id_token` traced to the request, its header,
+      a cookie, the body or the query, such as one a browser or mobile app posts
+      after signing in on its own, is still this defect. Nor are the claims of a
+      signed UserInfo response the server itself fetches from the identity
+      provider's userinfo endpoint, traced in the code read to a request it
+      sends there, under the token-endpoint case's client, switch and URL
+      conditions above, each read with that request and the userinfo URL in
+      place of the token request and token URL, since OpenID Connect makes a
+      certificate check of the responding provider the first step in validating
+      any UserInfo response and its signature only a recommended one; no `sub`
+      comparison with the ID token is required. A UserInfo response is exempt
+      only where the access token that fetched it is the server's own, or the
+      code read shows it was issued for this application. It is the server's own
+      where the code read traces it to the response of the server's own code
+      exchange, refresh, password or device grant, made with a secret or key the
+      request does not supply or, where it uses neither, such a client id; to a
+      framework that makes such a grant and returns the token or hands it to a
+      callback, where neither the code nor a package it uses also returns, or
+      hands that callback, a token the request supplies, a package whose source
+      cannot be read leaving the case unresolved; or to a server-side store, or
+      a cookie whose signature or encryption is checked when it is read, that
+      only such a token is written to. It is shown to be issued for this
+      application where, on every path that brings any other token and before a
+      session or access is granted on the claims, the code read refuses a
+      mismatch and a missing value in one of these comparisons: the `aud`, `azp`
+      or `client_id` of that same access token, or the claim its provider
+      documents for the client, read from it or by introspection, or the `aud`
+      of the response, where a response that is not a JWT is refused as well,
+      with this application's own client id or audience or a client it lists as
+      accepted; or the response's `sub` with that of an ID token it validated
+      for its own client id; or where it takes the claims only from an encrypted
+      response, a JWE it decrypts with this application's own key. An `aud`
+      naming the provider's own API, such as Keycloak's `account`, is not such
+      an audience. A comparison the code or its library skips when a setting is
+      unset or empty counts only where the code read, or the environment the
+      repository starts the service with, which an example file to copy is not,
+      gives that setting a value, or the code refuses to start without one; one
+      whose setting the code hands untested to a library that skips it, and
+      shows no value for, leaves the case unresolved; and one a switch turns off
+      is judged as a TLS switch read from configuration is. In any other case
+      the response is not exempt, whatever its client or URL, where the access
+      token can come from the request, its header, an unsigned cookie, the body
+      or the query, since any application of the same provider may hold such a
+      token; but the case is unresolved where the source of the token, or of a
+      step that may compare its client, cannot be read, where a gateway the
+      service relies on puts the token in that header, where it came from
+      exchanging a token the request supplies, and otherwise. An unverified
+      decode of that access token used only to choose a configured provider or
+      compare its client or audience is not this defect, even where that
+      comparison does not count, since the provider has accepted that token at
+      its userinfo endpoint. A UserInfo response not traced to a request the
+      server itself sends to the userinfo endpoint, such as one a browser or
+      mobile app posts, is still this defect. A service that relies on a gateway
+      or proxy in front of it to verify the token is named as unresolved, since
+      whether every route to it passes that gateway is not in the code read. A
+      call through any other JWT library, `gopkg.in/square/go-jose.v2`,
+      `github.com/dgrijalva/jwt-go` and `jwx` v4 included, is named as
+      unresolved, but `go-oidc`'s `Provider.UserInfo` is not reported, since it
+      verifies a signed response itself.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
-      with any subject, role or expiry they choose and is treated as that
-      user, and `jwx`'s `ParseInsecure` skips the expiry check as well.
+      with any subject, role or expiry they choose and is treated as that user,
+      and `jwx`'s `ParseInsecure` skips the expiry check as well. A UserInfo
+      response fetched with a caller's access token is the provider's own, but
+      names whoever that token was issued for, at any application, so its holder
+      signs in here as that user.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8
@@ -316,7 +370,14 @@ checks:
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/rsa/fips.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ecdsa/ecdsa.go
       - https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ed25519/ed25519.go
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, hand-split-is-the-unverified-parse-no-model-reads]
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenSubstitution
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+      - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+      - https://github.com/golang/oauth2/blob/v0.38.0/internal/transport.go
+      - https://github.com/golang/go/blob/go1.27.4/src/net/http/client.go
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, an-encrypted-response-is-encrypted-to-its-client, keycloak-account-audience-is-in-other-clients-tokens, go-oauth2-sends-with-the-context-client-or-the-default, hand-split-is-the-unverified-parse-no-model-reads]
   - id: go-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -386,42 +447,95 @@ checks:
       a key it holds or a key set it publishes; under the first or second form,
       such a token only where its claims only choose the tokens or sessions to
       revoke or end and it is not an `id_token_hint`, while any other such token
-      under those two forms is not exempt on this ground; an `aud` compared, in
-      the code read, with the application's own client id before the claims are
-      used; an OpenID Connect `id_token_hint` read at the provider's own logout
-      endpoint, under the first or second form, with its expiry unchecked and
-      its signature, issuer and audience still checked, `iss` compared, in the
-      code read, with the provider's own issuer and `aud` matched to a client
-      registered with it, since RP-Initiated Logout lets the provider accept the
-      hint after its `exp` and its claims only choose the session to end, while
-      a hint with its audience or issuer unchecked as well is still reported;
-      under the first or second form, a DPoP proof, typed `dpop+jwt` and
-      verified with the key in its own `jwk` header, whose creation time, its
-      `iat` or the time a nonce the server issued carries, is compared, in the
-      code read, with the current time and a proof dated more than 5 minutes
-      from it refused before its other claims are used, a window read from
-      configuration judged by the value the code read gives it, since RFC 9449
-      bounds a proof's age that way and the proof only shows, for one request,
-      that the client holds its key, while a proof allowed a longer window or
-      none is still reported; under any of the three forms, a token read from
-      the response of a token request the server itself sends to the identity
-      provider's token endpoint, a code exchange or a refresh, traced in the
-      code read to an `oauth2.Config` `Exchange` or `TokenSource` refresh, read
-      by `Extra("id_token")`, or to the body of a POST the code sends to the
-      token URL, over an HTTP client that does not set
-      `InsecureSkipVerify: true` and a token URL not written `http://`, since
-      the server fetched it for itself and no one presents it, while a client or
-      token URL whose source cannot be read leaves the case unresolved; under
-      the same three forms, the claims of a signed UserInfo response the server
+      under those two forms is not exempt on this ground; an `aud`, or an access
+      token's `azp` or `client_id`, compared, in the code read, with this
+      application's own client id or audience or a client it lists as accepted
+      before the claims are used; an OpenID Connect `id_token_hint` read at the
+      provider's own logout endpoint, under the first or second form, with its
+      expiry unchecked and its signature, issuer and audience still checked,
+      `iss` compared, in the code read, with the provider's own issuer and `aud`
+      matched to a client registered with it, since RP-Initiated Logout lets the
+      provider accept the hint after its `exp` and its claims only choose the
+      session to end, while a hint with its audience or issuer unchecked as well
+      is still reported; under the first or second form, a DPoP proof, typed
+      `dpop+jwt` and verified with the key in its own `jwk` header, whose
+      creation time, its `iat` or the time a nonce the server issued carries, is
+      compared, in the code read, with the current time and a proof dated more
+      than 5 minutes from it refused before its other claims are used, a window
+      read from configuration judged by the value the code read gives it, since
+      RFC 9449 bounds a proof's age that way and the proof only shows, for one
+      request, that the client holds its key, while a proof allowed a longer
+      window or none is still reported; under any of the three forms, a token
+      read from the response of a token request the server itself sends to the
+      identity provider's token endpoint, a code exchange, refresh, password or
+      device grant, traced in the code read to the `oauth2.Token` the `oauth2`
+      package returns for it, read by `Extra("id_token")`, or to the body of a
+      POST the code sends to the token URL, over an HTTP client,
+      `http.DefaultClient` where the `oauth2` context carries none, that does
+      not set `InsecureSkipVerify: true` on the transport it ends in,
+      `http.DefaultTransport` where nothing names one, and a token URL not
+      written `http://`, since the server fetched it for itself and no one
+      presents it, while a TLS switch read from configuration is judged by the
+      value the configuration file or environment the repository starts the
+      service with gives it, else by the one the code read gives it when none is
+      configured, a Go `bool` that no struct tag or flag gives a default being
+      false, a token URL read from configuration is judged by the value the code
+      read gives it when none is configured and is unresolved where the code
+      read gives none, or only a placeholder or a localhost address, and a
+      client, token URL or helper whose source or value cannot be read, a
+      discovery document's included, leaves the case unresolved, though a client
+      or URL that fails outright decides it, whatever else is unread; under the
+      same three forms, the claims of a signed UserInfo response the server
       itself fetches from the identity provider's userinfo endpoint, traced in
       the code read to a request it sends there, under the conditions of the
       token-endpoint item before this one, each read with that request and the
-      userinfo URL in place of the token request and token URL, a userinfo URL
-      taken from a discovery document counting as one whose source cannot be
-      read, with no `sub` comparison required, while a UserInfo response not
-      traced to such a request is still reported; and a call with signature
-      verification off, which `go-security-defaults/jwt-signature-not-verified`
-      reads. A call through any other JWT library is named as unresolved.
+      userinfo URL in place of the token request and token URL, and under the
+      access-token condition below, with no `sub` comparison required, while a
+      UserInfo response not traced to such a request is still reported; and a
+      call with signature verification off, which
+      `go-security-defaults/jwt-signature-not-verified` reads. A UserInfo
+      response is exempt only where the access token that fetched it is the
+      server's own, or the code read shows it was issued for this application.
+      It is the server's own where the code read traces it to the response of
+      the server's own code exchange, refresh, password or device grant, made
+      with a secret or key the request does not supply or, where it uses
+      neither, such a client id; to a framework that makes such a grant and
+      returns the token or hands it to a callback, where neither the code nor a
+      package it uses also returns, or hands that callback, a token the request
+      supplies, a package whose source cannot be read leaving the case
+      unresolved; or to a server-side store, or a cookie whose signature or
+      encryption is checked when it is read, that only such a token is written
+      to. It is shown to be issued for this application where, on every path
+      that brings any other token and before a session or access is granted on
+      the claims, the code read refuses a mismatch and a missing value in one of
+      these comparisons: the `aud`, `azp` or `client_id` of that same access
+      token, or the claim its provider documents for the client, read from it or
+      by introspection, or the `aud` of the response, where a response that is
+      not a JWT is refused as well, with this application's own client id or
+      audience or a client it lists as accepted; or the response's `sub` with
+      that of an ID token it validated for its own client id; or where it takes
+      the claims only from an encrypted response, a JWE it decrypts with this
+      application's own key. An `aud` naming the provider's own API, such as
+      Keycloak's `account`, is not such an audience. A comparison the code or
+      its library skips when a setting is unset or empty counts only where the
+      code read, or the environment the repository starts the service with,
+      which an example file to copy is not, gives that setting a value, or the
+      code refuses to start without one; one whose setting the code hands
+      untested to a library that skips it, and shows no value for, leaves the
+      case unresolved; and one a switch turns off is judged as a TLS switch read
+      from configuration is. In any other case the response is not exempt,
+      whatever its client or URL, where the access token can come from the
+      request, its header, an unsigned cookie, the body or the query, since any
+      application of the same provider may hold such a token; but the case is
+      unresolved where the source of the token, or of a step that may compare
+      its client, cannot be read, where a gateway the service relies on puts the
+      token in that header, where it came from exchanging a token the request
+      supplies, and otherwise. A call through any other JWT library is named as
+      unresolved. `go-oidc`'s `Provider.UserInfo` is named so only where the
+      access token it is given does not meet the condition above, one traced to
+      the request included, since it takes a signed or a plain response alike
+      and the code does not show which the provider sends, and is not reported
+      otherwise.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -458,7 +572,15 @@ checks:
       - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jwt/options_gen.go
       - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/validate.go
       - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options_gen.go
-    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time]
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenSubstitution
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+      - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+      - https://github.com/golang/oauth2/blob/v0.38.0/internal/transport.go
+      - https://github.com/golang/go/blob/go1.27.4/src/net/http/client.go
+      - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/oidc.go
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, an-encrypted-response-is-encrypted-to-its-client, keycloak-account-audience-is-in-other-clients-tokens, go-oidc-userinfo-checks-no-audience, go-oauth2-sends-with-the-context-client-or-the-default, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`
@@ -712,3 +834,81 @@ checks:
       - https://www.rfc-editor.org/rfc/rfc8446#section-1.2
       - https://doi.org/10.6028/NIST.IR.8547
     findings: [go-max-version-caps-the-handshake, curve-list-is-filtered-not-refused, tls-offers-ml-kem-by-default-from-1-24, go-line-below-1-24-turns-ml-kem-off, go-line-is-the-minimum-toolchain, tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges, gosec-reports-a-max-version-below-1-3, tls-version-caps-are-often-deliberate, classical-key-exchange-is-quantum-vulnerable]
+  - id: go-security-defaults/quantum-vulnerable-public-key-algorithm
+    kind: inventory
+    statement: >-
+      The code signs or verifies a signature, generates a key pair, or agrees a
+      key or encrypts to a public key with an RSA, finite-field or
+      elliptic-curve algorithm, the kinds a quantum computer could break.
+    evidence: >-
+      The call quoted with its file and line, and the algorithm, curve or key
+      type it uses with the line that fixes it, in one of three kinds of use.
+      The first is signing or verifying a signature, over a token or anything
+      else: a JWT or JWS under an `RS*`, `PS*`, `ES*`, `EdDSA` or `Ed25519`
+      algorithm, the sign and verify functions of `crypto/rsa`, `crypto/ecdsa`,
+      `crypto/ed25519` and `crypto/dsa`, a `crypto.Signer`'s `Sign`, and
+      `crypto/x509`'s `CreateCertificate`, `CreateCertificateRequest` and
+      `CreateRevocationList`. The second is generating a key pair: `GenerateKey`
+      of `crypto/rsa`, `crypto/ecdsa`, `crypto/ed25519`, `crypto/dsa`, a
+      `crypto/ecdh` curve or `nacl/box`, or a random scalar multiplied by
+      `curve25519`'s base point. The third is agreeing a key or encrypting to a
+      public key, and the matching decryption: `ecdh.PrivateKey`'s `ECDH`,
+      `curve25519.X25519` with a peer's public key, a `nacl/box` seal or open,
+      `crypto/hpke` sealing or opening under a `DHKEM`, `rsa.EncryptOAEP`,
+      `rsa.EncryptPKCS1v15`, or a JWE under an `RSA*` or `ECDH-ES*` algorithm.
+      Any other call that does one of these, to a library, a key service or a
+      program such as `openssl`, or a client the code gives a private key to
+      sign in with, is read the same way, and so is the arithmetic written out
+      in the code. One entry covers one kind of use in one file: it names every
+      algorithm of that kind there and each further line, and says which lines
+      sign and which verify. It sits where the code makes that call: a call to a
+      project function that itself makes it adds no entry, but is followed for
+      the algorithm. The algorithm is followed from the call to a constant, a
+      list of allowed algorithms, the key's type, a function that uses only one,
+      a library's documented default or a setting's shipped default, and a
+      setting, or a loaded key's type, that picks among values the code writes
+      is listed with them all. A call whose algorithm none of these gives, such
+      as a verification against a fetched key set, a signature by a
+      `crypto.Signer` loaded from a file, or a library whose own keys or
+      messages decide it, such as OpenPGP or SAML, is named as unresolved, once
+      per file, with what decides it. A classical algorithm whose result is
+      combined with a post-quantum one's, so that breaking the classical one
+      alone gains nothing, is not listed, but a path that runs the classical one
+      alone is, as where the peer picks one of the two. Not listed: ML-DSA,
+      SLH-DSA, ML-KEM and HMAC; the handshake of a TLS connection, or of an SSH
+      session a dependency negotiates; a key only loaded, imported or converted;
+      an algorithm name that reaches no such call, as in published metadata or a
+      configuration check; a token decoded without verification; tests,
+      fixtures, examples and a helper only they use, whatever its file is named;
+      and a dependency's unmodified code, vendored or not.
+    rationale: >-
+      A migration plan starts from where these algorithms are used. The list
+      gives each place to change, in an order NIST IR 8547 supports: key
+      agreement and encryption first, since what they protect can be recorded
+      now and decrypted once a quantum computer breaks them, then signatures and
+      the keys behind them, which hold until one exists but need the other party
+      to accept a replacement. NIST deprecates the RSA, Diffie-Hellman, ECDSA
+      and EdDSA schemes it approves after 2030 and disallows them after 2035,
+      whatever their strength, and still allows one combined with an approved
+      post-quantum algorithm, so a hybrid is a valid first step. An unresolved
+      entry names the party or setting to ask. Nothing listed is a defect today.
+    references:
+      - https://doi.org/10.6028/NIST.IR.8547
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/rsa/rsa.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/rsa/pkcs1v15.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/rsa/fips.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/ecdsa/ecdsa.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/ed25519/ed25519.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/dsa/dsa.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/ecdh/ecdh.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/x509/x509.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/hpke/kem.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/hpke/pq.go
+      - https://github.com/golang/go/blob/go1.27.4/src/crypto/mldsa/mldsa_fips140v1.26.go
+      - https://github.com/golang/crypto/blob/v0.59.0/nacl/box/box.go
+      - https://github.com/golang/crypto/blob/v0.59.0/curve25519/curve25519.go
+      - https://github.com/go-jose/go-jose/blob/v4.1.9/shared.go
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/rsa.go
+      - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options.go
+      - https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwa/signature_gen.go
+    findings: [nist-retires-every-classical-public-key-scheme-it-approves, nist-orders-key-establishment-first-and-allows-hybrids, go-calls-that-use-a-classical-key-pair, go-jwt-libraries-name-an-algorithm-except-over-a-key-set, one-kind-of-use-spans-several-go-calls]

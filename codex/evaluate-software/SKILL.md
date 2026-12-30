@@ -411,28 +411,29 @@ supports and what triggers it. Two are on architecture: one for a design
 document and one for the design read from a codebase. The static code
 modules read a test suite, the type safety, the error handling or the
 concurrency of Python, TypeScript or Go code, or the security defaults of
-Python, TypeScript or Go code, in a `diff` or a `repository`. A `diff` or a
-`repository` whose contents trigger no static module ends at step 5's
-no-match case. One more reads the evaluation of a machine-learning model in
-Python, loaded only where a library that trains models appears: in a `diff` or
-a `repository`, test data that reaches training, preprocessing or tuning.
-Three static modules are in any language. One reads authorization: in a `diff`
-or a `repository`, a route outside the shared check its siblings pass through or
-a decision that allows when no rule matches, and in a `design-document`, a
-design that names no central authorization point. One reads database access,
-loaded only where a relational database's client appears: in a `diff` or a
-`repository`, a write based on a read that has gone out of date, related writes
-that can half-finish, or a query run once per item of a list. The other reads
-messaging delivery, loaded only where a broker client or a queue library
-appears: in a `diff` or a `repository`, a database write and a publish with no
-outbox joining them or a consumer with no idempotency, and in a
+Python, TypeScript or Go code, in a `diff` or a `repository`; the three on
+security defaults also list, as an `inventory`, the public-key algorithms a
+quantum computer could break. A `diff` or a `repository` whose contents trigger
+no static module ends at step 5's no-match case. One more reads the evaluation
+of a machine-learning model in Python, loaded only where a library that trains
+models appears: in a `diff` or a `repository`, test data that reaches training,
+preprocessing or tuning. Three static modules are in any language. One reads
+authorization: in a `diff` or a `repository`, a route outside the shared check
+its siblings pass through or a decision that allows when no rule matches, and in
+a `design-document`, a design that names no central authorization point. One
+reads database access, loaded only where a relational database's client appears:
+in a `diff` or a `repository`, a write based on a read that has gone out of
+date, related writes that can half-finish, or a query run once per item of a
+list. The other reads messaging delivery, loaded only where a broker client or a
+queue library appears: in a `diff` or a `repository`, a database write and a
+publish with no outbox joining them or a consumer with no idempotency, and in a
 `design-document`, a design that states no delivery guarantee or assumes
-exactly-once without saying how.
-Two modules are dynamic, in any language: one starts an application whose
-manifest, or README for a toolchain with no manifest field for it, declares
-a start or serve command, and checks that it reports ready, answers a smoke
-check and shuts down cleanly; the other reruns a failing test by the
-declared test command and reports one that both passed and failed as flaky.
+exactly-once without saying how. Two modules are dynamic, in any language: one
+starts an application whose manifest, or README for a toolchain with no manifest
+field for it, declares a start or serve command, and checks that it reports
+ready, answers a smoke check and shuts down cleanly; the other reruns a failing
+test by the declared test command and reports one that both passed and failed as
+flaky.
 
 ## Guardrails
 

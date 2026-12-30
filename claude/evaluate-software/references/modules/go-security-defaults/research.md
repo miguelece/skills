@@ -229,9 +229,45 @@ sources:
     url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.go-jose.go-jose.jwt.model.json
     date: 2026-11-28
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 12.2, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 10.2, 12.2, 16.11, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
+  - id: rfc-6749
+    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 10.16, misuse of an access token to impersonate the resource owner)"
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+    date: 2026-12-29
+  - id: rfc-6819
+    title: "RFC 6819: OAuth 2.0 Threat Model and Security Considerations, January 2013 (section 4.4.2.6, token substitution in an OAuth login)"
+    url: https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+    date: 2026-12-29
+  - id: rfc-9068
+    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the client_id claim)"
+    url: https://www.rfc-editor.org/rfc/rfc9068.html#section-2.2
+    date: 2026-12-29
+  - id: cognito-verify-jwt
+    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
+    date: 2026-12-29
+  - id: keycloak-26-8-4-audience
+    title: "Keycloak 26.8.4 server administration documentation, con-audience.adoc (the Audience Resolve mapper in the default client scope roles)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+    date: 2026-12-21
+  - id: keycloak-26-8-4-realm-manager
+    title: "Keycloak 26.8.4 source, RealmManager.java, setupAccountManagement"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/services/managers/RealmManager.java
+    date: 2026-12-21
+  - id: go-oauth2-v0-38-0-transport
+    title: "golang.org/x/oauth2 v0.38.0 source, internal/transport.go (ContextClient)"
+    url: https://github.com/golang/oauth2/blob/v0.38.0/internal/transport.go
+    date: 2026-11-06
+  - id: go-net-http-1-27-4-client
+    title: "go1.27.4 source, src/net/http/client.go (DefaultClient and Client.Transport)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/net/http/client.go
+    date: 2026-12-29
+  - id: go-oidc-v3-22-0-oidc
+    title: "go-oidc v3.22.0 source, oidc/oidc.go (Provider.UserInfo)"
+    url: https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/oidc.go
+    date: 2026-12-03
   - id: oidc-rp-initiated-logout
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
@@ -329,9 +365,13 @@ sources:
     url: https://go.dev/doc/go1.27
     date: 2026-12-11
   - id: nist-ir-8547
-    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.2.1 and 4.1.2, Tables 4 and 5)"
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.1.2, 3.2, 3.2.1, 3.2.2, 4.1.1 and 4.1.2, Tables 2, 4 and 5)"
     url: https://doi.org/10.6028/NIST.IR.8547
     date: 2026-12-11
+  - id: nist-ir-8547-draft
+    title: "NIST IR 8547, initial public draft, November 2024 (Tables 2 and 4, dates by security strength)"
+    url: https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf
+    date: 2024-11-12
   - id: rfc-8446
     title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3, August 2018 (section 1.2, major differences from TLS 1.2)"
     url: https://www.rfc-editor.org/rfc/rfc8446#section-1.2
@@ -361,17 +401,77 @@ sources:
     url: https://github.com/github/codeql/blob/c3ac1512cf4c6580f68e5f71cd94612ceceb9d2f/go/ql/lib/ext/github.com.golang-jwt.jwt.model.json
     date: 2026-12-11
   - id: go-crypto-rsa-fips-source
-    title: "Go source at tag go1.27.4: src/crypto/rsa/fips.go (VerifyPKCS1v15)"
+    title: "Go source at tag go1.27.4: src/crypto/rsa/fips.go (SignPSS, VerifyPSS, EncryptOAEP, DecryptOAEP, SignPKCS1v15, VerifyPKCS1v15)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/rsa/fips.go
     date: 2026-12-11
   - id: go-crypto-ecdsa-source
-    title: "Go source at tag go1.27.4: src/crypto/ecdsa/ecdsa.go (VerifyASN1)"
+    title: "Go source at tag go1.27.4: src/crypto/ecdsa/ecdsa.go (GenerateKey, SignASN1, VerifyASN1)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ecdsa/ecdsa.go
     date: 2026-12-11
   - id: go-crypto-ed25519-source
-    title: "Go source at tag go1.27.4: src/crypto/ed25519/ed25519.go (Verify)"
+    title: "Go source at tag go1.27.4: src/crypto/ed25519/ed25519.go (GenerateKey, Sign, Verify)"
     url: https://raw.githubusercontent.com/golang/go/go1.27.4/src/crypto/ed25519/ed25519.go
     date: 2026-12-11
+  - id: go-crypto-rsa-keys-source
+    title: "go1.27.4 source, src/crypto/rsa/rsa.go (GenerateKey, PrivateKey.Sign)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/rsa/rsa.go
+    date: 2026-12-29
+  - id: go-crypto-rsa-pkcs1v15-source
+    title: "go1.27.4 source, src/crypto/rsa/pkcs1v15.go (EncryptPKCS1v15, DecryptPKCS1v15)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/rsa/pkcs1v15.go
+    date: 2026-12-29
+  - id: go-crypto-dsa-source
+    title: "go1.27.4 source, src/crypto/dsa/dsa.go (GenerateKey, Sign, Verify)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/dsa/dsa.go
+    date: 2026-12-29
+  - id: go-crypto-ecdh-source
+    title: "go1.27.4 source, src/crypto/ecdh/ecdh.go (GenerateKey, PrivateKey.ECDH)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/ecdh/ecdh.go
+    date: 2026-12-29
+  - id: go-crypto-x509-source
+    title: "go1.27.4 source, src/crypto/x509/x509.go (CreateCertificate, CreateCertificateRequest, CreateRevocationList)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/x509/x509.go
+    date: 2026-12-29
+  - id: go-crypto-hpke-kem-source
+    title: "go1.27.4 source, src/crypto/hpke/kem.go (DHKEM)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/hpke/kem.go
+    date: 2026-12-29
+  - id: go-crypto-hpke-pq-source
+    title: "go1.27.4 source, src/crypto/hpke/pq.go (MLKEM768X25519, MLKEM768P256, MLKEM1024P384, MLKEM768, MLKEM1024)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/hpke/pq.go
+    date: 2026-12-29
+  - id: go-crypto-mldsa-source
+    title: "go1.27.4 source, src/crypto/mldsa/mldsa_fips140v1.26.go (GenerateKey, PrivateKey.Sign)"
+    url: https://github.com/golang/go/blob/go1.27.4/src/crypto/mldsa/mldsa_fips140v1.26.go
+    date: 2026-12-29
+  - id: x-crypto-0-59-0-box
+    title: "golang.org/x/crypto v0.59.0 source, nacl/box/box.go (GenerateKey, Seal, Open)"
+    url: https://github.com/golang/crypto/blob/v0.59.0/nacl/box/box.go
+    date: 2026-11-11
+  - id: x-crypto-0-59-0-curve25519
+    title: "golang.org/x/crypto v0.59.0 source, curve25519/curve25519.go (X25519, ScalarBaseMult)"
+    url: https://github.com/golang/crypto/blob/v0.59.0/curve25519/curve25519.go
+    date: 2026-11-11
+  - id: go-jose-v4-1-9-shared
+    title: "go-jose v4.1.9 source, shared.go (KeyAlgorithm and SignatureAlgorithm constants, ML-DSA included)"
+    url: https://github.com/go-jose/go-jose/blob/v4.1.9/shared.go
+    date: 2026-11-05
+  - id: golang-jwt-v5-4-0-rsa
+    title: "golang-jwt v5.4.0 source, rsa.go (SigningMethodRS256)"
+    url: https://github.com/golang-jwt/jwt/blob/v5.4.0/rsa.go
+    date: 2026-11-30
+  - id: jwx-v3-5-1-jwt-options
+    title: "jwx v3.5.1 source, jwt/options.go (WithKeySet)"
+    url: https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwt/options.go
+    date: 2026-12-02
+  - id: jwx-v3-5-1-jwa-signature
+    title: "jwx v3.5.1 source, jwa/signature_gen.go (signature algorithms)"
+    url: https://github.com/lestrrat-go/jwx/blob/v3.5.1/jwa/signature_gen.go
+    date: 2026-12-02
+  - id: go-public-key-use-sample
+    title: "Ten public Go repositories read by hand at pinned commits, ghinstallation v2.19.0, gitea v29.0.0, dex v2.46.1, pomerium v0.34.4, nebula v1.12.0, hanko backend/v3.2.2, anubis v1.29.1, Cloak v2.12.0, tokenizer 6cafe1d2 and saml-auth-proxy 1.18.11"
+    url: https://github.com/slackhq/nebula/tree/v1.12.0
+    date: 2026-12-29
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -695,11 +795,67 @@ findings:
       signature the client only SHOULD validate, after that check. The
       response is a plain JSON object over that channel unless the client
       registered for a signed or encrypted one (section 5.3.2), and section
-      5.3.4 asks no `aud` or `exp` check of it. So a client that fetched the
-      response itself over a checked channel holds the tie to the issuer the
-      default unsigned response rests on.
+      5.3.4 lists no `aud` or `exp` check, though section 5.3.2 has a signed
+      response's `aud` be or include the client's own id. So a client that
+      fetched the response itself over a checked channel holds the tie to the
+      issuer the default unsigned response rests on.
     confidence: evidenced
     sources: [openid-connect-core]
+  - id: userinfo-names-whoever-its-access-token-was-issued-for
+    claim: >-
+      A UserInfo response names the user its access token was issued for,
+      whichever client the token was issued to, so a server that signs a user in
+      from the response to a token it was handed accepts one issued to any other
+      client of the provider. OpenID Connect Core section 16.11 and RFC 6749
+      section 10.16 describe the attack, and RFC 6819 section 4.4.2.6 notes that
+      the provider's API accepts such a token because its audience, as to that
+      API, is correct. RFC 8725 has a recipient refuse a JWT whose audience is
+      not its own, and Core section 5.3.2 has a signed response's `aud` be or
+      include the client's own id.
+    confidence: strong
+    sources: [openid-connect-core, rfc-6749, rfc-6819, rfc-8725]
+  - id: a-jwt-access-token-names-its-client
+    claim: >-
+      RFC 9068 requires a JWT access token of its profile to carry the client it
+      was issued to in `client_id`, and Amazon Cognito's access tokens carry
+      `client_id` and no `aud`, so a comparison of that claim with the
+      application's own client id shows whom such a token was issued to.
+    confidence: strong
+    sources: [rfc-9068, cognito-verify-jwt]
+  - id: an-encrypted-response-is-encrypted-to-its-client
+    claim: >-
+      OpenID Connect Core section 10.2 has a provider encrypt to a key the
+      recipient publishes or the client secret it shares with it, and section
+      5.3.2 lets a UserInfo response be encrypted, so a response this
+      application's key decrypts was made for this application's client. That
+      last step is the module's reading, not a sentence of the specification.
+    confidence: directional
+    sources: [openid-connect-core]
+  - id: keycloak-account-audience-is-in-other-clients-tokens
+    claim: >-
+      Keycloak adds roles of its built-in `account` client to every realm's
+      default roles, and the Audience Resolve mapper of its default `roles`
+      client scope adds to an access token's `aud` each client the token holds a
+      role of, so `account` there does not say which application the token was
+      issued to.
+    confidence: evidenced
+    sources: [keycloak-26-8-4-audience, keycloak-26-8-4-realm-manager]
+  - id: go-oauth2-sends-with-the-context-client-or-the-default
+    claim: >-
+      `golang.org/x/oauth2` sends a token request with the `http.Client` its
+      context carries under `oauth2.HTTPClient`, and with `http.DefaultClient`
+      where it carries none; a client that names no transport uses
+      `http.DefaultTransport`, a package variable a program can change for every
+      such request.
+    confidence: evidenced
+    sources: [go-oauth2-v0-38-0-transport, go-net-http-1-27-4-client]
+  - id: go-oidc-userinfo-checks-no-audience
+    claim: >-
+      `go-oidc`'s `Provider.UserInfo` sends the token its token source gives to
+      the userinfo endpoint, verifies the signature of a response typed
+      `application/jwt`, and returns its claims with no audience compared.
+    confidence: evidenced
+    sources: [go-oidc-v3-22-0-oidc]
   - id: jwt-audience-must-be-validated
     claim: >-
       Where the same issuer can issue JWTs for more than one relying party,
@@ -962,6 +1118,55 @@ findings:
       random sample, so the shares are directional.
     confidence: directional
     sources: [github-code-search-go-max-version]
+  - id: nist-retires-every-classical-public-key-scheme-it-approves
+    claim: >-
+      NIST IR 8547, final in October 2026, deprecates after 2030 and disallows
+      after 2035 every classical scheme its transition tables name, ECDSA, EdDSA
+      and RSA signatures and finite-field and elliptic-curve Diffie-Hellman and
+      MQV and RSA key establishment, at every strength they list. The 2024 draft
+      gave those dates by strength; the final does not. Its tables name no DSA,
+      X25519, X448, secp256k1 or PKCS#1 v1.5 encryption, which rest on the same
+      mathematics.
+    confidence: strong
+    sources: [nist-ir-8547, nist-ir-8547-draft]
+  - id: nist-orders-key-establishment-first-and-allows-hybrids
+    claim: >-
+      NIST IR 8547 tells organizations to begin with a cryptographic inventory,
+      puts key establishment ahead of signatures because encrypted data can be
+      harvested now and decrypted later while authentication holds as long as
+      its algorithm does when it is used, and accommodates a composite key or a
+      dual signature with one approved part. Offering a classical and a
+      post-quantum algorithm where each session uses one is not a hybrid.
+    confidence: strong
+    sources: [nist-ir-8547]
+  - id: go-calls-that-use-a-classical-key-pair
+    claim: >-
+      Go signs, verifies and generates key pairs through `crypto/rsa`,
+      `crypto/ecdsa`, `crypto/ed25519` and `crypto/dsa`, signs certificates,
+      requests and revocation lists through `crypto/x509`, generates and agrees
+      keys through `crypto/ecdh`, `x/crypto`'s `nacl/box` and `curve25519`, and
+      encrypts to a public key through `crypto/rsa` and `hpke.DHKEM`.
+      `crypto/hpke`'s `MLKEM768X25519`, `MLKEM768P256` and `MLKEM1024P384` are
+      hybrids, and `crypto/mldsa` signs with ML-DSA.
+    confidence: evidenced
+    sources: [go-crypto-rsa-keys-source, go-crypto-rsa-pkcs1v15-source, go-crypto-rsa-fips-source, go-crypto-ecdsa-source, go-crypto-ed25519-source, go-crypto-dsa-source, go-crypto-ecdh-source, go-crypto-x509-source, go-crypto-hpke-kem-source, go-crypto-hpke-pq-source, go-crypto-mldsa-source, x-crypto-0-59-0-box, x-crypto-0-59-0-curve25519]
+  - id: go-jwt-libraries-name-an-algorithm-except-over-a-key-set
+    claim: >-
+      `golang-jwt`, `go-jose` and `jwx` name each signature algorithm in a
+      constant, variable or function, and `go-jose` v4.1.9 also signs with
+      ML-DSA, while `jwx`'s `WithKeySet` takes no algorithm, so a verification
+      against a fetched key set shows none in the code.
+    confidence: evidenced
+    sources: [golang-jwt-v5-4-0-rsa, go-jose-v4-1-9-shared, jwx-v3-5-1-jwa-signature, jwx-v3-5-1-jwt-options]
+  - id: one-kind-of-use-spans-several-go-calls
+    claim: >-
+      In ten public Go repositories read by hand, listing by kind of use and
+      file gave 45 entries where listing by call gave about 70, before
+      signatures outside a JWT were counted; at least four of the ten make or
+      verify such a signature, a certificate's included, and six keep a test
+      helper in a file not named `_test.go`. The sample was not random.
+    confidence: directional
+    sources: [go-public-key-use-sample]
 ---
 
 # Research: Go security defaults
@@ -988,38 +1193,40 @@ the top-level generator is ChaCha8.
 The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. Of the
 five candidates the module was scoped with, four were kept, because each has
-a quotable call and a reading rule that decides it, and the fifth was
-dropped, because the Go standard library cannot show the defect. Six checks
-were added after the module was published, each approved on its own before
-it was drafted: the ChaCha8 random secret, the JWT algorithm, the comparison
-by plain equality, a JWT parsed without verification and one whose claims go
-unchecked, and a TLS configuration that stops offering the post-quantum key
-exchange. Those two JWT checks were read afresh on 2026-11-28: RFC 8725,
-the `golang-jwt/jwt` v4 and v5, `go-jose` v3 and v4 and `jwx` v3 pages,
-each the latest release the Go module proxy listed that day, with `jwx`
-at v3.5.0, published 2026-11-27, and the libraries' source and CodeQL's
-query and models. The predictable random secret was corrected after
-publishing, also on its own approval, to read a `randautoseed=0` setting.
-Both random-secret checks were corrected again, each on its own approval,
-after the go1.27.4 GODEBUG table and the `go` command's `godebug.go`
-were read on 2026-11-28: the high one to read a `randseednop=0` setting
-or a `default` key wherever Go accepts one, and the low one to read
-a program whose `rand.Seed` does nothing. Both were then corrected to read
-what a third-party function draws from, after the sources of `randstr`,
-`google/uuid` and `oklog/ulid` were read at the commits their titles name.
-The one-time code check was later widened to stored backup and recovery codes,
-also approved before it was drafted, and the plain-equality check to
-membership tests, approved the same way. The one-time code check was then
-corrected, also on its own approval, so that a check against a record no
-longer passes a path that never writes it. The unverified-parse check was
-later widened to a hand-written split and decode, approved the same way,
-with a signature the code checks by hand counted as the verifying parse.
-That form was read at `golang-jwt/jwt`'s `parser.go` at v5.4.0, CodeQL's
-Go query and `golang-jwt/jwt` model at commit `c3ac151`, and the `crypto/rsa`,
+a quotable call and a reading rule that decides it, and the fifth was dropped,
+because the Go standard library cannot show the defect. Eight checks were added
+after the module was published, each approved on its own before it was drafted:
+the ChaCha8 random secret, the JWT algorithm, the comparison by plain equality,
+a JWT parsed without verification and one whose claims go unchecked, a TLS
+configuration that stops offering the post-quantum key exchange, a TLS version
+cap and the list of quantum-vulnerable algorithms. Those two JWT checks were
+read afresh on 2026-11-28: RFC 8725, the `golang-jwt/jwt` v4 and v5, `go-jose`
+v3 and v4 and `jwx` v3 pages, each the latest release the Go module proxy listed
+that day, with `jwx` at v3.5.0, published 2026-11-27, and the libraries' source
+and CodeQL's query and models. The predictable random secret was corrected after
+publishing, also on its own approval, to read a `randautoseed=0` setting. Both
+random-secret checks were corrected again, each on its own approval, after the
+go1.27.4 GODEBUG table and the `go` command's `godebug.go` were read on
+2026-11-28: the high one to read a `randseednop=0` setting or a `default` key
+wherever Go accepts one, and the low one to read a program whose `rand.Seed`
+does nothing. Both were then corrected to read what a third-party function draws
+from, after the sources of `randstr`, `google/uuid` and `oklog/ulid` were read
+at the commits their titles name. The one-time code check was later widened to
+stored backup and recovery codes, also approved before it was drafted, and the
+plain-equality check to membership tests, approved the same way. The one-time
+code check was then corrected, also on its own approval, so that a check against
+a record no longer passes a path that never writes it. The unverified-parse
+check was later widened to a hand-written split and decode, approved the same
+way, with a signature the code checks by hand counted as the verifying parse.
+That form was read at `golang-jwt/jwt`'s `parser.go` at v5.4.0, CodeQL's Go
+query and `golang-jwt/jwt` model at commit `c3ac151`, and the `crypto/rsa`,
 `crypto/ecdsa` and `crypto/ed25519` source at go1.27.4. Both JWT checks were
 then corrected, approved the same way, to pass a signed UserInfo response the
 server fetched itself, read in OpenID Connect Core at the sections its title
-names.
+names, and corrected again, approved the same way, to ask whose access token
+fetched that response, read there, in RFC 6749, RFC 6819 and Keycloak's
+documentation and source, and to say how a TLS switch or URL read from
+configuration is judged, read in `golang.org/x/oauth2` and `net/http`.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -1030,6 +1237,11 @@ and module reference pages that the random-secret checks already cite.
 The version-cap check was read at the same `crypto/tls` source and package
 page, with RFC 8446 for what TLS 1.3 adds and `gosec`'s G402 at v2.30.0 as
 the independent rule.
+
+The list of quantum-vulnerable algorithms was read at the `crypto` packages of
+go1.27.4, `x/crypto` v0.59.0, `golang-jwt` v5.4.0, `go-jose` v4.1.9 and `jwx`
+v3.5.1, NIST IR 8547's signature and hybrid sections, and ten public
+repositories.
 
 ## How each check was decided
 
@@ -1146,38 +1358,61 @@ the independent rule.
   read, so the module does not lean on the scanner's coverage of any one
   version. One source exempts a token outright: OpenID Connect lets a
   validated TLS channel to the token endpoint stand in for the signature of
-  an ID token the client fetched there itself, and for no other, so a
-  token traced to the server's own code exchange or refresh is not
-  reported, while one a client posts after signing in elsewhere is. The
-  channel is the condition, so a client that sets `InsecureSkipVerify` or
-  a token URL written `http://` undoes the exemption. A signed UserInfo response
-  the server fetched itself is exempt by the same reasoning, though it is no ID
-  token: OpenID Connect requires TLS for every call to the UserInfo endpoint,
-  makes a certificate check of the responding provider the first step in
-  validating any UserInfo response, and asks for a signed one's signature only
-  as a recommended addition, while its default response is plain JSON trusted on
-  that check alone. A response traced to the server's own request there is
-  therefore tied to the issuer, and one traced to the request, such as one a
-  browser posts, is still reported. The `evidence` names its conditions by
-  reference to the token-endpoint case's, so one list governs both channels, and
-  a userinfo URL taken from a discovery document leaves the case unresolved,
-  since the code read does not show its scheme. The response's `sub` is not
-  required to match the ID token's: that comparison guards against a response
-  about another user, not a forged one. A function that splits a token on `.`
-  and base64-decodes its payload is the library-free form of the parses named,
-  since `golang-jwt/jwt`'s own unverified parse is that split and decode, and
-  CodeQL's model reads library calls and no hand-written form, so the check
-  reports it under the same trace. The trace, and the exemption for claims only
-  logged or displayed, keep an ordinary base64 decode quiet. Such a function
-  often checks the signature by hand first, an HMAC compared with `hmac.Equal`
-  or a public key's verify, refusing a mismatch; when the signed input holds the
-  segment the claims are decoded from, or the bytes decoded from it, that ties
-  the claims to the key holder as a library verify does, so it counts as the
-  verifying parse, except on a branch that skips it, while a check over
-  input without that segment ties nothing the decision reads. **Severity
-  `critical`**, the siblings' and
-  `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted
-  with any identity they chose.
+  an ID token the client fetched there itself, and for no other, so a token
+  traced to the server's own code exchange, refresh, password or device grant is
+  not reported, while one a client posts after signing in elsewhere is. The
+  channel is the condition, so a client that sets `InsecureSkipVerify` or a
+  token URL written `http://` undoes the exemption. Where the `oauth2` context
+  carries no client, the default one is read, and its default transport with it,
+  since a program can change either for every request. A switch read from
+  configuration is judged by the value the repository starts the service with,
+  else by the code's own default, which for a Go `bool` nothing sets is false,
+  and a token URL taken from a discovery document leaves the case unresolved,
+  since the code read does not show its scheme, as does a placeholder or a
+  `localhost` default, which no deployment is shown to use. A switch or URL the
+  code shows to fail decides the case even where the other cannot be read. A
+  signed UserInfo response the server fetched itself is exempt by the same
+  reasoning, though it is no ID token: OpenID Connect requires TLS for every
+  call to the UserInfo endpoint, makes a certificate check of the responding
+  provider the first step in validating any UserInfo response, and asks for a
+  signed one's signature only as a recommended addition, while its default
+  response is plain JSON trusted on that check alone. A response traced to the
+  server's own request there is therefore tied to the issuer, and one traced to
+  the request, such as one a browser posts, is still reported. The `evidence`
+  names its conditions by reference to the token-endpoint case's, so one list
+  governs both channels. The response's `sub` is not required to match the ID
+  token's: that comparison guards against a response about another user, not a
+  forged one. The exemption also asks whose access token fetched the response,
+  since the channel shows who answered and not whom the token was issued to: a
+  backend that forwards a token the caller sent accepts one issued to any other
+  application of the provider. It holds where the token is the server's own, or
+  where the code compares the token's client, the response's `aud` or a
+  validated ID token's `sub` before it grants a session or access, or reads only
+  a response encrypted to its own key, since requiring its own token alone would
+  report code that makes the comparison, and requiring the comparison alone
+  would report code that uses its own token, which OpenID Connect allows. A
+  token whose origin, or whose comparison, cannot be read, one a gateway
+  supplies, or one got by exchanging the caller's, leaves the case unresolved.
+  `go-oidc`'s `Provider.UserInfo` verifies a signed response itself, so this
+  check does not report it, and the claims check asks only whose token it was
+  given. The claims check states the same condition in the same words, because
+  each check is applied on its own; where a response to a caller's token is
+  decoded unverified, this check reports it at `critical`, and where it is
+  verified, the claims check reports it at `high`, a split accepted as the price
+  of leaving neither path unread. A function that splits a token on `.` and
+  base64-decodes its payload is the library-free form of the parses named, since
+  `golang-jwt/jwt`'s own unverified parse is that split and decode, and CodeQL's
+  model reads library calls and no hand-written form, so the check reports it
+  under the same trace. The trace, and the exemption for claims only logged or
+  displayed, keep an ordinary base64 decode quiet. Such a function often checks
+  the signature by hand first, an HMAC compared with `hmac.Equal` or a public
+  key's verify, refusing a mismatch; when the signed input holds the segment the
+  claims are decoded from, or the bytes decoded from it, that ties the claims to
+  the key holder as a library verify does, so it counts as the verifying parse,
+  except on a branch that skips it, while a check over input without that
+  segment ties nothing the decision reads. **Severity `critical`**, the
+  siblings' and `jwt-algorithm-not-pinned`'s: a token the attacker wrote is
+  accepted with any identity they chose.
 - **A JWT's expiry or audience left unchecked.** Named as the siblings' claims
   check is, and at their severity, **`high`**, one below the forged-token
   checks, since the attacker needs a token once validly issued. The forms follow
@@ -1240,24 +1475,30 @@ the independent rule.
   check its `aud` and `exp`, so the exemption departs from the specification's
   letter where no attack is in reach, and keeps the two checks from disagreeing
   about one token. A signed UserInfo response the server fetched itself is
-  exempt the same way and under the same conditions, under every form: no one
-  presents it either, and OpenID Connect asks no `aud` or `exp` check of a
-  UserInfo response, so here the exemption departs from no letter of the
-  specification. An OpenID Connect `id_token_hint` read at the provider's logout
-  endpoint with its expiry unchecked is exempt when its signature, issuer and
-  audience are still checked: RP-Initiated Logout requires the provider to
-  validate that it issued the hint and has it accept one whose `exp` has passed,
-  and the hint's claims grant no identity or access, only choose the session to
-  end. In Go the issuer and audience are usually compared by hand, because
-  `golang-jwt/jwt`'s switch turns every claim check off together. A DPoP proof
-  whose creation time is held to 5 minutes is exempt under the first and second
-  forms, because RFC 9449 bounds a proof's age by `iat` or a nonce the server
-  issued and asks for no `exp`, and a proof is the client's demonstration, for
-  one request, that it holds a key, not a bearer token kept working after it
-  lapsed. The 5 minutes is the module's reading of the RFC's "seconds or
-  minutes", the same figure as the clock skew, not a number the RFC gives. No
-  scanner read covers the defect: `gosec` has no JWT rule, and no CodeQL Go
-  query reads claims.
+  exempt the same way and under the same conditions, under every form, as long
+  as the access token that fetched it is the server's own or is shown to be
+  issued for this application, the condition the signature check states: no one
+  presents such a response, or the code has refused any fetched with another
+  application's token. A response to a token the caller sent is presented by
+  that caller, so it is reported, the attack this check's audience form exists
+  for. OpenID Connect lists no `aud` or `exp` check among the steps that
+  validate a UserInfo response, but has a signed one's `aud` be or include the
+  client's own id, so skipping that comparison departs from the specification's
+  letter only where the server's own token leaves no attack in reach. An OpenID
+  Connect `id_token_hint` read at the provider's logout endpoint with its expiry
+  unchecked is exempt when its signature, issuer and audience are still checked:
+  RP-Initiated Logout requires the provider to validate that it issued the hint
+  and has it accept one whose `exp` has passed, and the hint's claims grant no
+  identity or access, only choose the session to end. In Go the issuer and
+  audience are usually compared by hand, because `golang-jwt/jwt`'s switch turns
+  every claim check off together. A DPoP proof whose creation time is held to 5
+  minutes is exempt under the first and second forms, because RFC 9449 bounds a
+  proof's age by `iat` or a nonce the server issued and asks for no `exp`, and a
+  proof is the client's demonstration, for one request, that it holds a key, not
+  a bearer token kept working after it lapsed. The 5 minutes is the module's
+  reading of the RFC's "seconds or minutes", the same figure as the clock skew,
+  not a number the RFC gives. No scanner read covers the defect: `gosec` has no
+  JWT rule, and no CodeQL Go query reads claims.
 - **bcrypt input past 72 bytes.** The candidate was input that can pass the
   limit, such as a concatenated string. bcrypt reads only 72 bytes, and
   `x/crypto` silently dropped the rest until v0.5.0, which returns
@@ -1351,6 +1592,27 @@ the independent rule.
   check leaves out a list the code does not hold. The severity is the TLS
   check's, for the same harm, below `gosec`'s `High`, which it gives
   equally to a minimum version too low, an attack possible today.
+- **A quantum-vulnerable public-key algorithm: a list, not a defect.** Added
+  after the module was published, on its own approval, as the module's one check
+  of kind `inventory`, because using RSA or an elliptic curve is right today and
+  a migration plan still has to find each use. It is one check for every kind of
+  use, so a reader gets one list, and its unit is a kind of use in a file: by
+  call, one use can repeat several times, and by algorithm a single configurable
+  key repeats once per value. Agreement and encryption are kept apart from
+  signatures because they move first. The anchor is the call and not the
+  algorithm's name, since names also sit in metadata, tables and configuration
+  checks that use nothing. It covers every signature and not only a JWT's,
+  because NIST retires them on the same dates and a plan built on a list of JWTs
+  alone would miss a repository's own certificate signatures or a package
+  index's. The entry sits where the code calls the library, key service or
+  program, because that is the line that changes, so the callers of a project
+  function that makes that call add none. An algorithm the code never names is
+  unresolved rather than left out, since it tells the reader whom to ask. DSA,
+  X25519, X448, secp256k1 and PKCS#1 v1.5 encryption are listed although NIST's
+  tables name none of them: they rest on the same mathematics, so the two dates
+  reach them by inference, and an entry should not quote NIST for them. TLS
+  handshakes are left to the two TLS checks, which report the configurations
+  that lose the hybrid.
 - **XML external entities: dropped.** The hypothesis was that the standard
   `encoding/xml` resolves none, and the reading confirms it. The package
   documentation, read 2026-11-26 at
@@ -1405,6 +1667,8 @@ success path it rests on are read where they are.
   of the project cannot see it, and `go list -m -u all` reports it
   ([Go modules reference](https://go.dev/ref/mod#go-mod-file-module-deprecation),
   read 2026-12-03).
+- **A certificate or token a TLS or SSH library verifies inside its own
+  handshake**, which the list of quantum-vulnerable algorithms leaves out.
 - **Authorization**, which turns on how an application routes every
   request rather than on one call, and is the subject of a module of its
   own.

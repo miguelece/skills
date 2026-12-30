@@ -2,9 +2,11 @@
 
 One section per check, in the order `module.yaml` declares them. Each holds a
 bad example that shows the defect the check states and a good example, the
-nearest correct version, that does not trigger it. The code is invented for
-the purpose and trimmed to the lines the check reads, with the declarations
-it uses shown where the check reads them and the rest assumed imported.
+nearest correct version, that does not trigger it. The section of the check of
+kind `inventory`, which states no defect, holds a listed and an unlisted use
+instead. The code is invented for the purpose and trimmed to the lines the check
+reads, with the declarations it uses shown where the check reads them and the
+rest assumed imported.
 
 ## python-security-defaults/predictable-random-secret
 
@@ -252,7 +254,9 @@ async def callback(request: Request) -> Response:
 `https` userinfo URL written in the code, on a client that keeps its
 certificate checks, and decodes the signed response unverified. The checked
 channel to the provider stands in for the signature, as it does at the token
-endpoint. A userinfo JWT the browser posted would be reported:
+endpoint. Here its only caller is the callback of that exchange, which passes
+the access token the exchange returned. A userinfo JWT the browser posted would
+be reported:
 
 ```python
 import httpx
@@ -270,6 +274,38 @@ async def sign_in(access_token: str) -> Response:
     response.raise_for_status()
     claims = jwt.decode(response.text, options={"verify_signature": False})
     return sessions.start(claims["sub"])
+```
+
+**Bad, a forwarded access token.** The route sends the caller's own bearer
+token to the userinfo endpoint, over the same checked channel, and signs the
+caller in from the response. The response is the provider's, but nothing asks
+which application the token was issued to, so a token any other application of
+the provider holds signs its holder in as that user:
+
+```python
+async def exchange_session(authorization: str = Header()) -> Response:
+    access_token = authorization.removeprefix("Bearer ")
+    return await sign_in(access_token)  # the function above
+```
+
+**Good, a forwarded access token.** The provider's introspection endpoint names
+the client the token was issued to, and any other client's token, or one that
+names none, is refused before the userinfo response is used:
+
+```python
+async def exchange_session(authorization: str = Header()) -> Response:
+    access_token = authorization.removeprefix("Bearer ")
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            INTROSPECTION_URL,
+            data={"token": access_token},
+            auth=(CLIENT_ID, CLIENT_SECRET),
+        )
+    response.raise_for_status()
+    token = response.json()
+    if not token["active"] or token.get("client_id") != CLIENT_ID:
+        raise HTTPException(status_code=401)
+    return await sign_in(access_token)
 ```
 
 ## python-security-defaults/jwt-claims-not-validated
@@ -640,4 +676,34 @@ import ssl
 def client_context() -> ssl.SSLContext:
     context = ssl.create_default_context()
     return context
+```
+
+## python-security-defaults/quantum-vulnerable-public-key-algorithm
+
+**Listed.** Three entries in one file: the `RS256` signature, the X25519 key
+pair it generates, and the X25519 agreement, whose secret is used alone:
+
+```python
+def seal_backup(
+    claims: dict, peer: X25519PublicKey
+) -> tuple[str, X25519PublicKey, bytes]:
+    token = jwt.encode(claims, signing_key, algorithm="RS256")
+    ephemeral = X25519PrivateKey.generate()
+    secret = ephemeral.exchange(peer)
+    return token, ephemeral.public_key(), derive_key(secret)
+```
+
+**Not listed.** The token is signed with HMAC, and the X25519 secret is combined
+with an ML-KEM one on every path:
+
+```python
+def seal_backup(
+    claims: dict, peer: PeerKeys
+) -> tuple[str, X25519PublicKey, bytes, bytes]:
+    token = jwt.encode(claims, shared_key, algorithm="HS256")
+    ephemeral = X25519PrivateKey.generate()
+    classical = ephemeral.exchange(peer.x25519)
+    post_quantum, ciphertext = peer.mlkem768.encapsulate()
+    key = derive_key(post_quantum + classical)
+    return token, ephemeral.public_key(), key, ciphertext
 ```

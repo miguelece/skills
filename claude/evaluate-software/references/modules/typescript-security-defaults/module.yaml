@@ -1,11 +1,13 @@
-# Security mistakes in TypeScript code that behave like the secure version
-# until someone attacks them, so a functional test passes on both. Each is
-# read from the source, the manifest and the lockfile, never by running the
-# code or a scanner. Every check rests on a finding in research.md beside this
-# file. What a check reads for a diff follows the module contract's `diff`
-# input kind. Any TypeScript file can mint a token or compare a secret, so the
-# triggers are the source globs alone, and a library a check names is read
-# from the code in scope, not used to decide whether the module loads.
+# Security mistakes in TypeScript code that behave like the secure version until
+# someone attacks them, so a functional test passes on both. Each is read from
+# the source, the manifest and the lockfile, never by running the code or a
+# scanner. Every check rests on a finding in research.md beside this file. One
+# check, of kind `inventory`, reports no mistake: it lists the public-key
+# algorithms a quantum computer could break. What a check reads for a diff
+# follows the module contract's `diff` input kind. Any TypeScript file can mint
+# a token or compare a secret, so the triggers are the source globs alone, and a
+# library a check names is read from the code in scope, not used to decide
+# whether the module loads.
 id: typescript-security-defaults
 languages: [typescript]
 concept: security
@@ -131,52 +133,101 @@ checks:
       this defect, as is a user looked up by `sub` with no verify. Claims only
       logged or displayed are not this defect either. Nor are claims read from
       an `id_token` in the response of a token request the server itself sends
-      to the identity provider's token endpoint, a code exchange or a refresh,
-      traced in the code read: a field decoded from the body of a POST the code
-      sends to the token URL, through `fetch` or an HTTP client such as
-      `https.request` or `axios`. That holds only while the request keeps
-      certificate checks on, with no `rejectUnauthorized: false` in its options
-      or those of the agent or dispatcher it uses, such as an `https.Agent` or
-      an undici `Agent`'s `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set
-      to `0` unless the request or its agent or dispatcher sets
-      `rejectUnauthorized: true`, and the token URL is not written `http://`,
-      since OpenID Connect lets a validated TLS channel to the token endpoint
-      stand in for the signature, and for no other ID token. A switch counts
-      where it is set in the code read or in the environment the repository
-      starts the service with: the start it declares, such as a `package.json`
-      `start` script, `[project.scripts]`, a compose file, a Procfile or a
-      README's start line, the Dockerfile that builds the image it runs, and a
-      `.env` file that start or the code loads. A switch set only for a test
-      run, in a test script, a test setup file or a CI job, does not undo the
-      exemption, and a variable the repository does not set is unset, so the
-      default holds. `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`,
+      to the identity provider's token endpoint, a code exchange, refresh,
+      password or device grant, traced in the code read: a field decoded from
+      the body of a POST the code sends to the token URL, through `fetch` or an
+      HTTP client such as `https.request` or `axios`. That holds only while the
+      request keeps certificate checks on, with no `rejectUnauthorized: false`
+      in its options or those of the agent or dispatcher it uses, such as an
+      `https.Agent` or an undici `Agent`'s `connect`, and no
+      `NODE_TLS_REJECT_UNAUTHORIZED` set to `0` unless the request or its agent
+      or dispatcher sets `rejectUnauthorized: true`, and the token URL is not
+      written `http://`, since OpenID Connect lets a validated TLS channel to
+      the token endpoint stand in for the signature, and for no other ID token.
+      A switch counts where it is set in the code read or in the environment the
+      repository starts the service with: the start it declares, such as a
+      `package.json` `start` script, `[project.scripts]`, a compose file, a
+      Procfile or a README's start line, the Dockerfile that builds the image it
+      runs, and a `.env` file that start or the code loads. A switch set only
+      for a test run, in a test script, a test setup file or a CI job, does not
+      undo the exemption, and a variable the repository does not set is unset,
+      so the default holds. `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`,
       `--use-system-ca`, `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR`
       change which roots are trusted, not whether the certificate is checked,
-      and do not undo it. A TLS switch or token URL read from configuration is
-      judged by the value the code read gives it when none is configured, and
-      leaves the case unresolved where the code read gives none. A client or
-      token URL whose source or value cannot be read, one taken from a discovery
-      document included, or a helper between the exchange and the decode whose
-      source cannot be read, leaves the case unresolved. An `id_token` traced to
-      the request, its header, a cookie, the body or the query, such as one a
-      browser or mobile app posts after signing in on its own, is still this
-      defect. Nor are the claims of a signed UserInfo response the server itself
-      fetches from the identity provider's userinfo endpoint, traced in the code
-      read to a request it sends there, under the token-endpoint case's
-      certificate-check, switch and URL conditions above, each read with that
-      request and the userinfo URL in place of the token request and token URL,
-      since OpenID Connect makes a certificate check of the responding provider
-      the first step in validating any UserInfo response and its signature only
-      a recommended one; no `sub` comparison with the ID token is required. A
-      UserInfo response not traced to such a request, such as one a browser or
-      mobile app posts, is still this defect. A service that relies on a gateway
-      or proxy in front of it to verify the token is named as unresolved, since
-      whether every route to it passes that gateway is not in the code read.
+      and do not undo it. A TLS switch read from configuration is judged by the
+      value the configuration file or environment the repository starts the
+      service with gives it, else by the one the code read gives it when none is
+      configured, a token URL read from configuration by the one the code read
+      gives it when none is configured, and either leaves the case unresolved
+      where the code read gives none, or only a placeholder or a localhost
+      address. A client or token URL whose source or value cannot be read, one
+      taken from a discovery document included, or a helper between the exchange
+      and the decode whose source cannot be read, leaves the case unresolved,
+      though a client or URL that fails outright decides it, whatever else is
+      unread. An `id_token` traced to the request, its header, a cookie, the
+      body or the query, such as one a browser or mobile app posts after signing
+      in on its own, is still this defect. Nor are the claims of a signed
+      UserInfo response the server itself fetches from the identity provider's
+      userinfo endpoint, traced in the code read to a request it sends there,
+      under the token-endpoint case's certificate-check, switch and URL
+      conditions above, each read with that request and the userinfo URL in
+      place of the token request and token URL, since OpenID Connect makes a
+      certificate check of the responding provider the first step in validating
+      any UserInfo response and its signature only a recommended one; no `sub`
+      comparison with the ID token is required. A UserInfo response is exempt
+      only where the access token that fetched it is the server's own, or the
+      code read shows it was issued for this application. It is the server's own
+      where the code read traces it to the response of the server's own code
+      exchange, refresh, password or device grant, made with a secret or key the
+      request does not supply or, where it uses neither, such a client id; to a
+      framework that makes such a grant and returns the token or hands it to a
+      callback, where neither the code nor a package it uses also returns, or
+      hands that callback, a token the request supplies, as `openid-client` 5's
+      `callback`, and a framework built on it, returns a query's `access_token`
+      where no `response_type` is given to check, a package whose source cannot
+      be read leaving the case unresolved; or to a server-side store, or a
+      cookie whose signature or encryption is checked when it is read, that only
+      such a token is written to. It is shown to be issued for this application
+      where, on every path that brings any other token and before a session or
+      access is granted on the claims, the code read refuses a mismatch and a
+      missing value in one of these comparisons: the `aud`, `azp` or `client_id`
+      of that same access token, or the claim its provider documents for the
+      client, read from it or by introspection, or the `aud` of the response,
+      where a response that is not a JWT is refused as well, with this
+      application's own client id or audience or a client it lists as accepted;
+      or the response's `sub` with that of an ID token it validated for its own
+      client id; or where it takes the claims only from an encrypted response, a
+      JWE it decrypts with this application's own key. An `aud` naming the
+      provider's own API, such as Keycloak's `account`, is not such an audience.
+      A comparison the code or its library skips when a setting is unset or
+      empty counts only where the code read, or the environment the repository
+      starts the service with, which an example file to copy is not, gives that
+      setting a value, or the code refuses to start without one; one whose
+      setting the code hands untested to a library that skips it, and shows no
+      value for, leaves the case unresolved; and one a switch turns off is
+      judged as a TLS switch read from configuration is. In any other case the
+      response is not exempt, whatever its client or URL, where the access token
+      can come from the request, its header, an unsigned cookie, the body or the
+      query, since any application of the same provider may hold such a token;
+      but the case is unresolved where the source of the token, or of a step
+      that may compare its client, cannot be read, where a gateway the service
+      relies on puts the token in that header, where it came from exchanging a
+      token the request supplies, and otherwise. An unverified decode of that
+      access token used only to choose a configured provider or compare its
+      client or audience is not this defect, even where that comparison does not
+      count, since the provider has accepted that token at its userinfo
+      endpoint. A UserInfo response not traced to a request the server itself
+      sends to the userinfo endpoint, such as one a browser or mobile app posts,
+      is still this defect. A service that relies on a gateway or proxy in front
+      of it to verify the token is named as unresolved, since whether every
+      route to it passes that gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
-      with any subject, role or expiry they choose and is treated as that
-      user.
+      with any subject, role or expiry they choose and is treated as that user.
+      A UserInfo response fetched with a caller's access token is the provider's
+      own, but names whoever that token was issued for, at any application, so
+      its holder signs in here as that user.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8
@@ -195,6 +246,11 @@ checks:
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/webcrypto.md
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenSubstitution
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+      - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -203,6 +259,11 @@ checks:
       - node-verify-calls-answer-true-or-false
       - oidc-token-endpoint-id-token-rests-on-tls
       - oidc-userinfo-response-rests-on-tls
+      - userinfo-names-whoever-its-access-token-was-issued-for
+      - a-jwt-access-token-names-its-client
+      - an-encrypted-response-is-encrypted-to-its-client
+      - openid-client-5-returns-a-querys-access-token
+      - keycloak-account-audience-is-in-other-clients-tokens
       - node-tls-checks-certificates-unless-turned-off
       - node-tls-off-switch-is-read-per-connection
   - id: typescript-security-defaults/jwt-claims-not-validated
@@ -251,46 +312,90 @@ checks:
       repository's own service issues and verifies, with a key it holds or a
       key set it publishes; under an expiry form, such a token only where its
       claims only choose the tokens or sessions to revoke or end and
-      it is not an `id_token_hint`, while any other such token under an
-      expiry form is not exempt on this ground; an `aud` compared, in the
-      code read, with the application's own client id before the claims are
-      used; an OpenID Connect `id_token_hint` verified at the provider's own
+      it is not an `id_token_hint`, while any other such token under an expiry
+      form is not exempt on this ground; an `aud`, or an access token's `azp` or
+      `client_id`, compared, in the code read, with this application's own
+      client id or audience or a client it lists as accepted before the claims
+      are used; an OpenID Connect `id_token_hint` verified at the provider's own
       logout endpoint with `ignoreExpiration: true`, or with a fixed
-      `currentDate` or `clockTimestamp`, and its signature, issuer and
-      audience still checked, an `issuer` and an `audience` option given,
-      since RP-Initiated Logout lets the provider accept the hint after its
-      `exp` and its claims only choose the session to end, while a hint
-      verified with its audience or issuer unchecked as well is still
-      reported; under the audience form, a token read from the response of
-      a token request the server itself sends to the identity provider's
-      token endpoint, a code exchange or a refresh, traced in the code read
-      to the body of a POST the code sends to the token URL, through `fetch`
-      or an HTTP client, with no `rejectUnauthorized: false` on the request
-      or the agent or dispatcher it uses, no `NODE_TLS_REJECT_UNAUTHORIZED` set
-      to `0` in the code read or in the environment the repository starts it
-      with, unless the request or its agent or dispatcher sets
-      `rejectUnauthorized: true`, and a token URL not written `http://`, since
-      the server fetched it for itself and no one presents it, while a switch
-      counts where it is set in the code read or in the environment the
-      repository starts the service with, its declared start, the Dockerfile
-      that builds the image it runs and a `.env` file that start or the code
-      loads, and not where only a test run sets it, a variable the repository
-      does not set being unset, so the default holds, `NODE_EXTRA_CA_CERTS`,
-      `NODE_USE_SYSTEM_CA`, `--use-system-ca`, `--use-openssl-ca`,
-      `SSL_CERT_FILE` and `SSL_CERT_DIR` changing only the roots and not undoing
-      it, a TLS switch or token URL read from configuration is judged by the
-      value the code read gives it when none is configured and is unresolved
-      where the code read gives none, a client, token URL or helper whose source
-      or value cannot be read, a discovery document's included, leaves the case
-      unresolved, and a token traced to the request is still reported; under the
-      audience form too, the claims of a signed UserInfo response the server
-      itself fetches from the identity provider's userinfo endpoint, traced in
-      the code read to a request it sends there, under the conditions of the
-      token-endpoint item before this one, each read with that request and the
-      userinfo URL in place of the token request and token URL, with no `sub`
-      comparison required, while a UserInfo response not traced to such a
-      request is still reported; and a decode with no verify, which
-      `typescript-security-defaults/jwt-signature-not-verified` reads.
+      `currentDate` or `clockTimestamp`, and its signature, issuer and audience
+      still checked, an `issuer` and an `audience` option given, since
+      RP-Initiated Logout lets the provider accept the hint after its `exp` and
+      its claims only choose the session to end, while a hint verified with its
+      audience or issuer unchecked as well is still reported; under the audience
+      form, a token read from the response of a token request the server itself
+      sends to the identity provider's token endpoint, a code exchange, refresh,
+      password or device grant, traced in the code read to the body of a POST
+      the code sends to the token URL, through `fetch` or an HTTP client, with
+      no `rejectUnauthorized: false` on the request or the agent or dispatcher
+      it uses, no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0` in the code read or
+      in the environment the repository starts it with, unless the request or
+      its agent or dispatcher sets `rejectUnauthorized: true`, and a token URL
+      not written `http://`, since the server fetched it for itself and no one
+      presents it, while a switch counts where it is set in the code read or in
+      the environment the repository starts the service with, its declared
+      start, the Dockerfile that builds the image it runs and a `.env` file that
+      start or the code loads, and not where only a test run sets it, a variable
+      the repository does not set being unset, so the default holds,
+      `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`, `--use-system-ca`,
+      `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR` changing only the
+      roots and not undoing it, a TLS switch read from configuration is judged
+      by the value the configuration file or environment the repository starts
+      the service with gives it, else by the one the code read gives it when
+      none is configured, a token URL read from configuration by the one the
+      code read gives it when none is configured, and either is unresolved where
+      the code read gives none, or only a placeholder or a localhost address, a
+      client, token URL or helper whose source or value cannot be read, a
+      discovery document's included, leaves the case unresolved, though a client
+      or URL that fails outright decides it, whatever else is unread, and a
+      token traced to the request is still reported; under the audience form
+      too, the claims of a signed UserInfo response the server itself fetches
+      from the identity provider's userinfo endpoint, traced in the code read to
+      a request it sends there, under the conditions of the token-endpoint item
+      before this one, each read with that request and the userinfo URL in place
+      of the token request and token URL, and under the access-token condition
+      below, with no `sub` comparison required, while a UserInfo response not
+      traced to such a request is still reported; and a decode with no verify,
+      which `typescript-security-defaults/jwt-signature-not-verified` reads. A
+      UserInfo response is exempt only where the access token that fetched it is
+      the server's own, or the code read shows it was issued for this
+      application. It is the server's own where the code read traces it to the
+      response of the server's own code exchange, refresh, password or device
+      grant, made with a secret or key the request does not supply or, where it
+      uses neither, such a client id; to a framework that makes such a grant and
+      returns the token or hands it to a callback, where neither the code nor a
+      package it uses also returns, or hands that callback, a token the request
+      supplies, as `openid-client` 5's `callback`, and a framework built on it,
+      returns a query's `access_token` where no `response_type` is given to
+      check, a package whose source cannot be read leaving the case unresolved;
+      or to a server-side store, or a cookie whose signature or encryption is
+      checked when it is read, that only such a token is written to. It is shown
+      to be issued for this application where, on every path that brings any
+      other token and before a session or access is granted on the claims, the
+      code read refuses a mismatch and a missing value in one of these
+      comparisons: the `aud`, `azp` or `client_id` of that same access token, or
+      the claim its provider documents for the client, read from it or by
+      introspection, or the `aud` of the response, where a response that is not
+      a JWT is refused as well, with this application's own client id or
+      audience or a client it lists as accepted; or the response's `sub` with
+      that of an ID token it validated for its own client id; or where it takes
+      the claims only from an encrypted response, a JWE it decrypts with this
+      application's own key. An `aud` naming the provider's own API, such as
+      Keycloak's `account`, is not such an audience. A comparison the code or
+      its library skips when a setting is unset or empty counts only where the
+      code read, or the environment the repository starts the service with,
+      which an example file to copy is not, gives that setting a value, or the
+      code refuses to start without one; one whose setting the code hands
+      untested to a library that skips it, and shows no value for, leaves the
+      case unresolved; and one a switch turns off is judged as a TLS switch read
+      from configuration is. In any other case the response is not exempt,
+      whatever its client or URL, where the access token can come from the
+      request, its header, an unsigned cookie, the body or the query, since any
+      application of the same provider may hold such a token; but the case is
+      unresolved where the source of the token, or of a step that may compare
+      its client, cannot be read, where a gateway the service relies on puts the
+      token in that header, where it came from exchanging a token the request
+      supplies, and otherwise.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -313,6 +418,11 @@ checks:
       - https://github.com/nodejs/node/blob/v24.24.0/doc/api/https.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Client.md
       - https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenSubstitution
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+      - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
     findings:
       - jwt-expiry-must-be-enforced
       - jwt-time-claims-use-the-current-time
@@ -323,6 +433,11 @@ checks:
       - logout-hint-is-accepted-after-expiry
       - oidc-token-endpoint-id-token-rests-on-tls
       - oidc-userinfo-response-rests-on-tls
+      - userinfo-names-whoever-its-access-token-was-issued-for
+      - a-jwt-access-token-names-its-client
+      - an-encrypted-response-is-encrypted-to-its-client
+      - openid-client-5-returns-a-querys-access-token
+      - keycloak-account-audience-is-in-other-clients-tokens
       - node-tls-checks-certificates-unless-turned-off
       - node-tls-off-switch-is-read-per-connection
   - id: typescript-security-defaults/secret-compared-by-plain-equality
@@ -602,3 +717,83 @@ checks:
       - tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
       - tls-version-caps-are-often-deliberate
       - classical-key-exchange-is-quantum-vulnerable
+  - id: typescript-security-defaults/quantum-vulnerable-public-key-algorithm
+    kind: inventory
+    statement: >-
+      The code signs or verifies a signature, generates a key pair, or agrees a
+      key or encrypts to a public key with an RSA, finite-field or
+      elliptic-curve algorithm, the kinds a quantum computer could break.
+    evidence: >-
+      The call quoted with its file and line, and the algorithm, curve or key
+      type it uses with the line that fixes it, in one of three kinds of use.
+      The first is signing or verifying a signature, over a token or anything
+      else: a JWT or JWS under an `RS*`, `PS*`, `ES*`, `EdDSA` or `Ed25519`
+      algorithm, by a library or by hand, `node:crypto`'s `sign`, `verify`,
+      `createSign`, `createVerify`, `privateEncrypt` and `publicDecrypt`,
+      `crypto.subtle`'s `sign` and `verify` under an RSA, `ECDSA`, `Ed25519` or
+      `Ed448` algorithm, `tweetnacl`'s `nacl.sign`, and a `@noble/curves`
+      curve's `sign` and `verify`. The second is generating a key pair:
+      `generateKeyPair` or `generateKeyPairSync` for RSA, DSA, DH or an elliptic
+      curve, `generateKeys` of a `createECDH` or `createDiffieHellman` object,
+      `subtle.generateKey`, `jose`'s `generateKeyPair`, `nacl.box.keyPair`,
+      `nacl.sign.keyPair`, or a `@noble/curves` curve's `keygen`,
+      `randomSecretKey` or `randomPrivateKey`. The third is agreeing a key or
+      encrypting to a public key, and the matching decryption: `diffieHellman`,
+      `computeSecret`, `publicEncrypt`, `privateDecrypt`, `encapsulate` given a
+      classical key, `crypto.subtle` with `ECDH`, `X25519`, `X448` or
+      `RSA-OAEP`, `nacl.box`, `getSharedSecret`, or a JWE under an `RSA*` or
+      `ECDH-ES*` algorithm. Any other call that does one of these, to a library,
+      a key service or a program such as `openssl`, or a client the code gives a
+      private key to sign in with, is read the same way, and so is the
+      arithmetic written out in the code. One entry covers one kind of use in
+      one file: it names every algorithm of that kind there and each further
+      line, and says which lines sign and which verify. It sits where the code
+      makes that call: a call to a project function that itself makes it adds no
+      entry, but is followed for the algorithm. The algorithm is followed from
+      the call to a constant, a list of allowed algorithms, the key's type, the
+      call that signs with the same key, a function that uses only one, a
+      library's documented default or a setting's shipped default, and a
+      setting, or a loaded key's type, that picks among values the code writes
+      is listed with them all. A call whose algorithm none of these gives, such
+      as a token verified with a fetched key and no `algorithms`,
+      `createSign('RSA-SHA256')`, which names a digest alone, given a loaded
+      key, or a library whose own keys or messages decide it, such as OpenPGP or
+      SAML, is named as unresolved, once per file, with what decides it. A
+      classical algorithm whose result is combined with a post-quantum one's, so
+      that breaking the classical one alone gains nothing, is not listed, but a
+      path that runs the classical one alone is, as where the peer picks one of
+      the two. Not listed: ML-DSA, SLH-DSA, ML-KEM and HMAC; the handshake of a
+      TLS connection, or of an SSH session a dependency negotiates; a key only
+      loaded, imported or converted; an algorithm name that reaches no such
+      call, as in published metadata or a configuration check; a token decoded
+      without verification; tests, fixtures, examples and a helper only they
+      use, whatever its file is named; and a dependency's unmodified code,
+      vendored or not.
+    rationale: >-
+      A migration plan starts from where these algorithms are used. The list
+      gives each place to change, in an order NIST IR 8547 supports: key
+      agreement and encryption first, since what they protect can be recorded
+      now and decrypted once a quantum computer breaks them, then signatures and
+      the keys behind them, which hold until one exists but need the other party
+      to accept a replacement. NIST deprecates the RSA, Diffie-Hellman, ECDSA
+      and EdDSA schemes it approves after 2030 and disallows them after 2035,
+      whatever their strength, and still allows one combined with an approved
+      post-quantum algorithm, so a hybrid is a valid first step. An unresolved
+      entry names the party or setting to ask. Nothing listed is a defect today.
+    references:
+      - https://doi.org/10.6028/NIST.IR.8547
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
+      - https://github.com/nodejs/node/blob/v24.24.0/doc/api/webcrypto.md
+      - https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/sign.js
+      - https://github.com/panva/jose/blob/v6.3.1/src/lib/jws_algorithms.ts
+      - https://github.com/panva/jose/blob/v6.3.1/src/lib/jwe_algorithms.ts
+      - https://github.com/panva/jose/blob/v6.3.1/src/key/generate_key_pair.ts
+      - https://github.com/panva/jose/blob/v6.3.1/src/jwks/remote.ts
+      - https://github.com/dchest/tweetnacl-js/blob/1.0.3/README.md
+      - https://github.com/paulmillr/noble-curves/blob/2.5.2/README.md
+    findings:
+      - nist-retires-every-classical-public-key-scheme-it-approves
+      - nist-orders-key-establishment-first-and-allows-hybrids
+      - typescript-calls-that-use-a-classical-key-pair
+      - typescript-jwt-libraries-name-an-algorithm-unless-the-key-does
+      - one-kind-of-use-spans-several-typescript-calls

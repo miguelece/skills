@@ -33,7 +33,7 @@ sources:
     url: https://github.com/jpadilla/pyjwt/blob/1.7.1/jwt/api_jws.py
     date: 2018-12-07
   - id: pyjwt-2-15-1-algorithms-source
-    title: "PyJWT 2.15.1 source, jwt/algorithms.py (prepare_key per algorithm, check_crypto_key_type, HMACAlgorithm.from_jwk)"
+    title: "PyJWT 2.15.1 source, jwt/algorithms.py (get_default_algorithms, prepare_key per algorithm, check_crypto_key_type, HMACAlgorithm.from_jwk)"
     url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/algorithms.py
     date: 2026-12-03
   - id: pyjwt-2-15-1-utils-source
@@ -69,9 +69,57 @@ sources:
     url: https://github.com/mpdavis/python-jose/blob/master/jose/jwt.py
     date: 2026-11-26
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 12.2, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 10.2, 12.2, 16.11, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
+  - id: rfc-6749
+    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 10.16, misuse of an access token to impersonate the resource owner)"
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+    date: 2026-12-29
+  - id: rfc-6819
+    title: "RFC 6819: OAuth 2.0 Threat Model and Security Considerations, January 2013 (section 4.4.2.6, token substitution in an OAuth login)"
+    url: https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+    date: 2026-12-29
+  - id: rfc-9068
+    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the client_id claim)"
+    url: https://www.rfc-editor.org/rfc/rfc9068.html#section-2.2
+    date: 2026-12-29
+  - id: cognito-verify-jwt
+    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
+    date: 2026-12-29
+  - id: keycloak-26-8-4-audience
+    title: "Keycloak 26.8.4 server administration documentation, con-audience.adoc (the Audience Resolve mapper in the default client scope roles)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+    date: 2026-12-21
+  - id: keycloak-26-8-4-realm-manager
+    title: "Keycloak 26.8.4 source, RealmManager.java, setupAccountManagement"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/services/managers/RealmManager.java
+    date: 2026-12-21
+  - id: mozilla-django-oidc-5-0-2-drf
+    title: "mozilla-django-oidc 5.0.2 source, contrib/drf.py (OIDCAuthentication.authenticate)"
+    url: https://github.com/mozilla/mozilla-django-oidc/blob/5.0.2/mozilla_django_oidc/contrib/drf.py
+    date: 2026-01-05
+  - id: mozilla-django-oidc-5-0-2-auth
+    title: "mozilla-django-oidc 5.0.2 source, auth.py (get_userinfo, verify_token and _verify_jws)"
+    url: https://github.com/mozilla/mozilla-django-oidc/blob/5.0.2/mozilla_django_oidc/auth.py
+    date: 2026-01-05
+  - id: mozilla-django-oidc-4-0-1-auth
+    title: "mozilla-django-oidc 4.0.1 source, auth.py (_verify_jws, decoding with josepy)"
+    url: https://github.com/mozilla/mozilla-django-oidc/blob/4.0.1/mozilla_django_oidc/auth.py
+    date: 2026-12-29
+  - id: dj-rest-auth-7-3-2-serializers
+    title: "dj-rest-auth 7.3.2 source, registration/serializers.py (SocialLoginSerializer.validate)"
+    url: https://github.com/iMerica/dj-rest-auth/blob/7.3.2/dj_rest_auth/registration/serializers.py
+    date: 2026-12-27
+  - id: drf-social-oauth2-3-5-1-grants
+    title: "drf-social-oauth2 3.5.1 source, oauth2_grants.py (backend.do_auth with the request's token)"
+    url: https://github.com/wagnerdelima/drf-social-oauth2/blob/3.5.1/drf_social_oauth2/oauth2_grants.py
+    date: 2026-12-09
+  - id: social-core-7-4-0-oauth
+    title: "social-core 7.4.0 source, backends/oauth.py (BaseOAuth2.do_auth, which calls user_data)"
+    url: https://github.com/python-social-auth/social-core/blob/7.4.0/social_core/backends/oauth.py
+    date: 2026-12-10
   - id: oidc-rp-initiated-logout
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
@@ -169,7 +217,7 @@ sources:
     url: https://github.com/mpdavis/python-jose/blob/3.5.0/jose/jwt.py
     date: 2026-12-09
   - id: pyjwt-2-15-1-jws-source
-    title: "PyJWT 2.15.1 source, jwt/api_jws.py (PyJWS._load, _decode_base64url_segment)"
+    title: "PyJWT 2.15.1 source, jwt/api_jws.py (PyJWS._load, _verify_signature, _decode_base64url_segment)"
     url: https://github.com/jpadilla/pyjwt/blob/2.15.1/jwt/api_jws.py
     date: 2026-12-11
   - id: codeql-py-jwt-model
@@ -301,9 +349,13 @@ sources:
     url: https://github.com/pyca/pyopenssl/blob/26.5.1/src/OpenSSL/SSL.py
     date: 2026-12-02
   - id: nist-ir-8547
-    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.2.1 and 4.1.2, Tables 4 and 5)"
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.1.2, 3.2, 3.2.1, 3.2.2, 4.1.1 and 4.1.2, Tables 2, 4 and 5)"
     url: https://doi.org/10.6028/NIST.IR.8547
     date: 2026-12-11
+  - id: nist-ir-8547-draft
+    title: "NIST IR 8547, initial public draft, November 2024 (Tables 2 and 4, dates by security strength)"
+    url: https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf
+    date: 2024-11-12
   - id: rfc-8446
     title: "RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3, August 2018 (section 1.2, major differences from TLS 1.2)"
     url: https://www.rfc-editor.org/rfc/rfc8446#section-1.2
@@ -312,6 +364,46 @@ sources:
     title: "GitHub code search for maximum_version = ssl.TLSVersion.TLSv1_2 in Python, read by the matched fragments, best match first"
     url: https://github.com/search?q=%22maximum_version+%3D+ssl.TLSVersion.TLSv1_2%22+language%3APython&type=code
     date: 2026-12-11
+  - id: cryptography-51-0-1-asymmetric
+    title: "pyca/cryptography 51.0.1 source, hazmat/primitives/asymmetric (rsa.py, dsa.py, ec.py, ed25519.py, ed448.py, x25519.py, x448.py, dh.py, mlkem.py and mldsa.py)"
+    url: https://github.com/pyca/cryptography/tree/51.0.1/src/cryptography/hazmat/primitives/asymmetric
+    date: 2026-12-04
+  - id: cryptography-51-0-1-x509
+    title: "pyca/cryptography 51.0.1 source, x509/base.py (sign of the certificate, request and revocation list builders)"
+    url: https://github.com/pyca/cryptography/blob/51.0.1/src/cryptography/x509/base.py
+    date: 2026-12-04
+  - id: cryptography-51-0-1-hpke
+    title: "pyca/cryptography 51.0.1 source, backend/hpke.rs (the KEM list)"
+    url: https://github.com/pyca/cryptography/blob/51.0.1/src/rust/src/backend/hpke.rs
+    date: 2026-12-04
+  - id: pynacl-1-6-2-public
+    title: "PyNaCl 1.6.2 source, nacl/public.py (PrivateKey, Box, SealedBox)"
+    url: https://github.com/pyca/pynacl/blob/1.6.2/src/nacl/public.py
+    date: 2026-01-01
+  - id: pynacl-1-6-2-signing
+    title: "PyNaCl 1.6.2 source, nacl/signing.py (SigningKey, VerifyKey)"
+    url: https://github.com/pyca/pynacl/blob/1.6.2/src/nacl/signing.py
+    date: 2026-01-01
+  - id: pycryptodome-4-8-1-source
+    title: "PyCryptodome 4.8.1 source, lib/Crypto (PublicKey, Signature, Cipher and Protocol)"
+    url: https://github.com/Legrandin/pycryptodome/tree/v4.8.1/lib/Crypto
+    date: 2026-12-26
+  - id: python-jose-3-5-0-constants
+    title: "python-jose 3.5.0 source, jose/constants.py (ALGORITHMS)"
+    url: https://github.com/mpdavis/python-jose/blob/3.5.0/jose/constants.py
+    date: 2025-05-28
+  - id: authlib-1-9-11-jose
+    title: "Authlib 1.9.11 source, authlib/jose/__init__.py (the default jwt instance's algorithms)"
+    url: https://github.com/authlib/authlib/blob/v1.9.11/authlib/jose/__init__.py
+    date: 2026-12-02
+  - id: joserfc-1-8-0-jws-algs
+    title: "joserfc 1.8.0 source, _rfc7518/jws_algs.py and _rfc9864/jws_eddsa.py (signature algorithms)"
+    url: https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/_rfc7518/jws_algs.py
+    date: 2026-11-03
+  - id: python-public-key-use-sample
+    title: "Ten public Python repositories read by hand, GSA/datagov-harvester 418cc05a, hypothesis/lms e2703664, sbomify/sbomify 2d8e08e1, HKUDS/nanobot 548a1524, PrefectHQ/fastmcp 18abde50, aliyun/aliyun-oss-python-sdk eb329ec9, zulip/zulip 7b04c749, paramiko/paramiko e9307326, cyzus/suzent e0111884 and dajiaji/pyseto ba405c21"
+    url: https://github.com/dajiaji/pyseto/tree/ba405c21915f
+    date: 2026-12-29
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -500,11 +592,70 @@ findings:
       signature the client only SHOULD validate, after that check. The
       response is a plain JSON object over that channel unless the client
       registered for a signed or encrypted one (section 5.3.2), and section
-      5.3.4 asks no `aud` or `exp` check of it. So a client that fetched the
-      response itself over a checked channel holds the tie to the issuer the
-      default unsigned response rests on.
+      5.3.4 lists no `aud` or `exp` check, though section 5.3.2 has a signed
+      response's `aud` be or include the client's own id. So a client that
+      fetched the response itself over a checked channel holds the tie to the
+      issuer the default unsigned response rests on.
     confidence: evidenced
     sources: [openid-connect-core]
+  - id: userinfo-names-whoever-its-access-token-was-issued-for
+    claim: >-
+      A UserInfo response names the user its access token was issued for,
+      whichever client the token was issued to, so a server that signs a user in
+      from the response to a token it was handed accepts one issued to any other
+      client of the provider. OpenID Connect Core section 16.11 and RFC 6749
+      section 10.16 describe the attack, and RFC 6819 section 4.4.2.6 notes that
+      the provider's API accepts such a token because its audience, as to that
+      API, is correct. RFC 8725 has a recipient refuse a JWT whose audience is
+      not its own, and Core section 5.3.2 has a signed response's `aud` be or
+      include the client's own id.
+    confidence: strong
+    sources: [openid-connect-core, rfc-6749, rfc-6819, rfc-8725]
+  - id: a-jwt-access-token-names-its-client
+    claim: >-
+      RFC 9068 requires a JWT access token of its profile to carry the client it
+      was issued to in `client_id`, and Amazon Cognito's access tokens carry
+      `client_id` and no `aud`, so a comparison of that claim with the
+      application's own client id shows whom such a token was issued to.
+    confidence: strong
+    sources: [rfc-9068, cognito-verify-jwt]
+  - id: an-encrypted-response-is-encrypted-to-its-client
+    claim: >-
+      OpenID Connect Core section 10.2 has a provider encrypt to a key the
+      recipient publishes or the client secret it shares with it, and section
+      5.3.2 lets a UserInfo response be encrypted, so a response this
+      application's key decrypts was made for this application's client. That
+      last step is the module's reading, not a sentence of the specification.
+    confidence: directional
+    sources: [openid-connect-core]
+  - id: keycloak-account-audience-is-in-other-clients-tokens
+    claim: >-
+      Keycloak adds roles of its built-in `account` client to every realm's
+      default roles, and the Audience Resolve mapper of its default `roles`
+      client scope adds to an access token's `aud` each client the token holds a
+      role of, so `account` there does not say which application the token was
+      issued to.
+    confidence: evidenced
+    sources: [keycloak-26-8-4-audience, keycloak-26-8-4-realm-manager]
+  - id: python-packages-hand-a-login-callback-the-requests-token
+    claim: >-
+      `mozilla-django-oidc`'s Django REST framework class, `OIDCAuthentication`,
+      signs a user in from the userinfo response to the request's own bearer
+      token. `dj-rest-auth`'s social login gives the allauth adapter a view
+      names an `access_token` the request posts, in place of one the package
+      exchanged a code for, and `drf-social-oauth2`'s token conversion gives a
+      social-core backend's `user_data` the token the request posts.
+    confidence: evidenced
+    sources: [mozilla-django-oidc-5-0-2-drf, mozilla-django-oidc-5-0-2-auth, dj-rest-auth-7-3-2-serializers, drf-social-oauth2-3-5-1-grants, social-core-7-4-0-oauth]
+  - id: mozilla-django-oidc-verifies-userinfo-with-no-audience
+    claim: >-
+      From 5.0.0 on, `mozilla-django-oidc`'s `get_userinfo` verifies a response
+      typed `application/jwt` through `verify_token`, whose PyJWT decode sets
+      `verify_aud` false. Before it, `get_userinfo` reads plain JSON alone, and
+      `verify_token`, which an override may call, reads the payload of a
+      `josepy` signature check, which compares no audience.
+    confidence: evidenced
+    sources: [mozilla-django-oidc-5-0-2-auth, mozilla-django-oidc-4-0-1-auth]
   - id: python-http-clients-check-certificates-unless-turned-off
     claim: >-
       At the releases read, `requests`, `httpx`, `aiohttp` and `urllib.request`
@@ -833,6 +984,57 @@ findings:
       match first, not a random sample, so the shares are directional.
     confidence: directional
     sources: [github-code-search-tls-maximum-version]
+  - id: nist-retires-every-classical-public-key-scheme-it-approves
+    claim: >-
+      NIST IR 8547, final in October 2026, deprecates after 2030 and disallows
+      after 2035 every classical scheme its transition tables name, ECDSA, EdDSA
+      and RSA signatures and finite-field and elliptic-curve Diffie-Hellman and
+      MQV and RSA key establishment, at every strength they list. The 2024 draft
+      gave those dates by strength; the final does not. Its tables name no DSA,
+      X25519, X448, secp256k1 or PKCS#1 v1.5 encryption, which rest on the same
+      mathematics.
+    confidence: strong
+    sources: [nist-ir-8547, nist-ir-8547-draft]
+  - id: nist-orders-key-establishment-first-and-allows-hybrids
+    claim: >-
+      NIST IR 8547 tells organizations to begin with a cryptographic inventory,
+      puts key establishment ahead of signatures because encrypted data can be
+      harvested now and decrypted later while authentication holds as long as
+      its algorithm does when it is used, and accommodates a composite key or a
+      dual signature with one approved part. Offering a classical and a
+      post-quantum algorithm where each session uses one is not a hybrid.
+    confidence: strong
+    sources: [nist-ir-8547]
+  - id: python-calls-that-use-a-classical-key-pair
+    claim: >-
+      `cryptography` generates RSA, DSA, elliptic-curve, Ed25519, Ed448, X25519,
+      X448 and Diffie-Hellman keys, signs and verifies with the first five,
+      signs certificates, requests and revocation lists, agrees keys through
+      `exchange`, encrypts with RSA, and offers HPKE over classical,
+      post-quantum and hybrid KEMs beside ML-KEM and ML-DSA. PyNaCl's `Box` and
+      `SealedBox` run on Curve25519 and its `SigningKey` on Ed25519.
+      PyCryptodome generates RSA, DSA and elliptic-curve keys, signs with them,
+      encrypts with RSA and agrees keys.
+    confidence: evidenced
+    sources: [cryptography-51-0-1-asymmetric, cryptography-51-0-1-x509, cryptography-51-0-1-hpke, pynacl-1-6-2-public, pynacl-1-6-2-signing, pycryptodome-4-8-1-source]
+  - id: python-jwt-libraries-name-an-algorithm-unless-the-key-does
+    claim: >-
+      PyJWT, python-jose, Authlib and joserfc name each signature algorithm as a
+      string, but PyJWT takes a `PyJWK`'s own algorithm when `algorithms` is
+      absent, and Authlib's default `jwt` instance accepts every HMAC, RSA,
+      ECDSA and EdDSA algorithm it registers, so a key set held elsewhere can
+      decide it.
+    confidence: evidenced
+    sources: [pyjwt-2-15-1-algorithms-source, pyjwt-2-15-1-jws-source, python-jose-3-5-0-constants, authlib-1-9-11-jose, joserfc-1-8-0-jws-algs]
+  - id: one-kind-of-use-spans-several-python-calls
+    claim: >-
+      In ten public Python repositories read by hand, one use of an algorithm
+      spanned several calls or strings of a file, 7 calls for 2 uses in one and
+      about 40 algorithm strings for about 6 uses in another. At least three
+      sign outside a JWT, and one runs its classical agreement alone where the
+      peer offers no ML-KEM key. The sample was not random.
+    confidence: directional
+    sources: [python-public-key-use-sample]
 ---
 
 # Research: Python security defaults
@@ -866,11 +1068,15 @@ the segment the claims are decoded from rather than by a segment count, and then
 to count one over the bytes decoded from that segment, each approved the same
 way. The claims check was then corrected to read a leeway or `now` passed in as
 a parameter by each caller's argument rather than by the parameter's default,
-and to pass a decode no path can reach, each approved the same way. A tenth
-check, a TLS context's key-exchange groups set by hand to a list with no
-post-quantum group, was added after publication on its own approval, and an
-eleventh, a TLS version capped below 1.3, the same way, later corrected on its
-own approval to name `PROTOCOL_SSLv3`. How each was narrowed is below.
+and to pass a decode no path can reach, each approved the same way. Both JWT
+checks were then corrected, approved the same way, to ask whose access token
+fetched a signed UserInfo response, read in OpenID Connect Core, RFC 6749, RFC
+6819, Keycloak's documentation and source, and the packages the `evidence`
+names. A tenth check, a TLS context's key-exchange groups set by hand to a list
+with no post-quantum group, was added after publication on its own approval, and
+an eleventh, a TLS version capped below 1.3, the same way, later corrected on
+its own approval to name `PROTOCOL_SSLv3`. The list of quantum-vulnerable
+algorithms was added last, the same way. How each was narrowed is below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
@@ -882,6 +1088,11 @@ at the same releases, the `ssl` documentation's version attributes, the
 C setter and protocol methods, pyOpenSSL's `Context`, OpenSSL's configuration
 commands and its group version table, with RFC 8446 for what TLS 1.3 adds and a
 search of public code for how often a cap is deliberate.
+
+The list of quantum-vulnerable algorithms was read at the sources of
+`cryptography` 51.0.1, PyNaCl 1.6.2, PyCryptodome 4.8.1 and the four JWT
+libraries, NIST IR 8547's signature and hybrid sections, and ten public
+repositories.
 
 ## How each check was decided
 
@@ -949,16 +1160,16 @@ search of public code for how often a cap is deliberate.
   without that segment ties nothing the decision reads. One source exempts
   a token outright, as the Go module's check of the same name reads it: OpenID
   Connect lets a validated TLS channel to the token endpoint stand in
-  for the signature of an ID token the client fetched there itself, and
-  for no other, so a token traced to the server's own code exchange or
-  refresh, through an OAuth client's `fetch_token` or `refresh_token` or a
-  POST to the token URL, is not reported, while one a client posts after
-  signing in elsewhere is. The channel is the condition, so a request that
-  turns certificate checks off undoes the exemption, as does a token URL
-  written `http://`: `verify=False`; `ssl=False` or `verify_ssl=False` in
-  `aiohttp`; a context with `CERT_NONE` or `check_hostname` false given to
-  `httpx`, `aiohttp` or `urllib.request`; `HTTPSHandler(check_hostname=False)`;
-  for `urllib.request`, `ssl._create_default_https_context` reassigned to an
+  for the signature of an ID token the client fetched there itself, and for no
+  other, so a token traced to the server's own code exchange, refresh, password
+  or device grant, through an OAuth client's `fetch_token` or `refresh_token` or
+  a POST to the token URL, is not reported, while one a client posts after
+  signing in elsewhere is. The channel is the condition, so a request that turns
+  certificate checks off undoes the exemption, as does a token URL written
+  `http://`: `verify=False`; `ssl=False` or `verify_ssl=False` in `aiohttp`; a
+  context with `CERT_NONE` or `check_hostname` false given to `httpx`, `aiohttp`
+  or `urllib.request`; `HTTPSHandler(check_hostname=False)`; for
+  `urllib.request`, `ssl._create_default_https_context` reassigned to an
   unverified context; and, below `requests` 2.32.0, an earlier `verify=False`
   through the same `Session` to the token URL's origin. A context a `requests`
   transport adapter passes is not one, since `requests` sets its verify mode
@@ -974,19 +1185,23 @@ search of public code for how often a cap is deliberate.
   configured allowance, by the value the code read gives it when none is
   configured, and is unresolved where the code read gives none: a token URL
   taken from a discovery document at run time is one, since the code read does
-  not show its scheme. A decode of any form reached only on a branch a
-  configuration value selects is judged by that value the same way:
-  a deployment that sets nothing runs the default, so a decode the default
-  reaches is exposed, as an insecure default is the weakness CWE-1188 names,
-  and one the default never reaches is not, since no token an attacker writes
-  arrives there, which is what the `rationale` turns on. The value is read in
-  the code read, a shipped default configuration file included, and in the
-  environment the repository starts the service with, as the exemption's
+  not show its scheme. The switch is first read in the configuration file or
+  environment the repository starts the service with, as the Go module reads
+  one. A placeholder or a `localhost` default is no value either, since no
+  deployment is shown to use it, and a switch or URL the code shows to fail
+  decides the case even where the other cannot be read. A decode of any form
+  reached only on a branch a configuration value selects is judged by that value
+  the same way: a deployment that sets nothing runs the default, so a decode the
+  default reaches is exposed, as an insecure default is the weakness CWE-1188
+  names, and one the default never reaches is not, since no token an attacker
+  writes arrives there, which is what the `rationale` turns on. The value is
+  read in the code read, a shipped default configuration file included, and in
+  the environment the repository starts the service with, as the exemption's
   switches are read below, so a start that sets it decides the branch, and a
-  value with no default that nothing the repository starts sets leaves the
-  case unresolved. Each HTTP client named checks certificates unless told not
-  to, so a request that names no switch keeps the check on. Outside the code,
-  only `requests` below 2.28.0 has a switch that turns the check off, an empty
+  value with no default that nothing the repository starts sets leaves the case
+  unresolved. Each HTTP client named checks certificates unless told not to, so
+  a request that names no switch keeps the check on. Outside the code, only
+  `requests` below 2.28.0 has a switch that turns the check off, an empty
   `CURL_CA_BUNDLE` with `REQUESTS_CA_BUNDLE` unset or empty, gated on the
   lockfile as PyJWT's `verify=False` is; it counts where the code read or the
   environment the repository starts the service with sets it, its declared
@@ -995,27 +1210,50 @@ search of public code for how often a cap is deliberate.
   so the default holds. A widened or replaced trust store, such as
   `REQUESTS_CA_BUNDLE` naming a bundle gives, still performs the certificate
   check OpenID Connect asks for, so only a switch that turns the check off
-  undoes the exemption, and a switch only a test run sets is read as a
-  decode in a test is. A signed UserInfo response the server fetched itself
-  is exempt by the same reasoning, though it is no ID token: OpenID Connect
-  requires TLS for every call to the UserInfo endpoint, makes a certificate
-  check of the responding provider the first step in validating any UserInfo
-  response, and asks for a signed one's signature only as a recommended
-  addition, while its default response is plain JSON trusted on that check
-  alone. A response traced to the server's own request to the userinfo
-  endpoint is therefore tied to the issuer, which is what the `rationale`
-  says is missing, and one traced to the request, such as one a browser
-  posts, is still reported. The `evidence` names its conditions by reference
-  to the token-endpoint case's, read with the userinfo request and URL in
-  their place, so one list governs both channels and a later change to it
-  reaches both. A userinfo URL taken from a discovery document leaves the
-  case unresolved, as a token URL does. The response's `sub` is not required
-  to match the ID token's: OpenID Connect asks that comparison of the plain
-  JSON response too, which no check reads, and it guards against a response
-  about another user, not a forged one. **Severity `critical`**, matching
-  `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules: the
-  consequence is the same, a token the attacker wrote accepted with any identity
-  they chose, and needs less of them, no algorithm trick at all.
+  undoes the exemption, and a switch only a test run sets is read as a decode in
+  a test is. A signed UserInfo response the server fetched itself is exempt by
+  the same reasoning, though it is no ID token: OpenID Connect requires TLS for
+  every call to the UserInfo endpoint, makes a certificate check of the
+  responding provider the first step in validating any UserInfo response, and
+  asks for a signed one's signature only as a recommended addition, while its
+  default response is plain JSON trusted on that check alone. A response traced
+  to the server's own request to the userinfo endpoint is therefore tied to the
+  issuer, which is what the `rationale` says is missing, and one traced to the
+  request, such as one a browser posts, is still reported. The `evidence` names
+  its conditions by reference to the token-endpoint case's, read with the
+  userinfo request and URL in their place, so one list governs both channels and
+  a later change to it reaches both. A userinfo URL taken from a discovery
+  document leaves the case unresolved, as a token URL does. The response's `sub`
+  is not required to match the ID token's: OpenID Connect asks that comparison
+  of the plain JSON response too, which no check reads, and it guards against a
+  response about another user, not a forged one. The exemption also asks whose
+  access token fetched the response, since the channel shows who answered and
+  not whom the token was issued to: a backend that forwards a token the caller
+  sent accepts one issued to any other application of the provider. It holds
+  where the token is the server's own, or where the code compares the token's
+  client, the response's `aud` or a validated ID token's `sub` before it grants
+  a session or access, or reads only a response encrypted to its own key, since
+  requiring its own token alone would report code that makes the comparison, and
+  requiring the comparison alone would report code that uses its own token,
+  which OpenID Connect allows. A token whose origin, or whose comparison, cannot
+  be read, one a gateway supplies, or one got by exchanging the caller's, leaves
+  the case unresolved. The claims check states the same condition in the same
+  words, because each check is applied on its own; where a response to a
+  caller's token is decoded unverified, this check reports it at `critical`, and
+  where it is verified, the claims check reports it at `high`, a split accepted
+  as the price of leaving neither path unread. Some packages feed the request's
+  token into a callback that looks like a framework's own, `mozilla-django-oidc`
+  through its Django REST framework class, `dj-rest-auth` through a posted
+  `access_token` and `drf-social-oauth2` through a posted `token`, so the
+  `evidence` names those read and says there may be others, or a reader of the
+  callback alone would take the token for the server's. The first of them, from
+  5.0.0 on, takes a signed or a plain response alike, so its own call is
+  unresolved rather than reported, as `go-oidc`'s is in the Go module, and a
+  project's override that verifies a signed one is reported. **Severity
+  `critical`**, matching `jwt-algorithm-not-pinned` here and in the TypeScript
+  and Go modules: the consequence is the same, a token the attacker wrote
+  accepted with any identity they chose, and needs less of them, no algorithm
+  trick at all.
 - **A JWT's claims left unvalidated.** Narrowed to forms the code states:
   Authlib and `joserfc` leave claim validation to a separate call, so its
   absence before the claims are used is quotable, and PyJWT and
@@ -1096,17 +1334,24 @@ search of public code for how often a cap is deliberate.
   specification's letter where no attack is in reach, and keeps the two checks
   from disagreeing about one token. A signed UserInfo response the server
   fetched itself from the userinfo endpoint is exempt the same way, under every
-  form and the same conditions: no one presents it either, and OpenID Connect
-  asks no `aud` or `exp` check of a UserInfo response, so here the exemption
-  departs from no letter of the specification. Exempting its unverified decode
-  while reporting a verifying one with the audience off would be the
-  disagreement the two checks avoid. A decode no path can reach, because every
-  one before it in its function returns or raises, accepts no token, so nothing
-  the `rationale` names can happen there and it is not reported; dead code is a
-  maintainability question, not this defect. The line is what the function's own
-  statements show: a function nothing in the code read calls may be called from
-  outside it, and a branch a configuration value turns off runs once the value
-  changes, so neither is unreachable in this sense.
+  form and the same conditions, as long as the access token that fetched it is
+  the server's own or is shown to be issued for this application, the condition
+  the signature check states: no one presents such a response, or the code has
+  refused any fetched with another application's token. A response to a token
+  the caller sent is presented by that caller, so it is reported, the attack
+  this check's audience form exists for. OpenID Connect lists no `aud` or `exp`
+  check among the steps that validate a UserInfo response, but has a signed
+  one's `aud` be or include the client's own id, so skipping that comparison
+  departs from the specification's letter only where the server's own token
+  leaves no attack in reach. Exempting its unverified decode while reporting a
+  verifying one with the audience off would be the disagreement the two checks
+  avoid. A decode no path can reach, because every one before it in its function
+  returns or raises, accepts no token, so nothing the `rationale` names can
+  happen there and it is not reported; dead code is a maintainability question,
+  not this defect. The line is what the function's own statements show: a
+  function nothing in the code read calls may be called from outside it, and a
+  branch a configuration value turns off runs once the value changes, so neither
+  is unreachable in this sense.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -1197,6 +1442,26 @@ search of public code for how often a cap is deliberate.
   out a setting whose shipped default sets none. A cap only a test or a version
   probe sets sends none of the program's own traffic, so nothing it carries is
   recorded for later. The severity is the group-list check's, for the same harm.
+- **A quantum-vulnerable public-key algorithm: a list, not a defect.** Added
+  after the module was published, on its own approval, as the module's one check
+  of kind `inventory`, because using RSA or an elliptic curve is right today and
+  a migration plan still has to find each use. It is one check for every kind of
+  use, so a reader gets one list, and its unit is a kind of use in a file: by
+  call, one use can repeat several times, and by algorithm a single configurable
+  key repeats once per value. Agreement and encryption are kept apart from
+  signatures because they move first. The anchor is the call and not the
+  algorithm's name, since names also sit in metadata, tables and configuration
+  checks that use nothing. It covers every signature and not only a JWT's,
+  because NIST retires them on the same dates and a plan built on a list of JWTs
+  alone would miss a webhook's Ed25519 check or a PASETO token. The entry sits
+  where the code calls the library, key service or program, because that is the
+  line that changes, so the callers of a project function that makes that call
+  add none. An algorithm the code never names is unresolved rather than left
+  out, since it tells the reader whom to ask. DSA, X25519, X448, secp256k1 and
+  PKCS#1 v1.5 encryption are listed although NIST's tables name none of them:
+  they rest on the same mathematics, so the two dates reach them by inference,
+  and an entry should not quote NIST for them. TLS handshakes are left to the
+  two TLS checks, which report the configurations that lose the hybrid.
 
 ## Reading, not running
 
@@ -1252,6 +1517,8 @@ lockfile it rests on are read where they are.
 - **The default groups of an interpreter linked below OpenSSL 3.5**, which
   offer no post-quantum group at all. The linked version is read only at
   run time, through `ssl.OPENSSL_VERSION_INFO`, so the code cannot show it.
+- **A certificate or token a TLS or SSH library verifies inside its own
+  handshake**, which the list of quantum-vulnerable algorithms leaves out.
 - **Authorization**, which turns on how an application routes every
   request rather than on one call, and is the subject of a module of its
   own.

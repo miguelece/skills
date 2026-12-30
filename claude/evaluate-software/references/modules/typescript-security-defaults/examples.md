@@ -2,9 +2,11 @@
 
 One section per check, in the order `module.yaml` declares them. Each holds a
 bad example that shows the defect the check states and a good example, the
-nearest correct version, that does not trigger it. The code is invented for
-the purpose and trimmed to the lines the check reads, with the declarations
-it uses shown where the check reads them and the rest assumed imported.
+nearest correct version, that does not trigger it. The section of the check of
+kind `inventory`, which states no defect, holds a listed and an unlisted use
+instead. The code is invented for the purpose and trimmed to the lines the check
+reads, with the declarations it uses shown where the check reads them and the
+rest assumed imported.
 
 ## typescript-security-defaults/predictable-random-secret
 
@@ -327,9 +329,10 @@ app.get("/callback", async (req, res) => {
 **Not this defect, a signed userinfo response.** The server sends its own
 GET, with the access token from its code exchange, to the provider's `https`
 userinfo URL written in the code, with Node's certificate checks left on,
-and decodes the signed response unverified. The checked channel to the
-provider stands in for the signature, as it does at the token endpoint. A
-userinfo JWT the browser posted would be reported:
+and decodes the signed response unverified. The checked channel to the provider
+stands in for the signature, as it does at the token endpoint. Here its only
+caller is the callback of that exchange, which passes the access token the
+exchange returned. A userinfo JWT the browser posted would be reported:
 
 ```typescript
 import type { Request } from "express";
@@ -345,6 +348,40 @@ async function signIn(req: Request, accessToken: string): Promise<void> {
   const claims = decodeJwt(await response.text());
   req.session.userId = claims.sub;
 }
+```
+
+**Bad, a forwarded access token.** The route sends the caller's own bearer
+token to the userinfo endpoint, over the same checked channel, and signs the
+caller in from the response. The response is the provider's, but nothing asks
+which application the token was issued to, so a token any other application of
+the provider holds signs its holder in as that user:
+
+```typescript
+app.post("/session", async (req, res) => {
+  const accessToken = req.get("authorization")?.replace("Bearer ", "") ?? "";
+  await signIn(req, accessToken); // the function above
+  res.sendStatus(204);
+});
+```
+
+**Good, a forwarded access token.** The provider's introspection endpoint names
+the client the token was issued to, and any other client's token, or one that
+names none, is refused before the userinfo response is used:
+
+```typescript
+app.post("/session", async (req, res) => {
+  const accessToken = req.get("authorization")?.replace("Bearer ", "") ?? "";
+  const response = await fetch(INTROSPECTION_URL, {
+    method: "POST",
+    headers: { authorization: `Basic ${btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)}` },
+    body: new URLSearchParams({ token: accessToken }),
+  });
+  if (!response.ok) return res.sendStatus(401);
+  const token = (await response.json()) as { active: boolean; client_id?: string };
+  if (!token.active || token.client_id !== CLIENT_ID) return res.sendStatus(401);
+  await signIn(req, accessToken);
+  res.sendStatus(204);
+});
 ```
 
 ## typescript-security-defaults/jwt-claims-not-validated
@@ -842,4 +879,32 @@ const server = https.createServer(
   },
   handleRequest,
 );
+```
+
+## typescript-security-defaults/quantum-vulnerable-public-key-algorithm
+
+**Listed.** Two entries in one file, an `RS256` verification and an
+elliptic-curve key pair:
+
+```typescript
+export function readPartnerToken(token: string) {
+  return jwt.verify(token, partnerPublicKey, { algorithms: ["RS256"] });
+}
+
+export function newDeviceKey() {
+  return generateKeyPairSync("ec", { namedCurve: "P-256" });
+}
+```
+
+**Not listed.** The token is signed with a shared secret and the key pair is
+post-quantum:
+
+```typescript
+export function issueSession(claims: SessionClaims) {
+  return jwt.sign(claims, sessionSecret, { algorithm: "HS256" });
+}
+
+export function newReleaseKey() {
+  return generateKeyPairSync("ml-dsa-65");
+}
 ```

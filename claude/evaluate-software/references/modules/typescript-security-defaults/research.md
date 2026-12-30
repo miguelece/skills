@@ -37,7 +37,7 @@ sources:
     url: https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
     date: 2022-12-21
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 12.2, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.7, 3.2.2.11, 3.3.2.12, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 10.2, 12.2, 16.11, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: node-tls-v24
@@ -68,6 +68,34 @@ sources:
     title: "undici v8.14.1 documentation, docs/docs/api/Agent.md (Agent inherits every Client option)"
     url: https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
     date: 2026-12-09
+  - id: rfc-6749
+    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 10.16, misuse of an access token to impersonate the resource owner)"
+    url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+    date: 2026-12-29
+  - id: rfc-6819
+    title: "RFC 6819: OAuth 2.0 Threat Model and Security Considerations, January 2013 (section 4.4.2.6, token substitution in an OAuth login)"
+    url: https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+    date: 2026-12-29
+  - id: rfc-9068
+    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the client_id claim)"
+    url: https://www.rfc-editor.org/rfc/rfc9068.html#section-2.2
+    date: 2026-12-29
+  - id: cognito-verify-jwt
+    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
+    date: 2026-12-29
+  - id: openid-client-5-7-1
+    title: "openid-client v5.7.1 documentation, docs/README.md (client.callback's response_type check), and source, lib/client.js (callback)"
+    url: https://github.com/panva/node-openid-client/blob/v5.7.1/docs/README.md
+    date: 2024-11-22
+  - id: keycloak-26-8-4-audience
+    title: "Keycloak 26.8.4 server administration documentation, con-audience.adoc (the Audience Resolve mapper in the default client scope roles)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+    date: 2026-12-21
+  - id: keycloak-26-8-4-realm-manager
+    title: "Keycloak 26.8.4 source, RealmManager.java, setupAccountManagement"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/services/managers/RealmManager.java
+    date: 2026-12-21
   - id: oidc-rp-initiated-logout
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
@@ -113,7 +141,7 @@ sources:
     url: https://github.com/libxmljs/libxmljs/blob/v1.0.11/lib/parse.ts
     date: 2023-10-18
   - id: jsonwebtoken-verify-source
-    title: "jsonwebtoken v9.0.3 source, verify.js (nbf, exp and aud checks)"
+    title: "jsonwebtoken v9.0.3 source, verify.js (nbf, exp and aud checks, and the accepted algorithms by key type)"
     url: https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/verify.js
     date: 2025-12-04
   - id: jose-decode-jwt
@@ -125,7 +153,7 @@ sources:
     url: https://github.com/github/codeql/blob/main/javascript/ql/src/experimental/Security/CWE-347/decodeJwtWithoutVerification.qhelp
     date: 2026-11-26
   - id: jwt-simple-source
-    title: "jwt-simple v0.6.1 source, lib/jwt.js (decode, isPublicKey), and v0.5.6 and v0.6.0 for the earlier public-key test"
+    title: "jwt-simple v0.6.1 source, lib/jwt.js (decode, isPublicKey, algorithmMap), and v0.5.6 and v0.6.0 for the earlier public-key test"
     url: https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
     date: 2026-12-03
   - id: jwt-decode-source
@@ -229,11 +257,15 @@ sources:
     url: https://github.com/sindresorhus/got/blob/v16.3.1/documentation/5-https.md
     date: 2026-12-11
   - id: nist-ir-8547
-    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (section 1, Tables 2 and 4, sections 3.2 and 3.2.1)"
+    title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards, final, October 2026 (sections 1, 3.1.2, 3.2, 3.2.1, 3.2.2, 4.1.1 and 4.1.2, Tables 2, 4 and 5)"
     url: https://doi.org/10.6028/NIST.IR.8547
     date: 2026-12-11
+  - id: nist-ir-8547-draft
+    title: "NIST IR 8547, initial public draft, November 2024 (Tables 2 and 4, dates by security strength)"
+    url: https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf
+    date: 2024-11-12
   - id: node-crypto-v24
-    title: "Node.js v24.24.0 documentation, doc/api/crypto.md (OpenSSL options: SSL_OP_NO_TLSv1_3 turns off TLS 1.3; crypto.verify: verifies a signature for the data with the given key, returning true or false)"
+    title: "Node.js v24.24.0 documentation, doc/api/crypto.md (OpenSSL options: SSL_OP_NO_TLSv1_3 turns off TLS 1.3; crypto.verify: verifies a signature for the data with the given key, returning true or false; generateKeyPair, sign, diffieHellman, publicEncrypt, privateEncrypt and encapsulate, by key type)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
     date: 2026-12-11
   - id: rfc-8446
@@ -241,13 +273,45 @@ sources:
     url: https://www.rfc-editor.org/rfc/rfc8446#section-1.2
     date: 2026-12-11
   - id: node-webcrypto-v24
-    title: "Node.js v24.24.0 documentation, doc/api/webcrypto.md (subtle.verify: HMAC, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA, Ed25519 and others, fulfilling with true or false)"
+    title: "Node.js v24.24.0 documentation, doc/api/webcrypto.md (subtle.verify: HMAC, RSASSA-PKCS1-v1_5, RSA-PSS, ECDSA, Ed25519 and others, fulfilling with true or false; sign, generateKey, deriveBits and encrypt, by algorithm)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/webcrypto.md
     date: 2026-12-11
   - id: github-code-search-tls-max-version
     title: "GitHub code search for maxVersion: 'TLSv1.2' in TypeScript, read by the matched fragments, best match first"
     url: https://github.com/search?q=%22maxVersion%3A+%27TLSv1.2%27%22+language%3ATypeScript&type=code
     date: 2026-12-11
+  - id: jsonwebtoken-sign-source
+    title: "jsonwebtoken v9.0.3 source, sign.js (SUPPORTED_ALGS and the HS256 default)"
+    url: https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/sign.js
+    date: 2025-12-04
+  - id: jose-6-3-1-jws-algorithms
+    title: "jose v6.3.1 source, src/lib/jws_algorithms.ts (signature algorithms, ML-DSA included)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/lib/jws_algorithms.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-jwe-algorithms
+    title: "jose v6.3.1 source, src/lib/jwe_algorithms.ts (ECDH-ES and RSA-OAEP key management)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/lib/jwe_algorithms.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-generate-key-pair
+    title: "jose v6.3.1 source, src/key/generate_key_pair.ts (generateKeyPair)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/key/generate_key_pair.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-remote-jwks
+    title: "jose v6.3.1 source, src/jwks/remote.ts (createRemoteJWKSet)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/jwks/remote.ts
+    date: 2026-12-08
+  - id: tweetnacl-1-0-3-readme
+    title: "tweetnacl 1.0.3 README (nacl.box, nacl.sign and their key pairs)"
+    url: https://github.com/dchest/tweetnacl-js/blob/1.0.3/README.md
+    date: 2020-02-10
+  - id: noble-curves-2-5-2-readme
+    title: "@noble/curves 2.5.2 README (keygen, sign, verify, getSharedSecret)"
+    url: https://github.com/paulmillr/noble-curves/blob/2.5.2/README.md
+    date: 2026-12-22
+  - id: typescript-public-key-use-sample
+    title: "Eleven public TypeScript repositories read by hand, firebase/firebase-admin-node e8a49702, harness/mcp-server 3c8e2ce1, BrightSec/brokencrystals fb70bc57, WebThingsIO/gateway cec41bc3, cloudflare/wildebeest b056670a, matrix-org/matrix-appservice-irc d3edeaa8, cofacts/rumors-api f7db6e8e, workos/authkit-remix c3f883df, deeplay-io/verdaccio-openid-connect bf993a1f, streamr-dev/network 92b024f8 and opengovsg/FormSG 27defda3"
+    url: https://github.com/cloudflare/wildebeest/tree/b056670a7204bc4d852c8a0cda9a3c9e39f8a0e1
+    date: 2026-12-29
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -429,11 +493,60 @@ findings:
       signature the client only SHOULD validate, after that check. The
       response is a plain JSON object over that channel unless the client
       registered for a signed or encrypted one (section 5.3.2), and section
-      5.3.4 asks no `aud` or `exp` check of it. So a client that fetched the
-      response itself over a checked channel holds the tie to the issuer the
-      default unsigned response rests on.
+      5.3.4 lists no `aud` or `exp` check, though section 5.3.2 has a signed
+      response's `aud` be or include the client's own id. So a client that
+      fetched the response itself over a checked channel holds the tie to the
+      issuer the default unsigned response rests on.
     confidence: evidenced
     sources: [openid-connect-core]
+  - id: userinfo-names-whoever-its-access-token-was-issued-for
+    claim: >-
+      A UserInfo response names the user its access token was issued for,
+      whichever client the token was issued to, so a server that signs a user in
+      from the response to a token it was handed accepts one issued to any other
+      client of the provider. OpenID Connect Core section 16.11 and RFC 6749
+      section 10.16 describe the attack, and RFC 6819 section 4.4.2.6 notes that
+      the provider's API accepts such a token because its audience, as to that
+      API, is correct. RFC 8725 has a recipient refuse a JWT whose audience is
+      not its own, and Core section 5.3.2 has a signed response's `aud` be or
+      include the client's own id.
+    confidence: strong
+    sources: [openid-connect-core, rfc-6749, rfc-6819, rfc-8725]
+  - id: a-jwt-access-token-names-its-client
+    claim: >-
+      RFC 9068 requires a JWT access token of its profile to carry the client it
+      was issued to in `client_id`, and Amazon Cognito's access tokens carry
+      `client_id` and no `aud`, so a comparison of that claim with the
+      application's own client id shows whom such a token was issued to.
+    confidence: strong
+    sources: [rfc-9068, cognito-verify-jwt]
+  - id: an-encrypted-response-is-encrypted-to-its-client
+    claim: >-
+      OpenID Connect Core section 10.2 has a provider encrypt to a key the
+      recipient publishes or the client secret it shares with it, and section
+      5.3.2 lets a UserInfo response be encrypted, so a response this
+      application's key decrypts was made for this application's client. That
+      last step is the module's reading, not a sentence of the specification.
+    confidence: directional
+    sources: [openid-connect-core]
+  - id: openid-client-5-returns-a-querys-access-token
+    claim: >-
+      `openid-client` 5's `client.callback` returns the `access_token` of the
+      callback's own parameters when they hold no `code` or `id_token`, unless
+      the caller passes the `response_type` to check, a check its documentation
+      recommends, so the token it returns is not always one it exchanged a code
+      for.
+    confidence: evidenced
+    sources: [openid-client-5-7-1]
+  - id: keycloak-account-audience-is-in-other-clients-tokens
+    claim: >-
+      Keycloak adds roles of its built-in `account` client to every realm's
+      default roles, and the Audience Resolve mapper of its default `roles`
+      client scope adds to an access token's `aud` each client the token holds a
+      role of, so `account` there does not say which application the token was
+      issued to.
+    confidence: evidenced
+    sources: [keycloak-26-8-4-audience, keycloak-26-8-4-realm-manager]
   - id: node-tls-checks-certificates-unless-turned-off
     claim: >-
       Node's `tls.connect` verifies the server's certificate against the
@@ -705,6 +818,55 @@ findings:
       first, not a random sample, so the shares are directional.
     confidence: directional
     sources: [github-code-search-tls-max-version]
+  - id: nist-retires-every-classical-public-key-scheme-it-approves
+    claim: >-
+      NIST IR 8547, final in October 2026, deprecates after 2030 and disallows
+      after 2035 every classical scheme its transition tables name, ECDSA, EdDSA
+      and RSA signatures and finite-field and elliptic-curve Diffie-Hellman and
+      MQV and RSA key establishment, at every strength they list. The 2024 draft
+      gave those dates by strength; the final does not. Its tables name no DSA,
+      X25519, X448, secp256k1 or PKCS#1 v1.5 encryption, which rest on the same
+      mathematics.
+    confidence: strong
+    sources: [nist-ir-8547, nist-ir-8547-draft]
+  - id: nist-orders-key-establishment-first-and-allows-hybrids
+    claim: >-
+      NIST IR 8547 tells organizations to begin with a cryptographic inventory,
+      puts key establishment ahead of signatures because encrypted data can be
+      harvested now and decrypted later while authentication holds as long as
+      its algorithm does when it is used, and accommodates a composite key or a
+      dual signature with one approved part. Offering a classical and a
+      post-quantum algorithm where each session uses one is not a hybrid.
+    confidence: strong
+    sources: [nist-ir-8547]
+  - id: typescript-calls-that-use-a-classical-key-pair
+    claim: >-
+      Node's `crypto` and Web Crypto sign, verify and generate key pairs through
+      calls that take classical and post-quantum algorithms alike, as
+      `crypto.encapsulate` does, so only the type, algorithm or key argument
+      tells them apart, and `createSign` takes a name such as `RSA-SHA256` for
+      its digest alone. Their key agreement and public-key encryption take
+      classical keys alone, and so do `tweetnacl` and `@noble/curves`.
+    confidence: evidenced
+    sources: [node-crypto-v24, node-webcrypto-v24, tweetnacl-1-0-3-readme, noble-curves-2-5-2-readme]
+  - id: typescript-jwt-libraries-name-an-algorithm-unless-the-key-does
+    claim: >-
+      `jsonwebtoken`, `jose` and `jwt-simple` select a signature by its JOSE
+      name, and `jose` also takes ML-DSA; with no `algorithms` option,
+      `jsonwebtoken` takes the accepted list from the key's type and `jose`
+      accepts any algorithm that suits the key, so a verification on a loaded
+      key or remote key set does not say which it depends on.
+    confidence: evidenced
+    sources: [jsonwebtoken-sign-source, jsonwebtoken-verify-source, jwt-simple-source, jose-6-3-1-jws-algorithms, jose-6-3-1-jwe-algorithms, jose-6-3-1-generate-key-pair, jose-6-3-1-remote-jwks, jose-verify-options]
+  - id: one-kind-of-use-spans-several-typescript-calls
+    claim: >-
+      In eleven public TypeScript repositories read by hand, listing by call
+      gave up to three times the entries of listing by kind of use and file,
+      three of the eleven sign or verify outside a token, and five hold a
+      verification whose algorithm the code never names. The sample was not
+      random.
+    confidence: directional
+    sources: [typescript-public-key-use-sample]
 ---
 
 # Research: TypeScript security defaults
@@ -748,27 +910,35 @@ as read, and so is every source at a tag that this check added.
 The subject is a defect class that passes every functional test: each
 mistake behaves like the secure version until someone attacks it. The five
 candidates the module was scoped with were each kept, because each has a
-quotable call and a reading rule that decides it. Four checks were added
-after the module was published, and four widened, each approved before it
-was drafted: a JWT decoded and never verified, a JWT's expiry or audience
-left unchecked, plain equality on a secret, a TLS group list that drops the
-post-quantum key exchange, the `libxmljs2` fork and then both libraries'
-validation and attribute-defaulting options added to the XML check, then
-`libxmljs`'s `preserveWhitespace` with an exclusion for a flag an option
-removes, a fixed verification time and a large clock tolerance added
-to the expiry form, `jwt-simple` added to both forged-token checks, and
-`jwt-decode` and a hand-written decode added to the signature check.
-The one-time code check was later widened to stored backup and recovery
-codes, also approved before it was drafted, and the plain-equality check
-to membership tests, approved the same way. The one-time code check
-was then corrected, also on its own approval, so that a check against
-a record no longer passes a path that never writes it. The signature
-check's hand-written decode was later narrowed, approved the same way, to
-count a signature the code checks by hand as the verify, read at Node's
-`v24.24.0` crypto and Web Crypto documentation. Both JWT checks were then
-corrected, approved the same way, to pass a signed UserInfo response the server
-fetched itself, read in OpenID Connect Core at the sections its title names. How
-each was narrowed is below.
+quotable call and a reading rule that decides it. Other checks were added after
+the module was published, or widened, each approved before it was drafted: a JWT
+decoded and never verified, a JWT's expiry or audience left unchecked, plain
+equality on a secret, a TLS group list that drops the post-quantum key exchange,
+the `libxmljs2` fork and then both libraries' validation and
+attribute-defaulting options added to the XML check, then `libxmljs`'s
+`preserveWhitespace` with an exclusion for a flag an option removes, a fixed
+verification time and a large clock tolerance added to the expiry form,
+`jwt-simple` added to both forged-token checks, and `jwt-decode` and a
+hand-written decode added to the signature check. A TLS version cap and the list
+of quantum-vulnerable algorithms were added the same way. The one-time code
+check was later widened to stored backup and recovery codes, also approved
+before it was drafted, and the plain-equality check to membership tests,
+approved the same way. The one-time code check was then corrected, also on its
+own approval, so that a check against a record no longer passes a path that
+never writes it. The signature check's hand-written decode was later narrowed,
+approved the same way, to count a signature the code checks by hand as the
+verify, read at Node's `v24.24.0` crypto and Web Crypto documentation. Both JWT
+checks were then corrected, approved the same way, to pass a signed UserInfo
+response the server fetched itself, read in OpenID Connect Core at the sections
+its title names, and corrected again, approved the same way, to ask whose access
+token fetched that response, read there, in RFC 6749, RFC 6819 and Keycloak's
+documentation and source. How each was narrowed is below.
+
+The list of quantum-vulnerable algorithms was read at Node's `v24.24.0` crypto
+and Web Crypto documentation, the sources of `jsonwebtoken` v9.0.3, `jose`
+v6.3.1 and `jwt-simple` v0.6.1, the READMEs of `tweetnacl` 1.0.3 and
+`@noble/curves` 2.5.2, NIST IR 8547's signature and hybrid sections, and eleven
+public repositories.
 
 ## How each check was decided
 
@@ -843,38 +1013,60 @@ each was narrowed is below.
   both JWT checks, as the Go module reads it: OpenID Connect lets a validated
   TLS channel to the token endpoint stand in for the signature of an ID token
   the client fetched there itself, and for no other, so a token traced to the
-  server's own code exchange or refresh, a POST to the token URL, is not
-  reported, while one a client posts after signing in elsewhere is. A hand
-  split-and-decode is the usual way such a token is read. The channel is the
-  condition: Node checks the server's certificate unless `rejectUnauthorized`
-  is `false` on the request, its agent or an undici dispatcher's `connect`,
-  or `NODE_TLS_REJECT_UNAUTHORIZED` is `0`, so either switch, or a token URL
-  written `http://`, undoes the exemption. A switch or URL read from
-  configuration is judged as the module judges a configured tolerance, by the
-  value the code read gives it when none is configured, and is unresolved
-  where the code read gives none: a token URL taken from a discovery document
-  at run time is one, since the code read does not show its scheme. The off
-  switch counts where the code read or the environment the repository starts the
-  service with sets it, its declared start, the Dockerfile that builds the image
-  it runs or a `.env` file that start or the code loads, and an explicit
-  `rejectUnauthorized: true` on the request overrides it; a variable the
-  repository does not set is unset, so the default holds. A widened or replaced
-  trust store, such as `NODE_EXTRA_CA_CERTS` gives, still performs the
-  certificate check OpenID Connect asks for, so only a switch that turns the
-  check off undoes the exemption, and a switch only a test run sets is read as a
-  decode in a test is. A signed UserInfo response the server fetched itself is
-  exempt by the same reasoning, though it is no ID token: OpenID Connect
-  requires TLS for every call to the UserInfo endpoint, makes a certificate
-  check of the responding provider the first step in validating any UserInfo
-  response, and asks for a signed one's signature only as a recommended
-  addition, while its default response is plain JSON trusted on that check
-  alone. A response traced to the server's own request there is therefore tied
-  to the issuer, and one traced to the request, such as one a browser posts, is
-  still reported. The `evidence` names its conditions by reference to the
-  token-endpoint case's, so one list governs both channels, and a userinfo URL
-  taken from a discovery document leaves the case unresolved, as a token URL
-  does. The response's `sub` is not required to match the ID token's: that
-  comparison guards against a response about another user, not a forged one.
+  server's own code exchange, refresh, password or device grant, a POST to the
+  token URL, is not reported, while one a client posts after signing in
+  elsewhere is. A hand split-and-decode is the usual way such a token is read.
+  The channel is the condition: Node checks the server's certificate unless
+  `rejectUnauthorized` is `false` on the request, its agent or an undici
+  dispatcher's `connect`, or `NODE_TLS_REJECT_UNAUTHORIZED` is `0`, so either
+  switch, or a token URL written `http://`, undoes the exemption. A switch or
+  URL read from configuration is judged as the module judges a configured
+  tolerance, by the value the code read gives it when none is configured, and is
+  unresolved where the code read gives none: a token URL taken from a discovery
+  document at run time is one, since the code read does not show its scheme. The
+  switch is first read in the configuration file or environment the repository
+  starts the service with, as the Go module reads one. A placeholder or a
+  `localhost` default is no value either, since no deployment is shown to use
+  it, and a switch or URL the code shows to fail decides the case even where the
+  other cannot be read. The off switch counts where the code read or the
+  environment the repository starts the service with sets it, its declared
+  start, the Dockerfile that builds the image it runs or a `.env` file that
+  start or the code loads, and an explicit `rejectUnauthorized: true` on the
+  request overrides it; a variable the repository does not set is unset, so the
+  default holds. A widened or replaced trust store, such as
+  `NODE_EXTRA_CA_CERTS` gives, still performs the certificate check OpenID
+  Connect asks for, so only a switch that turns the check off undoes the
+  exemption, and a switch only a test run sets is read as a decode in a test is.
+  A signed UserInfo response the server fetched itself is exempt by the same
+  reasoning, though it is no ID token: OpenID Connect requires TLS for every
+  call to the UserInfo endpoint, makes a certificate check of the responding
+  provider the first step in validating any UserInfo response, and asks for a
+  signed one's signature only as a recommended addition, while its default
+  response is plain JSON trusted on that check alone. A response traced to the
+  server's own request there is therefore tied to the issuer, and one traced to
+  the request, such as one a browser posts, is still reported. The `evidence`
+  names its conditions by reference to the token-endpoint case's, so one list
+  governs both channels, and a userinfo URL taken from a discovery document
+  leaves the case unresolved, as a token URL does. The response's `sub` is not
+  required to match the ID token's: that comparison guards against a response
+  about another user, not a forged one. The exemption also asks whose access
+  token fetched the response, since the channel shows who answered and not whom
+  the token was issued to: a backend that forwards a token the caller sent
+  accepts one issued to any other application of the provider. It holds where
+  the token is the server's own, or where the code compares the token's client,
+  the response's `aud` or a validated ID token's `sub` before it grants a
+  session or access, or reads only a response encrypted to its own key, since
+  requiring its own token alone would report code that makes the comparison, and
+  requiring the comparison alone would report code that uses its own token,
+  which OpenID Connect allows. A token whose origin, or whose comparison, cannot
+  be read, one a gateway supplies, or one got by exchanging the caller's, leaves
+  the case unresolved. A library that makes the exchange counts only where it
+  cannot also return a token from the request, which `openid-client` 5 does
+  unless told to check the `response_type`. The claims check states the same
+  condition in the same words, because each check is applied on its own; where a
+  response to a caller's token is decoded unverified, this check reports it at
+  `critical`, and where it is verified, the claims check reports it at `high`, a
+  split accepted as the price of leaving neither path unread.
 - **A JWT's expiry or audience left unchecked.** Named as the Python
   module's claims check is, and at its severity, **`high`**, one below the
   forged-token checks: the attacker needs a token once validly issued, so
@@ -937,10 +1129,17 @@ each was narrowed is below.
   `aud` and `exp`, so the exemption departs from the specification's letter
   where no attack is in reach, and keeps the two checks from disagreeing about
   one token. A signed UserInfo response the server fetched itself is exempt the
-  same way and under the same conditions: no one presents it either, and OpenID
-  Connect asks no `aud` or `exp` check of a UserInfo response, so here the
-  exemption departs from no letter of the specification. The expiry forms need
-  no such clause, since each already needs a token traced to the request.
+  same way and under the same conditions, as long as the access token that
+  fetched it is the server's own or is shown to be issued for this application,
+  the condition the signature check states: no one presents such a response, or
+  the code has refused any fetched with another application's token. A response
+  to a token the caller sent is presented by that caller, so it is reported, the
+  attack this check's audience form exists for. OpenID Connect lists no `aud` or
+  `exp` check among the steps that validate a UserInfo response, but has a
+  signed one's `aud` be or include the client's own id, so skipping that
+  comparison departs from the specification's letter only where the server's own
+  token leaves no attack in reach. The expiry forms need no such clause, since
+  each already needs a token traced to the request.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -1043,6 +1242,26 @@ each was narrowed is below.
   it aside. A cap a configuration switch sets is judged by its shipped default,
   as the group-list check leaves out a value the code does not hold. The
   severity is the group-list check's, for the same harm.
+- **A quantum-vulnerable public-key algorithm: a list, not a defect.** Added
+  after the module was published, on its own approval, as the module's one check
+  of kind `inventory`, because using RSA or an elliptic curve is right today and
+  a migration plan still has to find each use. It is one check for every kind of
+  use, so a reader gets one list, and its unit is a kind of use in a file: by
+  call, one use can repeat several times, and by algorithm a single configurable
+  key repeats once per value. Agreement and encryption are kept apart from
+  signatures because they move first. The anchor is the call and not the
+  algorithm's name, since names also sit in metadata, tables and configuration
+  checks that use nothing. It covers every signature and not only a JWT's,
+  because NIST retires them on the same dates and a plan built on a list of JWTs
+  alone would miss an HTTP signature or a raw Ed25519 one. The entry sits where
+  the code calls the library, key service or program, because that is the line
+  that changes, so the callers of a project function that makes that call add
+  none. An algorithm the code never names is unresolved rather than left out,
+  since it tells the reader whom to ask. DSA, X25519, X448, secp256k1 and PKCS#1
+  v1.5 encryption are listed although NIST's tables name none of them: they rest
+  on the same mathematics, so the two dates reach them by inference, and an
+  entry should not quote NIST for them. TLS handshakes are left to the two TLS
+  checks, which report the configurations that lose the hybrid.
 
 ## Reading, not running
 
@@ -1082,6 +1301,8 @@ lockfile it rests on are read where they are.
   a later release, which a dependency audit reports from the lockfile
   better than a reading of the call does. It was proposed as a check and
   declined for that reason.
+- **A certificate or token a TLS or SSH library verifies inside its own
+  handshake**, which the list of quantum-vulnerable algorithms leaves out.
 - **Authorization**, which turns on how an application routes every
   request rather than on one call, and is the subject of a module of its
   own.

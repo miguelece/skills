@@ -16,6 +16,35 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-29 — software-evaluation (whose token fetched the user; quantum-vulnerable algorithms)
+
+- **Behaviour change.** `jwt-signature-not-verified` and
+  `jwt-claims-not-validated` in the Go, Python and TypeScript security defaults
+  modules report a signed UserInfo response fetched with an access token the
+  request supplied, where nothing compares the client that token was issued to.
+  Anyone holding a token for another application of the same provider could sign
+  in. The previous entry's exemption hid this. It now covers a response fetched
+  with the server's own token, and a token whose source cannot be read is
+  unresolved.
+- **Behaviour change.** `python-security-defaults/jwt-claims-not-validated`
+  names `mozilla-django-oidc`'s own `get_userinfo` as unresolved where the
+  request supplies the token, and reports an override that calls `verify_token`
+  there with no client compared.
+- **Behaviour change.** The Go JWT checks say how to read a TLS switch or an
+  endpoint URL that comes from configuration or a discovery document, as the
+  Python and TypeScript checks already did. A client the code sets to skip
+  certificate checks is reported, whatever else cannot be read.
+- **Behaviour change.** Each of the three modules gains
+  `quantum-vulnerable-public-key-algorithm`, the first shipped check of
+  `kind: inventory`. It lists, as no defect and with no severity, the
+  signatures, key pairs and classical key agreement or public-key encryption
+  the code uses, one entry per kind of use per file, against the 2030 and 2035
+  dates of NIST IR 8547. TLS handshakes, tests and dependencies are left out.
+- **Known limits.** A sign-in from a forwarded access token is not reported
+  where UserInfo answers in plain JSON, since no JWT is decoded. An access
+  token from the server's own code exchange, decoded unverified for its roles
+  or scopes, is still reported by the signature check.
+
 ### 2026-12-29 — ui-design (changes that feel instant, changes people miss)
 
 - **Behaviour change.** `ui-build-reference` no longer says never to animate

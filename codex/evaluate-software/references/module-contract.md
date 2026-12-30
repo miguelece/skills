@@ -14,7 +14,7 @@ references/modules/
 └── <module-id>/
     ├── module.yaml         # the header and the checks
     ├── research.md         # the module's own findings file
-    ├── examples.md         # a bad and a good example per check, read on demand
+    ├── examples.md         # two examples per check, read on demand
     └── ...                 # any guidance the checks need, loaded on demand
 ```
 

@@ -1,11 +1,13 @@
 # Security mistakes in Python code that behave like the secure version until
 # someone attacks them, so a functional test passes on both. Each is read from
 # the source, the manifest and the lockfile, never by running the code or a
-# scanner. Every check rests on a finding in research.md beside this file.
-# What a check reads for a diff follows the module contract's `diff` input
-# kind. Any Python file can mint a token or compare a secret, so the triggers
-# are the source globs alone, and a library a check names is read from the
-# code in scope, not used to decide whether the module loads.
+# scanner. Every check rests on a finding in research.md beside this file. One
+# check, of kind `inventory`, reports no mistake: it lists the public-key
+# algorithms a quantum computer could break. What a check reads for a diff
+# follows the module contract's `diff` input kind. Any Python file can mint a
+# token or compare a secret, so the triggers are the source globs alone, and a
+# library a check names is read from the code in scope, not used to decide
+# whether the module loads.
 id: python-security-defaults
 languages: [python]
 concept: security
@@ -145,26 +147,26 @@ checks:
       as is a user looked up by `sub` with no verifying decode. Claims only
       logged or displayed are not this defect either. Nor are claims read
       from an `id_token` in the response of a token request the server itself
-      sends to the identity provider's token endpoint, a code exchange or a
-      refresh, traced in the code read: the token an Authlib `OAuth2Session`
-      or `AsyncOAuth2Client`, or a requests-oauthlib `OAuth2Session`,
-      returns from `fetch_token` or `refresh_token`, read by its `id_token`
-      key, or a field decoded from the body of a POST the code sends to the
-      token URL through `requests`, `httpx`, `aiohttp` or `urllib.request`.
-      That holds only while the request keeps certificate checks on, given
-      no `verify=False` on the `requests` call or session, the `httpx` client
-      or call, or the Authlib client built on either, no `ssl=False` in
-      `aiohttp`, and no `verify_ssl=False` on an `aiohttp` request, session
-      or connector; no `ssl` context with `CERT_NONE` or `check_hostname`
-      false, such as `ssl._create_unverified_context()` returns, given to
-      `httpx`'s `verify`, `aiohttp`'s `ssl` or `ssl_context`, or
-      `urllib.request`'s `context` or handler, while a context a `requests`
-      transport adapter passes is not one, since `requests` sets its verify
-      mode from `verify`; no `assert_hostname=False` given to the pool manager
-      of a `requests` transport adapter mounted on the `Session` that sends
-      the token request, or on an Authlib or requests-oauthlib `OAuth2Session`,
-      as through an `init_poolmanager` override, since urllib3 then skips the
-      host name match at every version `requests` admits; no
+      sends to the identity provider's token endpoint, a code exchange, refresh,
+      password or device grant, traced in the code read: the token an Authlib
+      `OAuth2Session` or `AsyncOAuth2Client`, or a requests-oauthlib
+      `OAuth2Session`, returns from `fetch_token` or `refresh_token`, read by
+      its `id_token` key, or a field decoded from the body of a POST the code
+      sends to the token URL through `requests`, `httpx`, `aiohttp` or
+      `urllib.request`. That holds only while the request keeps certificate
+      checks on, given no `verify=False` on the `requests` call or session, the
+      `httpx` client or call, or the Authlib client built on either, no
+      `ssl=False` in `aiohttp`, and no `verify_ssl=False` on an `aiohttp`
+      request, session or connector; no `ssl` context with `CERT_NONE` or
+      `check_hostname` false, such as `ssl._create_unverified_context()`
+      returns, given to `httpx`'s `verify`, `aiohttp`'s `ssl` or `ssl_context`,
+      or `urllib.request`'s `context` or handler, while a context a `requests`
+      transport adapter passes is not one, since `requests` sets its verify mode
+      from `verify`; no `assert_hostname=False` given to the pool manager of a
+      `requests` transport adapter mounted on the `Session` that sends the token
+      request, or on an Authlib or requests-oauthlib `OAuth2Session`, as through
+      an `init_poolmanager` override, since urllib3 then skips the host name
+      match at every version `requests` admits; no
       `HTTPSHandler(check_hostname=False)`; for `urllib.request`, no assignment
       of `ssl._create_default_https_context` to an unverified context anywhere
       in the code read; and, where the lockfile resolves `requests` below
@@ -179,50 +181,103 @@ checks:
       `http://`, since OpenID Connect lets a validated TLS channel to the token
       endpoint stand in for the signature, and for no other ID token. A switch
       counts where it is set in the code read or in the environment the
-      repository starts the service
-      with: the start it declares, such as a `package.json` `start` script,
-      `[project.scripts]`, a compose file, a Procfile or a README's start line,
-      the Dockerfile that builds the image it runs, and a `.env` file that start
-      or the code loads. A switch set only for a test run, in a test script, a
-      test setup file or a CI job, does not undo the exemption, and a variable
-      the repository does not set is unset, so the default holds.
-      `REQUESTS_CA_BUNDLE`, a `CURL_CA_BUNDLE` naming a bundle, `SSL_CERT_FILE`
-      and `SSL_CERT_DIR` change which roots are trusted, not whether the
-      certificate is checked, and do not undo it. A TLS switch or token URL read
-      from configuration is judged by the value the code read gives it when none
-      is configured, and leaves the case unresolved where the code read gives
-      none. A decode of any form reached only on a branch a configuration value
-      selects is judged by the value that configuration takes in the code read,
-      a shipped default configuration file included, or in the environment the
-      repository starts the service with, read as a switch above is. Where that
-      value does not take the branch, the decode is not this defect; where it
-      does, it is traced as any other decode; where the code read gives the
-      value no default and nothing the repository starts sets it, the case is
-      unresolved; and where several values decide the branch, each is
-      read so. A client or token URL whose source or value cannot be read, one
-      taken from a discovery document included, or a helper between the exchange
-      and the decode whose source cannot be read, leaves the case unresolved. An
-      `id_token` traced to the request, its header, a cookie, the body or the
-      query, such as one a browser or mobile app posts after signing in on its
-      own, is still this defect. Nor are the claims of a signed UserInfo
-      response the server itself fetches from the identity provider's
-      userinfo endpoint, traced in the code read to a request it sends there,
-      under the token-endpoint case's certificate-check, switch and URL
-      conditions above, each read with that request and the userinfo URL in
-      place of the token request and token URL, since OpenID Connect makes a
-      certificate check of the responding provider the first step in
-      validating any UserInfo response and its signature only a recommended
-      one; no `sub` comparison with the ID token is required. A UserInfo
-      response not traced to such a request, such as one a browser or mobile
-      app posts, is still this defect. A service that relies on a gateway or
-      proxy in front of it to verify the token is named as unresolved, since
-      whether every route to it passes that gateway is not in the code read.
+      repository starts the service with: the start it declares, such as a
+      `package.json` `start` script, `[project.scripts]`, a compose file, a
+      Procfile or a README's start line, the Dockerfile that builds the image it
+      runs, and a `.env` file that start or the code loads. A switch set only
+      for a test run, in a test script, a test setup file or a CI job, does not
+      undo the exemption, and a variable the repository does not set is unset,
+      so the default holds. `REQUESTS_CA_BUNDLE`, a `CURL_CA_BUNDLE` naming a
+      bundle, `SSL_CERT_FILE` and `SSL_CERT_DIR` change which roots are trusted,
+      not whether the certificate is checked, and do not undo it. A TLS switch
+      read from configuration is judged by the value the configuration file or
+      environment the repository starts the service with gives it, else by the
+      one the code read gives it when none is configured, a token URL read from
+      configuration by the one the code read gives it when none is configured,
+      and either leaves the case unresolved where the code read gives none, or
+      only a placeholder or a localhost address. A decode of any form reached
+      only on a branch a configuration value selects is judged by the value that
+      configuration takes in the code read, a shipped default configuration file
+      included, or in the environment the repository starts the service with,
+      read as a switch above is. Where that value does not take the branch, the
+      decode is not this defect; where it does, it is traced as any other
+      decode; where the code read gives the value no default and nothing the
+      repository starts sets it, the case is unresolved; and where several
+      values decide the branch, each is read so. A client or token URL whose
+      source or value cannot be read, one taken from a discovery document
+      included, or a helper between the exchange and the decode whose source
+      cannot be read, leaves the case unresolved, though a client or URL that
+      fails outright decides it, whatever else is unread. An `id_token` traced
+      to the request, its header, a cookie, the body or the query, such as one a
+      browser or mobile app posts after signing in on its own, is still this
+      defect. Nor are the claims of a signed UserInfo response the server itself
+      fetches from the identity provider's userinfo endpoint, traced in the code
+      read to a request it sends there, under the token-endpoint case's
+      certificate-check, switch and URL conditions above, each read with that
+      request and the userinfo URL in place of the token request and token URL,
+      since OpenID Connect makes a certificate check of the responding provider
+      the first step in validating any UserInfo response and its signature only
+      a recommended one; no `sub` comparison with the ID token is required. A
+      UserInfo response is exempt only where the access token that fetched it is
+      the server's own, or the code read shows it was issued for this
+      application. It is the server's own where the code read traces it to the
+      response of the server's own code exchange, refresh, password or device
+      grant, made with a secret or key the request does not supply or, where it
+      uses neither, such a client id; to a framework that makes such a grant and
+      returns the token or hands it to a callback, where neither the code nor a
+      package it uses also returns, or hands that callback, a token the request
+      supplies, a package whose source cannot be read leaving the case
+      unresolved; or to a server-side store, or a cookie whose signature or
+      encryption is checked when it is read, that only such a token is written
+      to. Packages that hand such a callback a token the request supplies
+      include these: `mozilla-django-oidc` calls `get_userinfo` with the
+      request's bearer token where its Django REST framework
+      `OIDCAuthentication`, or a subclass of it, is enabled; `dj-rest-auth`
+      calls an allauth adapter's `complete_login` with a posted `access_token`
+      where a `SocialLoginView` names that adapter; and `drf-social-oauth2`
+      calls a social-core backend's `user_data` with a posted `token`. It is
+      shown to be issued for this application where, on every path that brings
+      any other token and before a session or access is granted on the claims,
+      the code read refuses a mismatch and a missing value in one of these
+      comparisons: the `aud`, `azp` or `client_id` of that same access token, or
+      the claim its provider documents for the client, read from it or by
+      introspection, or the `aud` of the response, where a response that is not
+      a JWT is refused as well, with this application's own client id or
+      audience or a client it lists as accepted; or the response's `sub` with
+      that of an ID token it validated for its own client id; or where it takes
+      the claims only from an encrypted response, a JWE it decrypts with this
+      application's own key. An `aud` naming the provider's own API, such as
+      Keycloak's `account`, is not such an audience. A comparison the code or
+      its library skips when a setting is unset or empty counts only where the
+      code read, or the environment the repository starts the service with,
+      which an example file to copy is not, gives that setting a value, or the
+      code refuses to start without one; one whose setting the code hands
+      untested to a library that skips it, and shows no value for, leaves the
+      case unresolved; and one a switch turns off is judged as a TLS switch read
+      from configuration is. In any other case the response is not exempt,
+      whatever its client or URL, where the access token can come from the
+      request, its header, an unsigned cookie, the body or the query, since any
+      application of the same provider may hold such a token; but the case is
+      unresolved where the source of the token, or of a step that may compare
+      its client, cannot be read, where a gateway the service relies on puts the
+      token in that header, where it came from exchanging a token the request
+      supplies, and otherwise. An unverified decode of that access token used
+      only to choose a configured provider or compare its client or audience is
+      not this defect, even where that comparison does not count, since the
+      provider has accepted that token at its userinfo endpoint. A UserInfo
+      response not traced to a request the server itself sends to the userinfo
+      endpoint, such as one a browser or mobile app posts, is still this defect.
+      A service that relies on a gateway or proxy in front of it to verify the
+      token is named as unresolved, since whether every route to it passes that
+      gateway is not in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
       with any subject, role or expiry they choose and is treated as that
-      user, and PyJWT's unverified decode skips the expiry and audience
-      checks as well.
+      user, and PyJWT's unverified decode skips the expiry and audience checks
+      as well. A UserInfo response fetched with a caller's access token is the
+      provider's own, but names whoever that token was issued for, at any
+      application, so its holder signs in here as that user.
     references:
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.3
       - https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8
@@ -247,6 +302,13 @@ checks:
       - https://github.com/python/cpython/blob/v3.15.3/Lib/urllib/request.py
       - https://github.com/python/peps/blob/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0476.rst
       - https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenSubstitution
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+      - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+      - https://github.com/mozilla/mozilla-django-oidc/blob/5.0.2/mozilla_django_oidc/contrib/drf.py
+      - https://github.com/iMerica/dj-rest-auth/blob/7.3.2/dj_rest_auth/registration/serializers.py
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -255,6 +317,11 @@ checks:
       - python-jwt-unverified-decode-is-a-split-and-base64-decode
       - oidc-token-endpoint-id-token-rests-on-tls
       - oidc-userinfo-response-rests-on-tls
+      - userinfo-names-whoever-its-access-token-was-issued-for
+      - a-jwt-access-token-names-its-client
+      - an-encrypted-response-is-encrypted-to-its-client
+      - keycloak-account-audience-is-in-other-clients-tokens
+      - python-packages-hand-a-login-callback-the-requests-token
       - python-http-clients-check-certificates-unless-turned-off
       - requests-empty-curl-ca-bundle-turned-checks-off-below-2-28
   - id: python-security-defaults/jwt-claims-not-validated
@@ -344,33 +411,34 @@ checks:
       `verify_exp` set false, its time claims widened, no `validate()` call or
       one widened or given a fixed clock is not exempt on this ground;
       `verify_aud` set false, or a validation naming no expected `aud` value,
-      with the `aud` claim compared, in the code read, with the application's
-      own client id before the claims are used; an OpenID Connect
+      with the `aud` claim, or an access token's `azp` or `client_id`, compared,
+      in the code read, with this application's own client id or audience or a
+      client it lists as accepted before the claims are used; an OpenID Connect
       `id_token_hint` decoded at the provider's own logout endpoint with
       `verify_exp` false or its time claims widened, and its signature, issuer
       and audience still checked, an `issuer` and an `audience` passed and
-      `verify_aud` left on, since RP-Initiated Logout lets the provider
-      accept the hint after its `exp` and its claims only choose the session
-      to end, while a hint decoded with its audience or issuer unchecked as
-      well is still reported; under any of the forms above, a leeway, a fixed
-      clock and an unnamed audience included, a token read from the response
-      of a token request the server itself sends to the identity provider's
-      token endpoint, a code exchange or a refresh, traced in the code read
-      to an Authlib `OAuth2Session` or `AsyncOAuth2Client`, or a
-      requests-oauthlib `OAuth2Session`, `fetch_token` or `refresh_token`,
-      read by its `id_token` key, or to the body of a POST the code sends to
-      the token URL through `requests`, `httpx`, `aiohttp` or
-      `urllib.request`, with no `verify=False`, `ssl=False` or
-      `verify_ssl=False` on the request, session or connector, no `ssl`
-      context with `CERT_NONE` or `check_hostname` false given to the client
-      or a `urllib.request` handler, other than one a `requests` transport
-      adapter passes, no `assert_hostname=False` given to the pool manager of
-      a `requests` transport adapter mounted on the `Session` that sends the
-      token request, or on an Authlib or requests-oauthlib `OAuth2Session`,
-      at any version, no `HTTPSHandler(check_hostname=False)` or reassigned
+      `verify_aud` left on, since RP-Initiated Logout lets the provider accept
+      the hint after its `exp` and its claims only choose the session to end,
+      while a hint decoded with its audience or issuer unchecked as well is
+      still reported; under any of the forms above, a leeway, a fixed clock and
+      an unnamed audience included, a token read from the response of a token
+      request the server itself sends to the identity provider's token endpoint,
+      a code exchange, refresh, password or device grant, traced in the code
+      read to an Authlib `OAuth2Session` or `AsyncOAuth2Client`, or a
+      requests-oauthlib `OAuth2Session`, `fetch_token` or `refresh_token`, read
+      by its `id_token` key, or to the body of a POST the code sends to the
+      token URL through `requests`, `httpx`, `aiohttp` or `urllib.request`, with
+      no `verify=False`, `ssl=False` or `verify_ssl=False` on the request,
+      session or connector, no `ssl` context with `CERT_NONE` or
+      `check_hostname` false given to the client or a `urllib.request` handler,
+      other than one a `requests` transport adapter passes, no
+      `assert_hostname=False` given to the pool manager of a `requests`
+      transport adapter mounted on the `Session` that sends the token request,
+      or on an Authlib or requests-oauthlib `OAuth2Session`, at any version, no
+      `HTTPSHandler(check_hostname=False)` or reassigned
       `ssl._create_default_https_context` for `urllib.request`, no earlier
-      `verify=False` through the same `requests` `Session` to that origin
-      below `requests` 2.32.0, no `CURL_CA_BUNDLE` set to an empty string, with
+      `verify=False` through the same `requests` `Session` to that origin below
+      `requests` 2.32.0, no `CURL_CA_BUNDLE` set to an empty string, with
       `REQUESTS_CA_BUNDLE` unset or empty, for a `requests` call or session, or
       an Authlib or requests-oauthlib client built on one, that keeps
       `trust_env` on below `requests` 2.28.0, each version quoted from the
@@ -383,20 +451,74 @@ checks:
       loads, and not where only a test run sets it, a variable the repository
       does not set being unset, so the default holds, `REQUESTS_CA_BUNDLE`, a
       `CURL_CA_BUNDLE` naming a bundle, `SSL_CERT_FILE` and `SSL_CERT_DIR`
-      changing only the roots and not undoing it, a TLS switch or token URL read
-      from configuration is judged by the value the code read gives it when none
-      is configured and is unresolved where the code read gives none, a client,
-      token URL or helper whose source or value cannot be read, a discovery
-      document's included, leaves the case unresolved, and a token traced to the
-      request is still reported; under the same forms, the claims of a signed
-      UserInfo response the server itself fetches from the identity provider's
-      userinfo endpoint, traced in the code read to a request it sends there,
-      under the conditions of the token-endpoint item before this one, each
-      read with that request and the userinfo URL in place of the token
-      request and token URL, with no `sub` comparison required, while a
-      UserInfo response not traced to such a request is still reported; and a
-      decode with signature verification off, which
-      `python-security-defaults/jwt-signature-not-verified` reads.
+      changing only the roots and not undoing it, a TLS switch read from
+      configuration is judged by the value the configuration file or environment
+      the repository starts the service with gives it, else by the one the code
+      read gives it when none is configured, a token URL read from configuration
+      by the one the code read gives it when none is configured, and either is
+      unresolved where the code read gives none, or only a placeholder or a
+      localhost address, a client, token URL or helper whose source or value
+      cannot be read, a discovery document's included, leaves the case
+      unresolved, though a client or URL that fails outright decides it,
+      whatever else is unread, and a token traced to the request is still
+      reported; under the same forms, the claims of a signed UserInfo response
+      the server itself fetches from the identity provider's userinfo endpoint,
+      traced in the code read to a request it sends there, under the conditions
+      of the token-endpoint item before this one, each read with that request
+      and the userinfo URL in place of the token request and token URL, and
+      under the access-token condition below, with no `sub` comparison required,
+      while a UserInfo response not traced to such a request is still reported;
+      and a decode with signature verification off, which
+      `python-security-defaults/jwt-signature-not-verified` reads. A UserInfo
+      response is exempt only where the access token that fetched it is the
+      server's own, or the code read shows it was issued for this application.
+      It is the server's own where the code read traces it to the response of
+      the server's own code exchange, refresh, password or device grant, made
+      with a secret or key the request does not supply or, where it uses
+      neither, such a client id; to a framework that makes such a grant and
+      returns the token or hands it to a callback, where neither the code nor a
+      package it uses also returns, or hands that callback, a token the request
+      supplies, a package whose source cannot be read leaving the case
+      unresolved; or to a server-side store, or a cookie whose signature or
+      encryption is checked when it is read, that only such a token is written
+      to. Packages that hand such a callback a token the request supplies
+      include these: `mozilla-django-oidc` calls `get_userinfo` with the
+      request's bearer token where its Django REST framework
+      `OIDCAuthentication`, or a subclass of it, is enabled; `dj-rest-auth`
+      calls an allauth adapter's `complete_login` with a posted `access_token`
+      where a `SocialLoginView` names that adapter; and `drf-social-oauth2`
+      calls a social-core backend's `user_data` with a posted `token`. It is
+      shown to be issued for this application where, on every path that brings
+      any other token and before a session or access is granted on the claims,
+      the code read refuses a mismatch and a missing value in one of these
+      comparisons: the `aud`, `azp` or `client_id` of that same access token, or
+      the claim its provider documents for the client, read from it or by
+      introspection, or the `aud` of the response, where a response that is not
+      a JWT is refused as well, with this application's own client id or
+      audience or a client it lists as accepted; or the response's `sub` with
+      that of an ID token it validated for its own client id; or where it takes
+      the claims only from an encrypted response, a JWE it decrypts with this
+      application's own key. An `aud` naming the provider's own API, such as
+      Keycloak's `account`, is not such an audience. A comparison the code or
+      its library skips when a setting is unset or empty counts only where the
+      code read, or the environment the repository starts the service with,
+      which an example file to copy is not, gives that setting a value, or the
+      code refuses to start without one; one whose setting the code hands
+      untested to a library that skips it, and shows no value for, leaves the
+      case unresolved; and one a switch turns off is judged as a TLS switch read
+      from configuration is. In any other case the response is not exempt,
+      whatever its client or URL, where the access token can come from the
+      request, its header, an unsigned cookie, the body or the query, since any
+      application of the same provider may hold such a token; but the case is
+      unresolved where the source of the token, or of a step that may compare
+      its client, cannot be read, where a gateway the service relies on puts the
+      token in that header, where it came from exchanging a token the request
+      supplies, and otherwise. From 5.0.0 on, `mozilla-django-oidc`'s own
+      `get_userinfo` is named as unresolved where its access token does not meet
+      the condition above, since it takes a signed or a plain response alike,
+      and earlier it reads plain JSON alone; a `verify_token` call in an
+      override of it is the second form with `verify_aud` false, the `josepy`
+      decode it makes before 5.0.0 included.
     severity: high
     rationale: >-
       A token that leaked, was revoked by expiry, or was minted for another
@@ -432,6 +554,14 @@ checks:
       - https://github.com/python/cpython/blob/v3.15.3/Lib/urllib/request.py
       - https://github.com/python/peps/blob/b39aefe6614b4e8a925d07c4b3ed47e147236dbe/peps/pep-0476.rst
       - https://github.com/psf/requests/security/advisories/GHSA-9wx4-h78v-vm56
+      - https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenSubstitution
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
+      - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/clients/oidc/con-audience.adoc
+      - https://github.com/mozilla/mozilla-django-oidc/blob/5.0.2/mozilla_django_oidc/contrib/drf.py
+      - https://github.com/iMerica/dj-rest-auth/blob/7.3.2/dj_rest_auth/registration/serializers.py
+      - https://github.com/mozilla/mozilla-django-oidc/blob/5.0.2/mozilla_django_oidc/auth.py
     findings:
       - jwt-audience-must-be-validated
       - jwt-time-claims-use-the-current-time
@@ -443,6 +573,12 @@ checks:
       - authlib-and-joserfc-now-sets-the-compared-time
       - oidc-token-endpoint-id-token-rests-on-tls
       - oidc-userinfo-response-rests-on-tls
+      - userinfo-names-whoever-its-access-token-was-issued-for
+      - a-jwt-access-token-names-its-client
+      - an-encrypted-response-is-encrypted-to-its-client
+      - keycloak-account-audience-is-in-other-clients-tokens
+      - python-packages-hand-a-login-callback-the-requests-token
+      - mozilla-django-oidc-verifies-userinfo-with-no-audience
       - python-http-clients-check-certificates-unless-turned-off
       - requests-empty-curl-ca-bundle-turned-checks-off-below-2-28
   - id: python-security-defaults/secret-compared-by-plain-equality
@@ -726,3 +862,81 @@ checks:
       - tls-1-3-encrypts-the-handshake-and-drops-legacy-exchanges
       - tls-version-caps-are-often-deliberate
       - classical-key-exchange-is-quantum-vulnerable
+  - id: python-security-defaults/quantum-vulnerable-public-key-algorithm
+    kind: inventory
+    statement: >-
+      The code signs or verifies a signature, generates a key pair, or agrees a
+      key or encrypts to a public key with an RSA, finite-field or
+      elliptic-curve algorithm, the kinds a quantum computer could break.
+    evidence: >-
+      The call quoted with its file and line, and the algorithm, curve or key
+      type it uses with the line that fixes it, in one of three kinds of use.
+      The first is signing or verifying a signature, over a token or anything
+      else: a JWT or JWS under an `RS*`, `PS*`, `ES*`, `EdDSA`, `Ed25519` or
+      `Ed448` algorithm, `sign` or `verify` of a `cryptography` RSA, DSA,
+      elliptic-curve, Ed25519 or Ed448 key, `sign` of its certificate, request
+      and revocation list builders, PyNaCl's `SigningKey` and `VerifyKey`, and
+      PyCryptodome's `pkcs1_15`, `pss`, `DSS` and `eddsa`. The second is
+      generating a key pair: `generate_private_key` or `generate` of those
+      `cryptography` keys, of its X25519 and X448 keys or of its Diffie-Hellman
+      parameters, PyNaCl's `PrivateKey.generate` and `SigningKey.generate`,
+      PyCryptodome's `RSA.generate`, `DSA.generate` and `ECC.generate`, a JWT
+      library's `generate_key` for an RSA, `EC` or `OKP` key, or a private key
+      built from fresh random bytes. The third is agreeing a key or encrypting
+      to a public key, and the matching decryption: `exchange`, RSA `encrypt` or
+      `decrypt`, an HPKE suite on a classical KEM, PyNaCl's `Box` or
+      `SealedBox`, PyCryptodome's `PKCS1_OAEP`, `Crypto.Cipher.PKCS1_v1_5` or
+      `key_agreement`, or a JWE under an `RSA*` or `ECDH-ES*` algorithm. Any
+      other call that does one of these, to a library, a key service or a
+      program such as `openssl`, or a client the code gives a private key to
+      sign in with, is read the same way, and so is the arithmetic written out
+      in the code. One entry covers one kind of use in one file: it names every
+      algorithm of that kind there and each further line, and says which lines
+      sign and which verify. It sits where the code makes that call: a call to a
+      project function that itself makes it adds no entry, but is followed for
+      the algorithm. The algorithm is followed from the call to a constant, a
+      list of allowed algorithms, the key's type, a function that uses only one,
+      a library's documented default or a setting's shipped default, and a
+      setting, or a loaded key's type, that picks among values the code writes
+      is listed with them all. A call whose algorithm none of these gives, such
+      as a verification under the algorithm a fetched key names, a setting whose
+      shipped default, if any, names none, or a library whose own keys or
+      messages decide it, such as OpenPGP or SAML, is named as unresolved, once
+      per file, with what decides it. A classical algorithm whose result is
+      combined with a post-quantum one's, so that breaking the classical one
+      alone gains nothing, is not listed, but a path that runs the classical one
+      alone is, as where the peer picks one of the two. Not listed: ML-DSA,
+      SLH-DSA, ML-KEM and HMAC; the handshake of a TLS connection, or of an SSH
+      session a dependency negotiates; a key only loaded, imported or converted;
+      an algorithm name that reaches no such call, as in published metadata or a
+      configuration check; a token decoded without verification; tests,
+      fixtures, examples and a helper only they use, whatever its file is named;
+      and a dependency's unmodified code, vendored or not.
+    rationale: >-
+      A migration plan starts from where these algorithms are used. The list
+      gives each place to change, in an order NIST IR 8547 supports: key
+      agreement and encryption first, since what they protect can be recorded
+      now and decrypted once a quantum computer breaks them, then signatures and
+      the keys behind them, which hold until one exists but need the other party
+      to accept a replacement. NIST deprecates the RSA, Diffie-Hellman, ECDSA
+      and EdDSA schemes it approves after 2030 and disallows them after 2035,
+      whatever their strength, and still allows one combined with an approved
+      post-quantum algorithm, so a hybrid is a valid first step. An unresolved
+      entry names the party or setting to ask. Nothing listed is a defect today.
+    references:
+      - https://doi.org/10.6028/NIST.IR.8547
+      - https://github.com/pyca/cryptography/tree/51.0.1/src/cryptography/hazmat/primitives/asymmetric
+      - https://github.com/pyca/cryptography/blob/51.0.1/src/cryptography/x509/base.py
+      - https://github.com/pyca/cryptography/blob/51.0.1/src/rust/src/backend/hpke.rs
+      - https://github.com/pyca/pynacl/blob/1.6.2/src/nacl/public.py
+      - https://github.com/pyca/pynacl/blob/1.6.2/src/nacl/signing.py
+      - https://github.com/Legrandin/pycryptodome/tree/v4.8.1/lib/Crypto
+      - https://github.com/mpdavis/python-jose/blob/3.5.0/jose/constants.py
+      - https://github.com/authlib/authlib/blob/v1.9.11/authlib/jose/__init__.py
+      - https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/_rfc7518/jws_algs.py
+    findings:
+      - nist-retires-every-classical-public-key-scheme-it-approves
+      - nist-orders-key-establishment-first-and-allows-hybrids
+      - python-calls-that-use-a-classical-key-pair
+      - python-jwt-libraries-name-an-algorithm-unless-the-key-does
+      - one-kind-of-use-spans-several-python-calls

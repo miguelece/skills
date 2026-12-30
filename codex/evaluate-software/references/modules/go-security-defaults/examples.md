@@ -2,10 +2,11 @@
 
 One section per check, in the order `module.yaml` declares them. Each holds a
 bad example that shows the defect the check states and a good example, the
-nearest correct version, that does not trigger it. The code is invented for
-the purpose and trimmed to the lines the check reads, with the declarations
-it uses shown where the check reads them and the rest assumed declared
-elsewhere in the package.
+nearest correct version, that does not trigger it. The section of the check of
+kind `inventory`, which states no defect, holds a listed and an unlisted use
+instead. The code is invented for the purpose and trimmed to the lines the check
+reads, with the declarations it uses shown where the check reads them and the
+rest assumed declared elsewhere in the package.
 
 ## go-security-defaults/predictable-random-secret
 
@@ -299,8 +300,9 @@ func callback(w http.ResponseWriter, r *http.Request) {
 GET, with the access token from its code exchange, to the provider's `https`
 userinfo URL written in the code, on the default client, which checks
 certificates, and decodes the signed response unverified. The checked channel to
-the provider stands in for the signature, as it does at the token endpoint. A
-userinfo JWT the browser posted would be reported:
+the provider stands in for the signature, as it does at the token endpoint. Here
+its only caller is the callback of that exchange, which passes the access token
+the exchange returned. A userinfo JWT the browser posted would be reported:
 
 ```go
 import (
@@ -338,6 +340,39 @@ func signIn(w http.ResponseWriter, r *http.Request, accessToken string) {
         return
     }
     sessions.Start(w, claims["sub"])
+}
+```
+
+**Bad, a forwarded access token.** The handler sends the caller's own bearer
+token to the userinfo endpoint, over the same checked channel, and signs the
+caller in from the response. The response is the provider's, but nothing asks
+which application the token was issued to, so a token any other application of
+the provider holds signs its holder in as that user:
+
+```go
+func exchangeSession(w http.ResponseWriter, r *http.Request) {
+    accessToken := strings.TrimPrefix(
+        r.Header.Get("Authorization"), "Bearer ")
+    signIn(w, r, accessToken) // the function above
+}
+```
+
+**Good, a forwarded access token.** The provider's introspection endpoint names
+the client the token was issued to, and any other client's token, or one that
+names none, is refused before the userinfo response is used:
+
+```go
+func exchangeSession(w http.ResponseWriter, r *http.Request) {
+    accessToken := strings.TrimPrefix(
+        r.Header.Get("Authorization"), "Bearer ")
+    // introspect posts the token to the provider with this server's own
+    // credentials and decodes the JSON answer.
+    info, err := introspect(r.Context(), accessToken)
+    if err != nil || !info.Active || info.ClientID != oauthConfig.ClientID {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    signIn(w, r, accessToken)
 }
 ```
 
@@ -892,5 +927,35 @@ func serverTLSConfig(cert tls.Certificate) *tls.Config {
         Certificates: []tls.Certificate{cert},
         MinVersion:   tls.VersionTLS12,
     }
+}
+```
+
+## go-security-defaults/quantum-vulnerable-public-key-algorithm
+
+**Listed.** Two entries in one file: the P-256 key pair the service generates,
+and the ECDSA signature it makes with it:
+
+```go
+func signRelease(digest []byte) ([]byte, *ecdsa.PublicKey, error) {
+    key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+    if err != nil {
+        return nil, nil, err
+    }
+    signature, err := ecdsa.SignASN1(rand.Reader, key, digest)
+    return signature, &key.PublicKey, err
+}
+```
+
+**Not listed.** The same with ML-DSA, a post-quantum algorithm, for the key and
+the signature:
+
+```go
+func signRelease(message []byte) ([]byte, *mldsa.PublicKey, error) {
+    key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+    if err != nil {
+        return nil, nil, err
+    }
+    signature, err := key.Sign(nil, message, nil)
+    return signature, key.PublicKey(), err
 }
 ```
