@@ -258,11 +258,13 @@ patterns:
     solution: >-
       Treat this as a lead. Let simple feedback, such as a toggle or a
       checkbox, take about 100 ms, eased out, from the shortest steps of
-      the record's `motion` tokens. Do not animate what the keyboard
-      starts: move the focus indicator at once, with no transition between
-      controls, and open a command menu with no entrance. Give a hover
-      little or no motion, and once one tooltip is open, open the next with
-      no delay and no animation.
+      the record's `motion` tokens. Make what the keyboard starts, and what
+      is done many times a day, feel instant: the result shows at once, and
+      anything that softens the change is over within about 100 ms, its
+      delay included. The focus indicator is on the next control at once
+      and never travels to it, and a command menu can be read and typed
+      into the moment it opens. Give a hover little or no motion, and once
+      one tooltip is open, open the next with no delay.
     evidence: directional
     links:
       larger: [motion/budget-motion-by-how-often-it-is-seen]
@@ -271,7 +273,9 @@ patterns:
       - https://www.nngroup.com/articles/animation-duration/
       - https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/motion/overview.mdx
       - https://emilkowal.ski/ui/you-dont-need-animations
+      - https://www.nngroup.com/articles/change-blindness/
     findings:
       - feedback-lasts-about-a-tenth-of-a-second
       - animate-less-the-more-often-it-is-seen
+      - a-change-made-in-an-instant-is-easily-missed
     dial: [motion, motion-character]

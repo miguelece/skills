@@ -108,6 +108,12 @@ sources:
       source (Android Open Source Project)
     url: https://android.googlesource.com/platform/packages/apps/Settings/+/refs/heads/main/src/com/android/settings/accessibility/DisableAnimationsPreferenceController.java
     date: 2026-12-09
+  - id: nngroup-change-blindness
+    title: >-
+      Change Blindness Causes People to Ignore What Designers Expect Them to
+      See (Nielsen Norman Group)
+    url: https://www.nngroup.com/articles/change-blindness/
+    date: 2015-03-29
 findings:
   - id: animate-less-the-more-often-it-is-seen
     claim: >-
@@ -314,6 +320,16 @@ findings:
       feedback animations.
     confidence: strong
     sources: [nngroup-duration, carbon-motion, apple-hig-motion]
+  - id: a-change-made-in-an-instant-is-easily-missed
+    claim: >-
+      NN/g says people often overlook a new detail on a screen they already
+      see, most of all when it appears in an instant or after an
+      interruption such as a page reload. Its examples include changes
+      people set off themselves, such as a filter or a form's error. It
+      advises placing the change near where they are looking, giving it
+      emphasis and considering an animated transition.
+    confidence: directional
+    sources: [nngroup-change-blindness]
 ---
 
 # Research: motion
@@ -390,6 +406,11 @@ page states what the toggle writes.
 - **An always-on focus animation** against the frequency rule. A focus
   indicator moves on every keyboard step, which Kowalski says never to
   animate, so the feedback pattern moves focus at once.
+- **No animation at all on what the keyboard starts** against softening it.
+  Kowalski says never to animate it. NN/g says about 100 ms feels immediate,
+  and that a change made in an instant is easily missed. The feedback pattern
+  shows the result at once and allows a softening within about 100 ms. That is
+  a judgement: no source read compares the two.
 - **Opacity's cost.** web.dev names opacity as one of the two cheap
   properties, while NN/g says changing opacity is computationally expensive
   on a lot of platforms when many elements change at once. Both hold: the

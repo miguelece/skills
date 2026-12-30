@@ -46,7 +46,7 @@ about 300 ms; other browsers, and people who reduce motion, just navigate.
 **Good.**
 
 ```css
-.menu   { transition: transform 150ms ease-out, opacity 150ms ease-out; }
+.menu   { transition: transform 100ms ease-out, opacity 100ms ease-out; }
 .dialog { transition: transform 250ms ease-out, opacity 250ms ease-out; }
 .dialog[data-closing] { transition-duration: 200ms; transition-timing-function: ease-in; }
 ```
@@ -72,5 +72,6 @@ row over 200 ms, so it trails each key press, and the focus ring grows in
 on every Tab.
 
 **Good.** The highlight and the focus ring jump to the next control at
-once. A toggle's thumb moves in about 100 ms, eased out, and a second
-tooltip opens with no delay once the first is open.
+once. The command menu opens ready to read and type into, and only its
+shadow fades in, over 80 ms. A toggle's thumb moves in about 100 ms, eased
+out, and a second tooltip opens with no delay once the first is open.

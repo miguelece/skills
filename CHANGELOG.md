@@ -16,6 +16,17 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-29 — ui-design (changes that feel instant, changes people miss)
+
+- **Behaviour change.** `ui-build-reference` no longer says never to animate
+  what the keyboard starts. The result shows at once, and anything that softens
+  the change is over within about 100 ms. This now matches `design-ui`. The
+  sources disagree on it, and the motion module says so.
+- **Behaviour change.** `design-ui` gives at least a mark to a change away from
+  where the person is looking, as well as to one they did not cause. It names
+  its source, which is an author's advice.
+- **Known limits.** No page has been designed with either.
+
 ### 2026-12-29 — ui-design (long pages, movement designed first, sharper critique)
 
 - **Behaviour change.** `design-ui` composes a page that argues or explains

@@ -76,8 +76,9 @@ lean towards one degree. Four things set it:
 
 - **How often it happens.** The more often, the less it moves.
 - **How much of the screen changes.** A large change needs its path shown.
-- **Whether the person caused it.** What they did not cause needs a mark, or
-  they will miss it.
+- **Whether the person caused it.** A change they did not cause is easily
+  missed, and so is any change away from where they are looking. Give either
+  at least a mark.
 - **How much it matters** to what they came to do.
 
 **Where they disagree, how often it happens wins.** A filter used all day feels
@@ -151,6 +152,7 @@ then again as the customer it is for. Repair each of these:
 | Text that fades or slides in on scroll makes people wait; play scroll motion once, beside the main text | [NN/g, 2017][nng] | Seen in usability tests; the advice is the authors' |
 | Little motion on frequent actions, short interaction times, hover looks only with a pointer | [Freiberg][rauno] | Practitioner's list |
 | About 100 ms feels immediate, and 200 to 300 ms suits a large change | [NN/g, 2020][duration] | The author's advice; design systems prescribe much the same |
+| A new detail is easily missed, most of all when it appears in an instant or away from where the person looks | [NN/g, 2015][missed] | The author's advice, with examples. The one study it cites is of interruptions |
 | Four degrees, and what sets them | None found | Judgement from use |
 | Nested corners, layered shadows, balanced headings | [Krehel][krehel], [Vercel][vercel] | Practitioners' lists |
 | Rounded forms are preferred, moderately and not by everyone | The shape module of `ui-build-reference` | Measured |
@@ -161,6 +163,7 @@ liked. Use it because it carries the idea.
 
 [nng]: https://www.nngroup.com/articles/scroll-animations/
 [duration]: https://www.nngroup.com/articles/animation-duration/
+[missed]: https://www.nngroup.com/articles/change-blindness/
 [rauno]: https://raw.githubusercontent.com/raunofreiberg/interfaces/main/README.md
 [krehel]: https://jakub.kr/writing/details-that-make-interfaces-feel-better
 [vercel]: https://vercel.com/design/guidelines
