@@ -140,6 +140,9 @@ can be mixed by name.
 2. **Settle the values the idea needs:** type, colour, spacing, shape and
    motion. Where one needs evidence behind it, such as a type scale or a dark
    palette, read that one module in `ui-build-reference` if it is installed.
+   For a typeface linked from a font service, read its licence and name a
+   fallback of about the same width. See that the typeface itself has loaded
+   before taking a picture.
 3. **Design each level,** from the whole page down to the label, using the
    table in `references/design-concepts.md`.
 4. **Decide the pictures,** section by section, with `references/images.md`:
@@ -179,8 +182,8 @@ specification.
 2. **Check the floor** yourself. Where `ui-build-reference` is installed, run
    its page checks at each width, and picture each main change with its
    `photograph_page.py change`, given `--press` or `--fill`. Without it, take
-   the pictures and times by hand. A counted rule that a designed passage breaks
-   is reported with its reason, not repaired.
+   the pictures and times by hand. A counted rule broken by a designed passage,
+   or by colour that stands for data, is reported with its reason, not repaired.
 3. **Hand it to one separate critic**: a new agent that does not carry this
    conversation. Give it only these:
    - **About twenty pictures,** fewer for a small screen: each view at 375 and
@@ -208,8 +211,10 @@ specification.
    - ***Owner*:** do not repair it. Put the question under *Not decided*.
 5. **Check the repairs before asking again.** Run the floor and the page
    checks, and compare every view a repair touched with its picture from
-   before. Put right once what a repair broke; if that fails, undo the repair
-   and report the first fault.
+   before. Where a repair adds or lengthens words, look at that view at 320
+   pixels wide too, and at about 800 by 360, a phone held sideways: room runs
+   out there first. Put right once what a repair broke; if that fails, undo the
+   repair and report the first fault.
 6. **Ask the same critic once more,** about the failed items and the views the
    repairs touched. An item passes when the faults named in it are gone and no
    repair has broken it. A fault a repair caused fails its item. One that was

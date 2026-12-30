@@ -6,8 +6,8 @@ through a change.
         [--width 1440] [--height 900] [--stops 16]
     scripts/photograph_page.py change --page <file or URL> --out <folder> \\
         [--width 1440] [--height 900] \\
-        [--press <selector> ...] [--fill <selector> <value>] \
-        [--scroll <from> <to>]
+        [--press <selector> ...] [--fill <selector> <value>] \\
+        [--scroll <from> <to>] [--quiet 600]
 
 **`stops`** scrolls the whole page down as a wheel does, stops at uneven
 distances, then goes part of the way back up. It shows each stop at once, after
@@ -15,13 +15,19 @@ distances, then goes part of the way back up. It shows each stop at once, after
 the page is still, miss what a person sees when they pause.
 
 **`change`** pictures the screen before a change, half-way through it, and
-after it, and measures how long it took. Each `--press` is a CSS selector that
-names one control, pressed on a page opened afresh. `--fill` types a value into
-a field, or chooses it in a native list, whose open options are not part of the
-page. `--scroll` starts at one height and goes to another in one step, for a
-passage that crossing a point starts. The half-way picture is a second run, with the page's transitions,
-timers and frame callbacks held still, so it is not blurred by the time a
-picture takes.
+after it, and measures how long it took. `--press` takes one CSS selector or
+more, and may be repeated. Each names one control, pressed on a page opened
+afresh. `--fill` types a value into a field, or chooses it in a native list,
+whose open options are not part of the page. `--scroll` starts at one height and
+goes to another in one step, for a passage that crossing a point starts. Give
+each of those two once. The half-way picture is a second run, with the page's
+transitions, timers and frame callbacks held still, so it is not blurred by the
+time a picture takes.
+
+`--quiet` is how many milliseconds of stillness end a change. Raise it where
+something starts late, such as a message that appears a second after the press.
+It has to be longer than the longest pause. What the page does by itself in that
+time counts as part of the change.
 
 **`--page <file>#<name>`** opens a view that the page shows by its address.
 
@@ -36,11 +42,12 @@ names the sheets. For each change it gives:
 - `took_ms`, from the person's action to the last movement;
 - `changed`, whether the pictures before and after differ, which they always do
   after a scroll;
-- `settled`, false when the page was still moving after 5 seconds, and then
-  there is no half-way picture, since nobody can say where half-way is.
+- `settled`, false when the page had not come to rest after 5 seconds, and twice
+  what `--quiet` adds on top. Then there is no half-way picture, since nobody
+  can say where half-way is.
 
 **What it cannot see:** movement drawn in a canvas, a video or another frame,
-and one that starts more than 0.6 seconds after the last ended. A page with a
+and one that starts later than `--quiet` after the last ended. A page with a
 clock or a feed that writes to it all the time never settles. A change that
 ends within 50 ms has no half-way picture. A CSS animation that never ends is
 left out of the times.
@@ -74,6 +81,8 @@ WHEEL_STEP, WHEEL_PAUSE = 110, 28
 PRESS_WAIT = 5000
 # How long to wait for the page to rest: once loaded, before a change, after it.
 LOAD_WAIT, READY_WAIT, CHANGE_WAIT = 4000, 2000, 5000
+# How long the page is still before it counts as at rest.
+QUIET = 600
 # Below this a change is over in about three frames, too few to be part-way.
 SHORTEST = 50
 SHEET_HEIGHT = 1600
@@ -83,7 +92,6 @@ CAPTION_HEIGHT = 24
 RECORDER = """
 (() => {
   const frame = window.requestAnimationFrame.bind(window);
-  const QUIET = 600;
   let frozen = false;
   const held = f => typeof f === 'function'
     ? function (...a) { if (!frozen) f.apply(this, a); } : f;
@@ -103,8 +111,8 @@ RECORDER = """
   };
   window.__photograph = {
     // When the page began and stopped moving, counted from the person's action,
-    // or from now.
-    watch(fromNow, longest) {
+    // or from now. It is at rest once nothing has moved for longer than `quiet`.
+    watch(fromNow, longest, quiet) {
       return new Promise(done => {
         const armed = performance.now();
         let start = fromNow ? armed : null, first = null, last = null;
@@ -121,7 +129,7 @@ RECORDER = """
             }
             wrote = false; at = scrollY;
             const late = now - start > longest;
-            if (late || now - (last ?? start) > QUIET) {
+            if (late || now - (last ?? start) > quiet) {
               done({began: first === null ? null : Math.round(first - start),
                     took: last === null ? 0 : Math.round(last - start), settled: !late});
               return;
@@ -167,7 +175,7 @@ def open_tab(browser: Any, url: str, width: int, height: int) -> Any:
     except Exception as error:  # Playwright's own errors, whatever the cause
         raise InputError(f"could not open {url}: {_reason(error)}") from error
     tab.evaluate("document.fonts ? document.fonts.ready.then(() => true) : true")
-    tab.evaluate(f"window.__photograph.watch(true, {LOAD_WAIT})")
+    tab.evaluate(f"window.__photograph.watch(true, {LOAD_WAIT}, {QUIET})")
     return tab
 
 
@@ -193,7 +201,8 @@ def hold(tab: Any, act: Callable[[], None], after_ms: float) -> None:
 def photograph_change(browser: Any, url: str, width: int, height: int,
                       press: str | None = None,
                       fill: tuple[str, str] | None = None,
-                      scroll: tuple[int, int] | None = None) -> dict[str, Any]:
+                      scroll: tuple[int, int] | None = None,
+                      quiet: int = QUIET) -> dict[str, Any]:
     """One change before, half-way and after, and how long it took."""
 
     def ready() -> tuple[Any, Callable[[], None]]:
@@ -213,7 +222,7 @@ def photograph_change(browser: Any, url: str, width: int, height: int,
             control = tab.locator(press)
             used("press", press, lambda: control.hover(timeout=PRESS_WAIT))
             act = lambda: used("press", press, lambda: control.click(timeout=PRESS_WAIT))
-        tab.evaluate(f"window.__photograph.watch(true, {READY_WAIT})")
+        tab.evaluate(f"window.__photograph.watch(true, {READY_WAIT}, {QUIET})")
         return tab, act
 
     def used(verb: str, selector: str, act: Callable[[], Any]) -> None:
@@ -224,12 +233,14 @@ def photograph_change(browser: Any, url: str, width: int, height: int,
 
     tab, act = ready()
     pictures = {"before": tab.screenshot()}
-    seen = _during(tab, f"watch(false, {CHANGE_WAIT})", act)
+    # A longer quiet leaves room for a later start, and is then waited out too.
+    longest = CHANGE_WAIT + 2 * max(0, quiet - QUIET)
+    seen = _during(tab, f"watch(false, {longest}, {quiet})", act)
     after = tab.screenshot()
     tab.context.close()
     if seen["settled"] and seen["took"] >= SHORTEST:
         tab, act = ready()
-        hold(tab, act, seen["took"] / 2)
+        hold(tab, act, (seen["began"] + seen["took"]) / 2)
         pictures["part-way"] = tab.screenshot()
         tab.context.close()
     pictures["after"] = after
@@ -323,10 +334,12 @@ def change_report(browser: Any, args: argparse.Namespace) -> tuple[dict[str, Any
         actions.append({"scroll": tuple(args.scroll)})
     if not actions:
         raise InputError("name what starts the change, with --press, --fill or --scroll")
+    if args.quiet < 1:
+        raise InputError("--quiet needs at least one millisecond")
     changes, rows = [], []
     for number, action in enumerate(actions, 1):
         seen = photograph_change(browser, page_url(args.page), args.width, args.height,
-                                 **action)
+                                 quiet=args.quiet, **action)
         pictures = seen.pop("pictures")
         for name, picture in pictures.items():
             (args.out / f"{number}-{name}.png").write_bytes(picture)
@@ -353,9 +366,10 @@ def parser() -> argparse.ArgumentParser:
         if name == "stops":
             sub.add_argument("--stops", type=int, default=16)
         else:
-            sub.add_argument("--press", nargs="+", default=[])
+            sub.add_argument("--press", nargs="+", action="extend", default=[])
             sub.add_argument("--fill", nargs=2, metavar=("SELECTOR", "VALUE"))
             sub.add_argument("--scroll", nargs=2, type=int, metavar=("FROM", "TO"))
+            sub.add_argument("--quiet", type=int, default=QUIET, metavar="MS")
     return top
 
 

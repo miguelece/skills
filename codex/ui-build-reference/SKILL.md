@@ -88,13 +88,21 @@ A pattern whose evidence is `directional` is a lead, never a rule.
    ```
 
    In place of `--press`, give `--fill <selector> <value>` for a field or a
-   list, or `--scroll <from> <to>` for a passage that scrolling starts. Every
-   last picture of a stop is a composed screen, and each change takes about the
-   time its row in the specification gives.
+   list, or `--scroll <from> <to>` for a passage that scrolling starts. Name
+   several controls after `--press` to picture each on a page opened afresh.
+   Every last picture of a stop is a composed screen, and each change takes
+   about the time its row in the specification gives.
+
+   Where something starts more than 0.6 seconds after the last movement ends,
+   such as a message that follows a save, run the change once more with
+   `--quiet <ms>`, longer than that pause, or it is missed. Where both runs saw
+   movement, take the time and the part-way picture from the first, since the
+   second counts the pause too.
 3. **Repair what fails alone.** A counted rule is a signal: repair it, or say
-   which setting asks for it and pass `--waive <id>`. A check under `errors`,
-   and what is counted under `unmeasured`, such as text over a picture, was not
-   measured, so test it by hand and never report it as passed.
+   which setting, or which colour that stands for data, asks for it and pass
+   `--waive <id>`. A check under `errors`, and what is counted under
+   `unmeasured`, such as text over a picture, was not measured, so test it by
+   hand and never report it as passed.
 4. **Judge by eye what no script measures:** `references/craft-list.md`, and
    the `critic` list that `check_page.py rules --language <language>` prints.
 5. **Hold the screen to `references/production-bar.md`.** Its last item is

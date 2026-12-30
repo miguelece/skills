@@ -41,15 +41,32 @@ itself, since one collection holds several.
 | [The Met][met] | The same, and wider | Items where `isPublicDomain` is true |
 | [Rijksmuseum][rijks] | Prints, maps, ornament | Items marked public domain or CC0 |
 | [NASA][nasa] | Sky, earth, machines | Pictures with no logo and no recognisable person |
+| [Wikimedia Commons][commons] | A named species, place or thing | Files in the public domain, or under CC0, CC BY or CC BY-SA |
+| [iNaturalist][inat] | A named species, photographed where it was found | Photos whose `license_code` is `cc0` or `cc-by`, from an observation of `research` grade |
 | [ambientCG][acg], [Poly Haven][ph] | Paper, stone, cloth, wood | Anything there; all of it is CC0 |
 
-None of these needs a key. Two need care when a script searches them:
+None of these needs a key. CC BY and CC BY-SA ask for a credit, a link to
+the licence and a note of what was changed, cropping and colour included. A
+changed CC BY-SA picture has to carry the same licence. Four need care when a
+script searches them:
 
 - **Cleveland** may refuse a script's default client; use `curl`.
 - **The Met** searches at `/public/collection/v1.1/search`, a page of results
   at a time. The older `/v1/search` is retired; `/v1/objects/` still answers.
   A search for public domain works returns some that are not, so read
   `isPublicDomain` on each object.
+- **Wikimedia Commons** searches at `commons.wikimedia.org/w/api.php`, with
+  `generator=search` and `gsrnamespace=6` for files alone. `prop=imageinfo` with
+  `iiprop=url|extmetadata` gives each file's address, its licence under
+  `LicenseShortName` and `LicenseUrl`, and its maker under `Artist`. Name the
+  script in its user agent, or it may be refused. The site asks for a contact
+  there too: never give the person's details without their yes.
+- **iNaturalist** searches at `api.inaturalist.org/v1/observations`, with the
+  scientific name in `taxon_name`, `quality_grade=research` and
+  `photo_license=cc0,cc-by`. One observation can hold photos under other
+  licences, so read `license_code` on each; `attribution` holds the credit. The
+  address given is of a thumbnail: put `large` or `original` in place of
+  `square`.
 
 If an address has moved, read the source's own documentation. Search slowly,
 and stop if it begins to refuse.
@@ -59,6 +76,8 @@ and stop if it begins to refuse.
 - **Ask whom it shows, and whom it leaves out.** An old print of people at work
   may show only men, or a trade nobody does by hand now. Choose another, or say
   so in the specification for the owner to decide.
+- **Check that a picture shows the kind its caption names.** A title can be
+  wrong. Where you are not sure, say so in the specification.
 - **Generate one only when nothing found will do,** and only with a generator
   the person has already set up. Say in the specification that it is
   generated. Check hands, lettering, screens and reflections.
@@ -97,6 +116,11 @@ treatment. Choose one, and use it for the whole design.
 chose. Where there is none and the mark is hard to see there, set it on a patch
 of a ground it was made for, and list the missing version under *Not decided*.
 Never redraw or recolour it.
+
+**To cut a subject out of its background,** clip the linked picture with
+`clip-path: polygon()`, its points in percentages so that it holds at every
+size, and look at its edge at twice the size. Tell the builder to cut it out
+properly in the copy that ships.
 
 **To keep only the lines of an engraving,** turn its darkness into
 transparency. The paper disappears and the ink takes any colour and strength.
@@ -158,6 +182,8 @@ credit it needs. Then tell the builder:
 [met]: https://metmuseum.github.io/
 [rijks]: https://data.rijksmuseum.nl/docs/search
 [nasa]: https://images.nasa.gov/
+[commons]: https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia
+[inat]: https://api.inaturalist.org/v1/docs/
 [acg]: https://docs.ambientcg.com/
 [ph]: https://polyhaven.com/our-api
 [nng-photos]: https://www.nngroup.com/articles/photos-as-web-content/

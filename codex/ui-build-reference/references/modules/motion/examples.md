@@ -51,8 +51,8 @@ about 300 ms; other browsers, and people who reduce motion, just navigate.
 .dialog[data-closing] { transition-duration: 200ms; transition-timing-function: ease-in; }
 ```
 
-Each is a CSS transition, so pressing Escape while the dialog opens
-reverses it from where it is.
+Each is a CSS transition, so pressing the close button while the dialog
+opens reverses it from where it is.
 
 ## motion/keep-springs-to-a-few-presets
 

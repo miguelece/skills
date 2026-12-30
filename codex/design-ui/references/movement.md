@@ -116,6 +116,10 @@ Where the `ui-build-reference` skill is installed, `photograph_page.py` in its
 Do it at a wide window, then with about half the stops at a short laptop window
 and on a phone.
 
+**For one picture of the whole page,** take it with reduced motion on, so that
+the rests of a held stage stand one under another. Say beside it that the page
+plays them on one spot.
+
 ## What it rests on
 
 | Point | Source | Standing |

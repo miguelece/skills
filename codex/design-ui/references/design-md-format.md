@@ -164,7 +164,8 @@ each.
 How much saturated colour carries the interface.
 
 - **`restrained`**: neutrals carry the surfaces and the text; one accent,
-  used sparingly, marks the primary action and little else.
+  used sparingly, marks the primary action and little else. Colour that stands
+  for data may add to it.
 - **`balanced`**: neutral surfaces, with one or two saturated colours for
   actions, emphasis and status.
 - **`vivid`**: saturated colour carries surfaces and whole sections, across

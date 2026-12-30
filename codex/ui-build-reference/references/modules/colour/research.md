@@ -245,6 +245,10 @@ at the commit cited, and the rest from their published HTML.
 
 - **Desaturating accents in a dark mode** has no source read that states
   it, so the dark pattern leaves it out.
+- **Colour that stands for data** has no finding here, so the accent
+  pattern's lines on it are judgement. Chart makers differ on steps of one
+  hue: some use them for any sets to keep colour low, others only for data
+  with an order.
 - **Shadows beside lighter surfaces**, which Atlassian keeps in its dark
   mode, belong to depth and wait for that module.
 - **Gamut mapping** of high-chroma OKLCH colours outside sRGB, and how

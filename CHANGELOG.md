@@ -16,6 +16,33 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-30 — ui-design (gaps in the text, pages the checks misread)
+
+- **Behaviour change.** In `design-ui`, a counted rule broken by colour that
+  stands for data is reported with its reason, not repaired. The colour module
+  in `ui-build-reference` says when such colour may go past one hue. That part
+  is judgement, not a finding, and is marked so.
+- **Behaviour change.** `design-ui` can take pictures of a named species, place
+  or thing from Wikimedia Commons and iNaturalist, with what each licence asks
+  for. It says how to cut a subject out of a linked picture, and to say where a
+  picture may not show what its caption names.
+- **Behaviour change.** Joining sketches: a borrowed section keeps its ground
+  only where that ground was its own, a borrowed picture brings the line that
+  explains it, and a part of the leading sketch that moved is listed.
+- **Behaviour change.** After a repair that adds or lengthens words, `design-ui`
+  looks at the view at 320 pixels wide and on a phone held sideways. For a
+  linked typeface it reads the licence and names a fallback.
+- **Behaviour change.** `check_page.py` no longer reads a file's name in front
+  of a label as title case, a trail beside open text as a card's stripe, or a
+  stage held in the window as empty height. A stage that never holds, or that
+  is nearly empty, is still reported.
+- **Behaviour change.** `photograph_page.py change` takes `--quiet <ms>` for
+  something that starts late, and its part-way picture is now half-way between
+  the first movement and the last. A repeated `--press`, or a repeated `--waive`
+  in `check_page.py`, no longer drops all but the last.
+- **Known limits.** No page has been designed with this text. The repaired
+  checks were tried on small test pages and on three finished designs.
+
 ### 2026-12-29 — software-evaluation (whose token fetched the user; quantum-vulnerable algorithms)
 
 - **Behaviour change.** `jwt-signature-not-verified` and

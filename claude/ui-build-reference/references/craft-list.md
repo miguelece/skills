@@ -25,10 +25,11 @@ Target: the record's `colors` tokens and `colourfulness` dial, `balanced`
 where it is not set.
 
 Fails when: the screen carries more saturated colour than the dial's
-level, at `restrained` more than one accent and at `balanced` saturated
-colour on surfaces, or less, at `vivid` neutral surfaces throughout; large
-neighbouring areas sit in contrasting hues; or a small figure, a badge or
-a chart mark, shares its ground's hue and disappears.
+level, at `restrained` more than one accent, not counting colour that
+stands for data, and at `balanced` saturated colour on surfaces, or less,
+at `vivid` neutral surfaces throughout; large neighbouring areas sit in
+contrasting hues; or a small figure, a badge or a chart mark, shares its
+ground's hue and disappears.
 
 ### Faces and sizes fit their roles
 

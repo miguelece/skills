@@ -938,10 +938,14 @@ async (config, shared = {}) => {
 
     'sentence-case'(p) {
       const MINOR = /^(a|an|the|and|or|of|to|in|on|for|with|by|at|from|as|is)$/i;
+      // notes.md or README.md, and not a name with a dot, such as Next.js.
+      const FILE = /^([a-z_][\w./-]*|[A-Z][A-Z0-9_-]+)\.[a-z][a-z0-9]{1,4}$/;
       const failing = [];
       const els = visible.filter((el) => el.matches('h1, h2, h3, h4, h5, h6, label, button, [role="button"], th, legend'));
       for (const el of els) {
         const words = wordsOf(visibleText(el)).filter((w) => /^[A-Za-z]/.test(w));
+        // A file's name in front is a label of its own, beside the one to read.
+        if (words.length && FILE.test(words[0])) words.shift();
         if (words.length < 3) continue;
         const letters = words.join('');
         if (letters === letters.toUpperCase()) continue;
@@ -1088,6 +1092,25 @@ async (config, shared = {}) => {
         return cs.backgroundImage !== 'none' || parseColour(cs.backgroundColor).a > 0.05
           || parseFloat(cs.borderTopWidth) > 0;
       };
+      const widestGap = (boxes, top, bottom) => {
+        let cursor = top;
+        let widest = 0;
+        for (const b of boxes.filter((one) => one.bottom > top && one.top < bottom)
+          .sort((one, two) => one.top - two.top)) {
+          widest = Math.max(widest, b.top - cursor);
+          cursor = Math.max(cursor, b.bottom);
+        }
+        return Math.max(widest, bottom - cursor);
+      };
+      // Held at the top of the window as it scrolls. An ancestor that hides or
+      // scrolls what overflows it holds the part in itself instead.
+      const holds = (el) => {
+        if (style(el).position !== 'sticky' || style(el).top === 'auto') return false;
+        for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+          if (/hidden|auto|scroll/.test(style(up).overflowY)) return false;
+        }
+        return true;
+      };
       const failing = [];
       const blocks = Array.from(document.querySelectorAll('section, main > *, footer'))
         .filter((el) => isVisible(el) && el.getBoundingClientRect().height >= p.min_height);
@@ -1104,17 +1127,19 @@ async (config, shared = {}) => {
           && b.top >= box.top && b.bottom <= box.bottom
           && Math.min(b.right, box.right) - Math.max(b.left, box.left) >= box.width / 10)
           .map(([, b]) => b);
-        const spans = own.concat(laid)
-          .map((b) => [Math.max(b.top, box.top), Math.min(b.bottom, box.bottom)])
-          .sort((a, b) => a[0] - b[0]);
-        let cursor = box.top + parseFloat(style(block).paddingTop);
-        const end = box.bottom - parseFloat(style(block).paddingBottom);
-        let widest = 0;
-        for (const [top, bottom] of spans) {
-          widest = Math.max(widest, top - cursor);
-          cursor = Math.max(cursor, bottom);
-        }
-        widest = Math.max(widest, end - cursor);
+        // A tall part held in the window goes with the person to the end of its
+        // parent, so the height it travels is not empty, unless the part is. A
+        // bar or a side column that stays leaves the rest of the screen as it was.
+        const travelled = Array.from(block.querySelectorAll('*'))
+          .filter((el) => holds(el) && isVisible(el)
+            && el.offsetHeight >= VH * 0.65 && el.offsetWidth >= box.width / 3)
+          .map((el) => [pageBox(el), pageBox(el.parentElement)])
+          .filter(([part]) => widestGap(own, part.top, part.bottom)
+            <= part.height * p.max_gap_share)
+          .map(([part, parent]) => ({ top: part.bottom, bottom: parent.bottom }));
+        const widest = widestGap(own.concat(laid, travelled),
+          box.top + parseFloat(style(block).paddingTop),
+          box.bottom - parseFloat(style(block).paddingBottom));
         if (own.length && widest / box.height > p.max_gap_share) {
           failing.push(`${describe(block)} gap ${Math.round(widest)}px of ${Math.round(box.height)}px`);
         }

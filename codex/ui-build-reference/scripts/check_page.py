@@ -36,8 +36,8 @@ tells are checked.
   prints the whole expression, for a tool that takes a file.
 
 **`--waive <id>`** leaves a counted rule or a tell out, where the project's
-own settings ask for what it counts against; it is listed under `waived`. A
-rule that fails alone is never waived.
+own settings, or colour that stands for data, ask for what it counts against;
+it is listed under `waived`. A rule that fails alone is never waived.
 
 **`--page <file>#<name>`** opens a view that the page shows by its address. A
 file whose own name holds the `#` is opened as that file.
@@ -367,6 +367,28 @@ const folds = (samples) => {
         || el.getBoundingClientRect().height < 2 || parseFloat(cs.opacity) < 0.05));
   }));
 };
+// Whether a part looks like a card: it has a fill, a picture, a shadow or an
+// edge. One side is not an edge, since that side can be the stripe itself.
+const isBoxed = (el) => {
+  const cs = getComputedStyle(el);
+  const shows = (colour) => (colors.parseColor(colour) || { a: 0 }).a > 0.05;
+  const sides = ['Top', 'Right', 'Bottom', 'Left'].filter((side) =>
+    parseFloat(cs[`border${side}Width`]) > 0 && shows(cs[`border${side}Color`]));
+  return shows(cs.backgroundColor) || cs.backgroundImage !== 'none'
+    || cs.boxShadow !== 'none' || sides.length > 1;
+};
+// A line down a wrapper that fills a card is on the card as well.
+const isOnCard = (el) => {
+  const own = el.getBoundingClientRect();
+  for (let node = el; node && node !== document.body; node = node.parentElement) {
+    const box = node.getBoundingClientRect();
+    if (['left', 'top', 'right', 'bottom'].some((side) => Math.abs(box[side] - own[side]) > 8)) {
+      return false;
+    }
+    if (isBoxed(node)) return true;
+  }
+  return false;
+};
 return PATTERNS.map((p) => {
   try {
     let v = judge(p, visible);
@@ -381,6 +403,10 @@ return PATTERNS.map((p) => {
     if (v.triggered && p.id === 'faq_accordion' && v.evidence.mode === 'accordion'
       && !folds(v.evidence.samples)) {
       v = { triggered: false, evidence: { ...v.evidence, mode: 'open questions' } };
+    }
+    if (v.triggered && p.id === 'accent_stripe') {
+      // A line beside open text, such as a trail or a margin, is no card's.
+      v = judge(p, visible.filter(isOnCard));
     }
     return { id: p.id, triggered: !!v.triggered, evidence: v.evidence || null, unmeasured };
   } catch (e) {
@@ -617,7 +643,7 @@ def parser() -> argparse.ArgumentParser:
             sub.add_argument("--port", type=int, default=0)
             sub.add_argument("--wait", type=float, default=300)
         if name in ("score", "run"):
-            sub.add_argument("--waive", nargs="+", default=[])
+            sub.add_argument("--waive", nargs="+", action="extend", default=[])
             sub.add_argument("--out")
         if name == "score":
             sub.add_argument("--raw", required=True)

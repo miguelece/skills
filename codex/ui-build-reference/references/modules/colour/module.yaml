@@ -186,7 +186,7 @@ patterns:
   - id: colour/reserve-one-accent-for-the-primary-action
     context: >-
       Assigning colours to roles: the primary action, links, selection,
-      status and decoration.
+      status, data and decoration.
     problem: >-
       When the accent also colours headings, icons, borders and decoration,
       the primary action no longer differs from its surroundings and stops
@@ -207,7 +207,13 @@ patterns:
       well as in hue, and check it as a pair: the control at 3 to 1 against what
       surrounds it, its label at 4.5 to 1 against the control. At vivid
       colourfulness, where colour carries surfaces, keep the action's accent a
-      hue that no large surface uses.
+      hue that no large surface uses. By judgement, not by a finding: colour
+      that stands for data is an accent too, and may go past one hue, because
+      telling the sets apart matters more than keeping colour low. Try one hue
+      in steps of lightness first, and add hues only where the steps cannot be
+      told apart, or where they would suggest an order the data does not have.
+      Count a thin line as one accent and a thick bar as more. Label each colour
+      on the screen with what it stands for.
     evidence: evidenced
     links:
       larger: [colour/set-the-amount-of-colour-by-the-dial]
