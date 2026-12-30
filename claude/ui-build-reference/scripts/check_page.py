@@ -39,18 +39,27 @@ tells are checked.
 own settings ask for what it counts against; it is listed under `waived`. A
 rule that fails alone is never waived.
 
+**`--page <file>#<name>`** opens a view that the page shows by its address. A
+file whose own name holds the `#` is opened as that file.
+
 **The results file** holds a `checks` list, one entry for each script rule
 that applies and each of the nine tells, all tells counted; and, for the
 report, the rules that did not apply, the probes that raised an error, and
 each check's detail. A rule
 whose probe errored is left out of `checks` and named under `errors`.
+**`unmeasured`** counts, under each rule, what its probe met and could not
+measure, such as text over a picture or a drawing. The rule's entry in
+`checks` speaks only for the rest, and a rule with nothing else to measure
+has no entry there.
 
 `rules` prints the language's rules by kind, so the agent knows which ones
 are judged by eye.
 
 **The tells** are nine detectors from design-bench, copied unmodified under
 `tells/`, with their notices. Their verdicts count toward the cluster like
-any counted rule.
+any counted rule. Two are checked again before they count: text over a picture
+is no sign of a dark page, and questions whose answers all stand open are no
+accordion.
 
 The language's checks block is read by a small reader for the YAML subset
 it uses: block mappings and sequences, flow lists of scalars, folded and
@@ -58,7 +67,7 @@ literal blocks, and plain or quoted scalars. Standard library only; `run`
 also needs the `playwright` package and its Chromium.
 
 Exit codes: 0 done; 2 bad input, an unreadable language, `run` without
-Playwright, or `serve` with no result inside its wait.
+Playwright or its Chromium, or `serve` with no result inside its wait.
 """
 
 from __future__ import annotations
@@ -69,9 +78,10 @@ import re
 import secrets
 import sys
 import time
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 
 
 HERE = Path(__file__).resolve().parent
@@ -336,12 +346,43 @@ const ctxBase = {
   effectiveBg: visHelpers.effectiveBg, countEmoji, visible, bodyBg, bodyLuminance,
   isDarkMode, h1, fonts: { topFonts, slopFontsDetected, headingFont, totalTextChars }
 };
-return PATTERNS.map((p) => {
+const judge = (p, shown) => {
   const T = p.thresholds || {};
+  const signal = p.extract({ ...ctxBase, visible: shown, thresholds: T });
+  return (signal == null ? null : p.score(signal, T, ctxBase.fonts)) || { triggered: false };
+};
+// Whether anything in the list whose first questions a detector sampled opens
+// or closes: a control, a pointer to press, or text that is folded away. A
+// list that cannot be found again is taken to fold, so the verdict stands.
+const CONTROLS = 'details, summary, button, input, [role="button"], [role="tab"], '
+  + '[aria-expanded], [aria-controls]';
+const folds = (samples) => {
+  const lists = all.filter((el) => samples.every((sample) => Array.from(el.children)
+    .some((item) => (item.textContent || '').trim().slice(0, 80) === sample.text)));
+  return !lists.length || lists.some((list) => Array.from(list.querySelectorAll('*')).some((el) => {
+    if (el.closest('svg, script, style, template')) return false;
+    const cs = getComputedStyle(el);
+    return el.matches(CONTROLS) || (cs.cursor === 'pointer' && !el.closest('a[href]'))
+      || ((el.textContent || '').trim() !== '' && (!el.checkVisibility()
+        || el.getBoundingClientRect().height < 2 || parseFloat(cs.opacity) < 0.05));
+  }));
+};
+return PATTERNS.map((p) => {
   try {
-    const signal = p.extract({ ...ctxBase, thresholds: T });
-    const v = signal == null ? { triggered: false } : (p.score(signal, T, ctxBase.fonts) || { triggered: false });
-    return { id: p.id, triggered: !!v.triggered, evidence: v.evidence || null };
+    let v = judge(p, visible);
+    let unmeasured = null;
+    if (v.triggered && p.id === 'perma_dark_mode') {
+      // The detector reads the colour behind a picture, not the picture.
+      const over = shared.overPictures();
+      const lifted = visible.filter((el) => over.get(el) === 'all');
+      v = judge(p, visible.filter((el) => over.get(el) !== 'all'));
+      if (!v.triggered) unmeasured = shared.unmeasuredList(lifted);
+    }
+    if (v.triggered && p.id === 'faq_accordion' && v.evidence.mode === 'accordion'
+      && !folds(v.evidence.samples)) {
+      v = { triggered: false, evidence: { ...v.evidence, mode: 'open questions' } };
+    }
+    return { id: p.id, triggered: !!v.triggered, evidence: v.evidence || null, unmeasured };
   } catch (e) {
     return { id: p.id, triggered: false, error: String(e) };
   }
@@ -364,8 +405,8 @@ def page_script(rules: list[dict[str, Any]], tells: bool) -> str:
     config = json.dumps({"rules": rules}, ensure_ascii=False)
     checks = PAGE_CHECKS.read_text(encoding="utf-8")
     tell_part = tells_source() if tells else "null"
-    return ("(async () => {\nconst language = await (" + checks + ")(" + config
-            + ");\nconst tells = " + tell_part + ";\nreturn { ...language, tells };\n})()")
+    return ("(async () => {\nconst shared = {};\nconst language = await (" + checks + ")("
+            + config + ", shared);\nconst tells = " + tell_part + ";\nreturn { ...language, tells };\n})()")
 
 
 # ---- scoring ----------------------------------------------------------------
@@ -384,7 +425,7 @@ def score(checks: dict[str, Any], raw: Any,
         raise InputError("only a counted rule or a tell can be waived, not "
                          + ", ".join(sorted(set(waived) - waivable)))
     out: dict[str, Any] = {"checks": [], "waived": waived, "not_applicable": [],
-                           "errors": {}, "details": {}}
+                           "errors": {}, "unmeasured": {}, "details": {}}
     for rule_id, rule in checks["rules"].items():
         if "script" not in rule["kinds"] or rule_id in waived:
             continue
@@ -394,11 +435,14 @@ def score(checks: dict[str, Any], raw: Any,
         elif "error" in result:
             out["errors"][rule_id] = result["error"]
         elif not result.get("applies", True):
-            out["not_applicable"].append(rule_id)
+            if not result.get("unmeasured"):
+                out["not_applicable"].append(rule_id)
         else:
             out["checks"].append({"id": rule_id, "fails": rule["fails"],
                                   "passed": bool(result["passed"])})
             out["details"][rule_id] = result.get("detail")
+        if result and result.get("unmeasured"):
+            out["unmeasured"][rule_id] = result["unmeasured"]
     for tell in raw.get("tells") or []:
         if tell["id"] in waived:
             continue
@@ -409,10 +453,13 @@ def score(checks: dict[str, Any], raw: Any,
                               "passed": not tell["triggered"], "source": "tell"})
         if tell.get("evidence"):
             out["details"][tell["id"]] = tell["evidence"]
+        if tell.get("unmeasured"):
+            out["unmeasured"][tell["id"]] = tell["unmeasured"]
     failed = [c for c in out["checks"] if not c["passed"]]
     out["summary"] = {
         "failed_alone": [c["id"] for c in failed if c["fails"] == "alone"],
         "failed_counted": [c["id"] for c in failed if c["fails"] == "counted"],
+        "unmeasured": sorted(out["unmeasured"]),
         "taste_threshold": checks.get("taste-threshold"),
     }
     return out
@@ -425,43 +472,73 @@ def read_json(path: str) -> Any:
         raise InputError(f"cannot read {path}: {error}") from error
 
 
+def page_url(page: str) -> str:
+    """The address of a page given as a URL, or as a file with an optional
+    `#name` that opens one of its views."""
+    if re.match(r"^[a-z]+://", page):
+        return page
+    path, name = Path(page), ""
+    if not path.is_file():
+        file, _, name = page.partition("#")
+        path = Path(file)
+    if not path.is_file():
+        raise InputError(f"no page at {page}")
+    return path.resolve().as_uri() + (f"#{name}" if name else "")
+
+
+@contextmanager
+def chromium(command: str, instead: str) -> Iterator[Any]:
+    """A Chromium from Python Playwright, or an error that says what is
+    missing for `command` and what to do `instead`."""
+    try:
+        from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import sync_playwright
+    except ImportError as error:
+        raise InputError(f"`{command}` needs the playwright package; "
+                         f"{instead}") from error
+    with sync_playwright() as driver:
+        try:
+            browser = driver.chromium.launch()
+        except PlaywrightError as error:
+            reason = str(error).strip().splitlines()[0]
+            raise InputError(f"`{command}` found the playwright package but could "
+                             f"not start its Chromium ({reason}); install the browser "
+                             f"that package expects, or {instead}") from error
+        try:
+            yield browser
+        finally:
+            browser.close()
+
+
 def render(page: str, rules: list[dict[str, Any]], width: int, height: int,
            dark: bool) -> dict[str, Any]:
     """Render the page with Python Playwright and evaluate the script."""
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError as error:
-        raise InputError("`run` needs the playwright package; use `serve` "
-                         "with a browser tool instead") from error
-    url = page if re.match(r"^[a-z]+://", page) else Path(page).resolve().as_uri()
     main = [rule for rule in rules if rule["probe"] not in REDUCED_PROBES]
     reduced = [rule for rule in rules if rule["probe"] in REDUCED_PROBES]
-    with sync_playwright() as driver:
-        browser = driver.chromium.launch()
-        try:
-            def evaluate(subset: list[dict[str, Any]], with_tells: bool,
-                         motion: str) -> dict[str, Any]:
-                context = browser.new_context(
-                    viewport={"width": width, "height": height}, device_scale_factor=1,
-                    color_scheme="dark" if dark else "light", reduced_motion=motion)
-                tab = context.new_page()
-                tab.set_default_timeout(30000)
-                tab.goto(url, wait_until="domcontentloaded")
-                try:
-                    tab.wait_for_load_state("networkidle", timeout=3000)
-                except Exception:  # a page that keeps a connection open
-                    pass
-                tab.evaluate("document.fonts ? document.fonts.ready.then(() => true) : true")
-                tab.wait_for_timeout(500)
-                result = tab.evaluate(page_script(subset, with_tells))
-                context.close()
-                return result
+    with chromium("run", "use `serve` with a browser tool instead") as browser:
+        url = page_url(page)
 
-            raw = evaluate(main, True, "no-preference")
-            if reduced:
-                raw["results"].update(evaluate(reduced, False, "reduce")["results"])
-        finally:
-            browser.close()
+        def evaluate(subset: list[dict[str, Any]], with_tells: bool,
+                     motion: str) -> dict[str, Any]:
+            context = browser.new_context(
+                viewport={"width": width, "height": height}, device_scale_factor=1,
+                color_scheme="dark" if dark else "light", reduced_motion=motion)
+            tab = context.new_page()
+            tab.set_default_timeout(30000)
+            tab.goto(url, wait_until="domcontentloaded")
+            try:
+                tab.wait_for_load_state("networkidle", timeout=3000)
+            except Exception:  # a page that keeps a connection open
+                pass
+            tab.evaluate("document.fonts ? document.fonts.ready.then(() => true) : true")
+            tab.wait_for_timeout(500)
+            result = tab.evaluate(page_script(subset, with_tells))
+            context.close()
+            return result
+
+        raw = evaluate(main, True, "no-preference")
+        if reduced:
+            raw["results"].update(evaluate(reduced, False, "reduce")["results"])
     return raw
 
 

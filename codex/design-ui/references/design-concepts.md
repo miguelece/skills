@@ -66,6 +66,10 @@ So choose parts for what they say together:
 have, the one the page needs, and which neighbour settles it. Where none does,
 change the part or its neighbour. Check again whenever one of them changes.
 
+**Check that a material named in words can be recognised** from the page alone.
+A flat pale panel is not paper until something on it says so: an edge, a grain,
+a fold, a mark in the margin. If nothing does, add it, or stop calling it that.
+
 **The main parts** are whichever of these the design has: the arrangement or
 object the idea rests on, the leading picture, the main material or ground, the
 accent, the display typeface, any effect, and the headline.

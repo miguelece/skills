@@ -41,7 +41,10 @@ Take one screen, or one set that a person sees together, at a time.
 ### 1. Frame
 
 Write the *Frame* section of `references/screen-specification.md`: who opens
-this, what they need, what they do next, and what to leave out.
+this, what they need, what they do next, and what to leave out. It also asks
+what the page has to communicate, whose page it is and what that organisation
+or product is for, how people arrive, why the page matters to them, and what
+varies from one visit to the next.
 
 - Take it from the project's own files first: its documents, data, existing
   copy and the interface as it stands.
@@ -61,18 +64,34 @@ Make three directions that differ in idea, not only in colour or typeface.
    subject and the people who will use it: objects, documents, places, ways
    they already sort or mark things. Write at least six one-sentence ideas.
    Drop any that would suit another product just as well.
-3. **Keep the three furthest apart.** For each, say what it draws on, what
+3. **Settle how much to sketch.** A page that argues or explains, and has more
+   than about two screenfuls of points, is composed out of several ideas: read
+   `references/composing-a-page.md`, write its outline, and sketch the whole
+   page. A tool or a short page is sketched as its opening screen. For the page
+   that is the way into a site, whatever its length, read
+   `references/home-pages.md` first.
+4. **Keep the three furthest apart.** For each, say what it draws on, what
    that tells the person, and what it gives up. Say too what its main parts
    suggest side by side, and change any that suggest what the subject is not.
-4. **Sketch each one cheaply:** one static opening screen, at the one width the
-   person is likeliest to use, with real words and the true arrangement. No
-   states and no polish; the other width is designed in *Specify*.
+5. **Sketch each one cheaply,** still, with real words and the true arrangement:
+   an opening screen at the one width the person is likeliest to use, or a
+   whole page at one wide width. No polish; the other width is designed in
+   *Specify*.
+   - **Leave out states, except in a tool or a puzzle,** whose idea may show
+     only in use. There, draw the state that carries the idea, and the view just
+     after the action.
    - **Where the screen has two views,** sketch the one that carries the idea.
    - **Where a picture leads the sketch,** find one real picture now, from a
      source in section 2 of `references/images.md`, with its licence read. Crop
      it and give it the page's colour. The wider search and the rest of
      section 3 wait for the pick.
-   - **Where an effect leads it,** show the effect working, however roughly.
+   - **Where an effect or a movement leads it,** show it working, however
+     roughly.
+   - **Draw the site's menu** only as far as this page needs it, and mark any
+     entry the project has not settled.
+   - **Look at it in narrower windows before showing it,** about 1280, 1100 and
+     1024 wide: the person's may be smaller than yours, and a sketch that is cut
+     off is judged on that.
 
    Stop when the idea can be judged.
 
@@ -82,7 +101,8 @@ Show the three sketches together, each with its sentence and its cost, and say
 which you recommend and why. The person picks, mixes or rejects. Tell them
 here how a mix is settled: the sketch they name first leads, and sets the
 typeface, the headline and whatever else only one can set, unless they say
-otherwise.
+otherwise. For whole pages, show the outline beside them, and say that sections
+can be mixed by name.
 
 - **Keep what was picked.** List it under *Kept from the sketch* in the
   specification: everything the picked sketch shows, its picture, arrangement,
@@ -93,80 +113,74 @@ otherwise.
   fault the sketch had is allowed while what they picked stays recognisable,
   and is listed.
 - **Sketch a joined pick once more.** When the answer joins two sketches, or
-  adds a part to one, draw the result as one sketch, as cheaply as the others.
-  Go on only with the person's yes to that sketch.
-  - **One sketch leads:** the one the person says leads, or else the one they
-    name as the page or name first. The other brings the parts they named. In a
-    section of its own it keeps its background, with the ink and accent that
-    were chosen to be read on it. Its headline becomes that section's heading,
-    in the leader's typeface, or goes.
-  - **The main button is the leader's,** in its words and form wherever it
-    appears, recoloured only as far as a section's ground needs. Repeat it
-    where the first is out of sight. If the other sketch's button does
-    something else, make it a secondary action and say so.
-  - **A part neither sketch had** goes in only where the answer asks for it, or
-    where the page cannot do its job without it.
-  - **A part that does nothing the rest cannot:** draw it if the person named
-    it, and leave it out if they did not.
-  - **A named part, other than the main button, that says what the leading
-    sketch already says:** keep the named one, drop the leader's, and list the
-    drop.
-  - **A fault you can already see in the leading sketch:** repair it here and
-    list it. Faults at other widths wait for *Specify*.
-  - **Read the joined parts in relation,** the ones the person asked for too.
-    Where a part now suggests what the subject is not, draw it as asked, say so
-    beside the sketch, and name one change that would settle it.
-  - **Draw one second view** only where the idea is likeliest to break, such
-    as another time of year, an empty page or a phone.
-  - **Beside the sketch, say** which one leads and what it set, and that the
-    person can have the other lead instead. Then list each part that is new,
-    with its reason, each that adds nothing, and each left out.
+  adds a part to one, draw the result as one sketch, as cheaply as the others,
+  by `references/joining-sketches.md`. Go on only with the person's yes to that
+  sketch.
+- **A sketch picked for its look, not for what it says,** is a mix: keep its
+  type, colour and arrangement, take the content from the outline or the
+  *Frame*, and draw it once more.
+- **A set the person wants whole,** with every sketch kept as one kind of a
+  thing, needs the frame rewritten: say what all the kinds share, what each may
+  change, and when each is used.
 - **Rewrite the frame** where a sketch or the answer shows it was wrong.
 - **If all three are rejected,** ask what is missing and explore once more from
-  that answer.
+  that answer. Ask too whether the sketches were too small to judge: a page that
+  argues may need whole pages where it was shown openings. If the second three
+  are rejected, go back to the *Frame* with the person before drawing more.
 - **When no one can answer,** start the critic of step 6 early, on the three
   sketches, the frame and the bar's *Purpose* and *Composition* items. Take
   its pick, and report that no person chose.
 
 ### 4. Specify
 
-1. **Settle the values the idea needs:** type, colour, spacing, shape and
+1. **Design the large movement first,** where the idea moves or the page passes
+   between several ideas, by `references/movement.md`. Let it change the layout.
+   Look for a movement on any page that argues or explains, and where there is
+   none, say so under *Movement*.
+2. **Settle the values the idea needs:** type, colour, spacing, shape and
    motion. Where one needs evidence behind it, such as a type scale or a dark
    palette, read that one module in `ui-build-reference` if it is installed.
-2. **Design each level,** from the whole page down to the label, using the
+3. **Design each level,** from the whole page down to the label, using the
    table in `references/design-concepts.md`.
-3. **Decide the pictures,** section by section, with `references/images.md`:
+4. **Decide the pictures,** section by section, with `references/images.md`:
    a picture that informs, atmosphere, a pattern, or nothing. Find the real
    ones now, so the layout is made for them.
-4. **Draw the one mock-up**, `mockup.html` or the platform's nearest
+5. **Draw the one mock-up**, `mockup.html` or the platform's nearest
    equivalent: the chosen screen with its final words, at phone and wide
    widths. Show every state that looks different as its own view, reached by
    its name after `#`.
-5. **Write `screen-spec.md`** in the form
+6. **Write `screen-spec.md`** in the form
    `references/screen-specification.md` gives.
 
 ### 5. Finish
 
 Correct is not finished. Work through `references/finish.md` on the mock-up:
-the idea in motion, the answer each part gives, how sections meet, shape and
-depth, the details only this subject would have, and a reading as the stranger
-it is for. The motion and the responses work in the mock-up, since a note about
-them cannot be judged. Write what you settled under *Finish* in the
+the idea in motion, how much each change on the screen moves, the answer each
+part gives, how sections meet, shape and depth, the details only this subject
+would have, and a reading as the stranger it is for. The motion, the changes and
+the responses work in the mock-up, since a note about them cannot be judged.
+Write what you settled under *Changes on the screen* and *Finish* in the
 specification.
 
 ### 6. Critique
 
-1. **Render and look.** Screenshot the mock-up at 375 and 1440 CSS pixels
-   wide in every state, each motion at its start, middle and end, and one
-   control of each kind in every look *Finish* gave it. At any other width the
-   design language asks for, look at the resting view only, and picture it only
-   where the layout changes or breaks. Show an effect under the pointer as it
-   spreads, at rest and as it clears, with its edge once at twice the size.
-   Then look at one level at a time: shrink or blur the page, crop a section,
-   crop a block. Repair what does not say what the specification claims.
-   Without a way to render, say so and claim no critique.
+1. **Render and look.** Screenshot the mock-up at 375 and 1440 CSS pixels wide
+   in every state, each motion at its start, middle and end, and one control of
+   each kind in every look *Finish* gave it. Look too at a short laptop window,
+   about 1280 by 640, and at the view just after each action: faults are easily
+   missed in both. Check a large movement by stopping in many places, as
+   `references/movement.md` describes. At any other width the design language
+   asks for, look at the resting view only, and picture it only where the layout
+   changes or breaks. Show an effect under the pointer as it spreads, at rest
+   and as it clears, with its edge once at twice the size. Then look at one
+   level at a time: shrink or blur the page, crop a section, crop a block.
+   Repair what does not say what the specification claims. Without a way to
+   render, say so and claim no critique.
 2. **Check the floor** yourself. Where `ui-build-reference` is installed, run
-   its page checks at each width.
+   its page checks at each width, and picture each main change with its
+   `photograph_page.py change`, given `--press` or `--fill`. Without it, take
+   the pictures and times by hand. A counted rule that a designed passage breaks
+   is reported with its reason, not repaired.
 3. **Hand it to one separate critic**: a new agent that does not carry this
    conversation. Give it only these:
    - **About twenty pictures,** fewer for a small screen: each view at 375 and
@@ -174,8 +188,12 @@ specification.
      that look different. Join related moments on one picture only while their
      words stay readable. Where it can drive a browser, give it the mock-up
      too, to settle what a picture cannot show.
+   - **For a page that moves,** the sheets of its stops at one width, and any
+     stop that looked wrong at another. **For any page,** each main change
+     before, part-way and after, on one sheet. These are beyond the twenty.
    - **What you measured,** as facts and without your opinion: how long each
-     motion takes, whether it stutters, what the keyboard reaches.
+     change and each motion takes, whether it stutters, what the keyboard
+     reaches. A picture cannot show whether a change feels instant.
    - The picked sketch, the specification, `DESIGN.md`, the design language and
      `references/production-bar.md`.
 
@@ -262,6 +280,8 @@ skill first, then build it with `ui-build-reference` at hand.
   custom; how it looks comes from the subject.
 - **Do not build a picture out of shapes** where the section needs a real
   one, and do not use one whose licence you have not read.
+- **Do not shorten or reword the person's own sentences without asking.** Where
+  one does not fit, change the layout, or show them both.
 - **Do not invent facts** to fill a design. Mark what is missing.
 - **Do not judge your own work as the critic,** and do not tell the critic
   what you think of it.

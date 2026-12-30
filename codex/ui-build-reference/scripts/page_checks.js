@@ -6,14 +6,19 @@
 // is a generic measure; which rules a page is held to, and at what values,
 // is the language's to say, not this file's.
 //
-// Returns { results: { <rule id>: { passed, applies, detail } } }. A probe
-// that finds nothing to measure returns applies: false, and the rule stays
-// out of the page's checks. A probe that throws is reported with `error`.
+// Returns { results: { <rule id>: { passed, applies, detail, unmeasured } } }.
+// A probe that finds nothing to measure returns applies: false, and the rule
+// stays out of the page's checks. What a probe met and could not measure, such
+// as text over a picture, is counted under `unmeasured`. A probe that throws
+// is reported with `error`.
+//
+// `shared` is an object the caller may pass to receive the helpers its own
+// checks need.
 //
 // The probes read the DOM, computed styles and the style sheets the page can
 // read. They scroll the page once, top to bottom, to see scroll-triggered
 // reveals, and return it to the top.
-async (config) => {
+async (config, shared = {}) => {
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
   const VW = window.innerWidth;
   const VH = window.innerHeight;
@@ -109,6 +114,13 @@ async (config) => {
       height: rect.height,
     };
   }
+  // Shown at all: no ancestor takes it, or a view that holds it, off the page.
+  // An element that blinks by its own visibility is still shown.
+  function isRendered(el) {
+    const parent = el.parentElement;
+    return el.checkVisibility() && !(parent && style(parent).visibility === 'hidden'
+      && style(el).visibility === 'hidden');
+  }
   function effectiveBackground(el) {
     const layers = [];
     let image = false;
@@ -123,6 +135,80 @@ async (config) => {
     for (let i = layers.length - 1; i >= 0; i -= 1) result = blend(layers[i], result);
     return { colour: result, image };
   }
+  // A shape an SVG draws, with a fill or a line that shows. Its box says where
+  // the drawing is; the box of the whole SVG can be mostly empty.
+  const SHAPES = 'path, rect, circle, ellipse, polygon, polyline, line, image, use';
+  function isDrawnShape(el) {
+    if (!el.matches(SHAPES) || !el.closest('svg')) return false;
+    if (el.closest('defs, clipPath, mask, pattern, marker, symbol')) return false;
+    const cs = style(el);
+    const paints = (value) => value !== 'none' && (/url\(/.test(value) || parseColour(value).a > 0.05);
+    return (el.matches('image, use') || paints(cs.fill) || paints(cs.stroke))
+      && cs.visibility === 'visible' && opacityChain(el) > 0.05;
+  }
+  const isPicture = (el) => (el.matches('img, canvas, video') && opacityChain(el) > 0.05)
+    || /url\(/.test(style(el).backgroundImage) || isDrawnShape(el);
+  // A picture or gradient that a positioned element's ::before or ::after lays
+  // over the point. The hit test names only the element, so the box is worked out.
+  function pseudoPicture(el, x, y) {
+    return style(el).position !== 'static' && ['::before', '::after'].some((pseudo) => {
+      const cs = style(el, pseudo);
+      if (cs.content === 'none' || cs.backgroundImage === 'none'
+        || !/absolute|fixed/.test(cs.position)) return false;
+      const host = el.getBoundingClientRect();
+      const left = host.left + el.clientLeft + parseFloat(cs.left);
+      const top = host.top + el.clientTop + parseFloat(cs.top);
+      return x >= left && x <= left + parseFloat(cs.width)
+        && y >= top && y <= top + parseFloat(cs.height);
+    });
+  }
+  // For each text element that lies over a picture, 'all' or 'part' of it. The
+  // browser's own hit test gives what is painted beneath each line of text, so
+  // the page is scrolled to each one and back before anything can redraw.
+  let pictureMap = null;
+  function overPictures() {
+    if (pictureMap) return pictureMap;
+    pictureMap = new Map();
+    const from = [window.scrollX, window.scrollY];
+    // Decoration is often closed to the pointer, and so to the hit test.
+    const open = new CSSStyleSheet();
+    open.replaceSync('*, *::before, *::after { pointer-events: auto !important }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, open];
+    const pictureAt = (el, x, y) => {
+      const stack = document.elementsFromPoint(x, y);
+      const own = stack.indexOf(el);
+      if (own < 0) return null;
+      for (const under of stack.slice(own)) {
+        if (isPicture(under) || pseudoPicture(under, x, y)) return true;
+        if (parseColour(style(under).backgroundColor).a >= 0.999) return false;
+      }
+      return false;
+    };
+    for (const el of textEls()) {
+      const box = el.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > VH) {
+        window.scrollTo({ left: from[0], behavior: 'instant',
+          top: window.scrollY + box.top + box.height / 2 - VH / 2 });
+      }
+      const range = document.createRange();
+      const found = [];
+      for (const node of el.childNodes) {
+        if (node.nodeType !== 3 || !node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        for (const line of range.getClientRects()) {
+          for (const share of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+            found.push(pictureAt(el, line.left + line.width * share, line.top + line.height / 2));
+          }
+        }
+      }
+      const seen = found.filter((at) => at !== null);
+      if (seen.includes(true)) pictureMap.set(el, seen.includes(false) ? 'part' : 'all');
+    }
+    window.scrollTo({ left: from[0], top: from[1], behavior: 'instant' });
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== open);
+    return pictureMap;
+  }
+  shared.overPictures = overPictures;
   function lineCount(el) {
     const cs = style(el);
     let lh = parseFloat(cs.lineHeight);
@@ -177,6 +263,9 @@ async (config) => {
     const text = visibleText(el).slice(0, 40);
     return el.tagName.toLowerCase() + (text ? ` "${text}"` : '');
   };
+  const unmeasuredList = (els) => (els.length
+    ? { count: els.length, sample: sample(els).map(describe) } : null);
+  shared.unmeasuredList = unmeasuredList;
 
   // ---- the page's style rules --------------------------------------------
   function styleRules() {
@@ -238,13 +327,39 @@ async (config) => {
   before.waiting = new Set(sections.filter(hiddenAtLoad));
 
   // ---- scroll through, then measure the settled page ---------------------
+  // What a page draws as it is scrolled can be gone again at the top, so the
+  // largest box each drawing took is noted on the way. Returns whether any grew.
+  const drawings = new Map();
+  const noteDrawings = () => {
+    let grew = false;
+    for (const el of document.querySelectorAll('svg *, img, canvas, video')) {
+      const box = pageBox(el);
+      if (box.width < 1 || box.height < 1) continue;
+      const known = drawings.get(el);
+      if (known && known.width * known.height >= box.width * box.height) continue;
+      if (!(el.closest('svg') ? isDrawnShape(el) : isVisible(el))) continue;
+      drawings.set(el, box);
+      grew = true;
+    }
+    return grew;
+  };
   const height = document.documentElement.scrollHeight;
   for (let y = 0; y < height; y += Math.round(VH * 0.6)) {
     window.scrollTo(0, y);
     await sleep(80);
+    noteDrawings();
   }
   window.scrollTo(0, height);
   await sleep(400);
+  noteDrawings();
+  // A drawing can follow the scroll at its own pace: wait until none has grown
+  // for 0.6 seconds, for at most three.
+  if (document.querySelector('svg')) {
+    for (let i = 0, still = 0; i < 15 && still < 3; i += 1) {
+      await sleep(200);
+      still = noteDrawings() ? 0 : still + 1;
+    }
+  }
   const revealed = Array.from(before.waiting).filter((section) => !hiddenAtLoad(section));
 
   // Two scroll positions, read after any reveal has settled, for parallax. A
@@ -278,13 +393,17 @@ async (config) => {
   const PROBES = {
     'text-contrast'(p) {
       const failing = [];
+      const unmeasured = [];
       let measured = 0;
       for (const el of textEls()) {
         const cs = style(el);
-        const back = effectiveBackground(el);
-        if (back.image) continue;
         // Transparent text is a copy that sizes a field, not text to read.
         if (parseColour(cs.color).a === 0) continue;
+        const back = effectiveBackground(el);
+        const over = back.image ? 'all' : overPictures().get(el);
+        if (over) unmeasured.push(el);
+        // Text partly clear of a picture is still held to the ground it is on.
+        if (over === 'all') continue;
         const ink = blend(parseColour(cs.color), back.colour);
         const size = parseFloat(cs.fontSize);
         const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
@@ -295,11 +414,13 @@ async (config) => {
         }
       }
       return { passed: failing.length === 0, applies: measured > 0,
+        unmeasured: unmeasuredList(unmeasured),
         detail: { failing: failing.length, measured, sample: sample(failing) } };
     },
 
     'field-contrast'(p) {
       const failing = [];
+      const unmeasured = [];
       const fields = visible.filter((el) => el.matches(FIELDS)
         && !el.matches('[type="checkbox"], [type="radio"], [type="range"], [type="color"]'));
       for (const el of fields) {
@@ -314,16 +435,28 @@ async (config) => {
           }
           return ratio;
         };
+        // A shape as large as the field is its edge drawn, not an icon in it.
+        const rect = el.getBoundingClientRect();
+        const framed = (box) => Array.from(box.querySelectorAll('svg *')).some((shape) => {
+          const drawn = shape.getBoundingClientRect();
+          return drawn.width >= rect.width * 0.9 && drawn.height >= rect.height * 0.9
+            && isDrawnShape(shape);
+        });
         // A bare field inside a drawn box is bounded by that box, when the
         // box holds no other field.
         let best = edge(el);
+        let drawnEdge = false;
         for (let box = el.parentElement, i = 0; box && box !== document.body && i < 2
           && box.querySelectorAll(FIELDS).length === 1; box = box.parentElement, i += 1) {
           best = Math.max(best, edge(box));
+          drawnEdge = drawnEdge || framed(box);
         }
-        if (best < p.min) failing.push(`${describe(el)} at ${best.toFixed(2)}:1`);
+        if (best >= p.min) continue;
+        if (drawnEdge) unmeasured.push(el);
+        else failing.push(`${describe(el)} at ${best.toFixed(2)}:1`);
       }
-      return { passed: failing.length === 0, applies: fields.length > 0,
+      return { passed: failing.length === 0, applies: fields.length > unmeasured.length,
+        unmeasured: unmeasuredList(unmeasured),
         detail: { failing: failing.length, sample: sample(failing) } };
     },
 
@@ -501,7 +634,10 @@ async (config) => {
         detail: { hidden_at_load: sample(failing) } };
     },
 
-    'nav-visible'() {
+    // Behind a menu is where a narrow window keeps its navigation, so the rule
+    // holds only from the width the language calls desktop, 1024 by default.
+    'nav-visible'(p) {
+      if (VW < (p.min_width || 1024)) return { passed: true, applies: false };
       const navs = Array.from(document.querySelectorAll('nav, [role="navigation"], header'))
         .filter((el) => el.querySelectorAll('a[href]').length >= 2);
       if (navs.length === 0) return { passed: true, applies: false };
@@ -687,6 +823,13 @@ async (config) => {
       const loud = [];
       for (const el of visible) {
         if (el.matches(FIELDS) || el.matches(BUTTONS) || isButtonLike(el)) continue;
+        // A choice is often drawn as a box around its label. The label is that
+        // control's face, as is what it holds, when it holds the control or
+        // presses a choice.
+        if (el.closest('[role="radio"], [role="checkbox"], [role="switch"]')) continue;
+        const label = el.closest('label');
+        if (label && label.control && (label.contains(label.control)
+          || label.control.matches('[type="radio"], [type="checkbox"]'))) continue;
         const cs = style(el);
         const width = parseFloat(cs.borderTopWidth) || parseFloat(cs.borderBottomWidth)
           || parseFloat(cs.borderLeftWidth);
@@ -758,12 +901,19 @@ async (config) => {
 
     'type-scale'(p) {
       const bySize = new Map();
+      const running = new Map();
+      const add = (sizes, size, el) => sizes.set(size, (sizes.get(size) || 0) + ownText(el).length);
       for (const el of textEls()) {
         const size = Math.round(parseFloat(style(el).fontSize) * 2) / 2;
-        bySize.set(size, (bySize.get(size) || 0) + ownText(el).length);
+        add(bySize, size, el);
+        // Many headings or labels can outweigh the text they stand over.
+        if (!el.closest(`h1, h2, h3, h4, h5, h6, [role="heading"], label, legend, ${BUTTONS}`)) {
+          add(running, size, el);
+        }
       }
       if (bySize.size === 0) return { passed: true, applies: false };
-      const body = Array.from(bySize.entries()).sort((a, b) => b[1] - a[1])[0][0];
+      const body = Array.from((running.size ? running : bySize).entries())
+        .sort((a, b) => b[1] - a[1])[0][0];
       const headings = visible.filter((el) => /^H[1-3]$/.test(el.tagName))
         .map((el) => parseFloat(style(el).fontSize));
       const smallest = headings.length ? Math.min(...headings) : null;
@@ -943,11 +1093,18 @@ async (config) => {
         .filter((el) => isVisible(el) && el.getBoundingClientRect().height >= p.min_height);
       for (const block of blocks) {
         const box = pageBox(block);
-        const spans = Array.from(block.querySelectorAll('*'))
+        const own = Array.from(block.querySelectorAll('*'))
           .filter((el) => isVisible(el) && (ownText(el)
             || el.matches('img, svg, canvas, video, input, button, iframe, picture')
             || (el.children.length === 0 && drawn(el))))
-          .map(pageBox).filter((b) => b.height > 0)
+          .map(pageBox).filter((b) => b.height > 0);
+        // A drawing laid over the page can belong to this block: it starts and
+        // ends inside it, and is wide enough to fill a band.
+        const laid = Array.from(drawings.entries()).filter(([el, b]) => !block.contains(el)
+          && b.top >= box.top && b.bottom <= box.bottom
+          && Math.min(b.right, box.right) - Math.max(b.left, box.left) >= box.width / 10)
+          .map(([, b]) => b);
+        const spans = own.concat(laid)
           .map((b) => [Math.max(b.top, box.top), Math.min(b.bottom, box.bottom)])
           .sort((a, b) => a[0] - b[0]);
         let cursor = box.top + parseFloat(style(block).paddingTop);
@@ -958,7 +1115,7 @@ async (config) => {
           cursor = Math.max(cursor, bottom);
         }
         widest = Math.max(widest, end - cursor);
-        if (spans.length && widest / box.height > p.max_gap_share) {
+        if (own.length && widest / box.height > p.max_gap_share) {
           failing.push(`${describe(block)} gap ${Math.round(widest)}px of ${Math.round(box.height)}px`);
         }
       }
@@ -975,8 +1132,20 @@ async (config) => {
 
     'row-actions'(p) {
       const universal = (p.universal || []).map((w) => w.toLowerCase());
+      // A logo that links home is the site's name drawn, not an icon to decode:
+      // its accessible name says more than "home".
+      const isLogo = (el) => {
+        if (!el.matches('a[href]') || !el.closest('header, nav, footer, [role="banner"]')) return false;
+        const image = el.querySelector('img[alt]');
+        const title = el.querySelector('svg title');
+        const name = el.getAttribute('aria-label') || el.getAttribute('title')
+          || (image && image.alt) || (title && title.textContent) || '';
+        const home = /\bhome\b/i.test(name)
+          || /^(\/|\.\/?|(\.?\/)?index\.html?|#|#top)$/i.test(el.getAttribute('href'));
+        return home && /[a-z]/i.test(name.replace(/\b(go|back|to|the|home|page|homepage|start)\b/gi, ''));
+      };
       const iconOnly = visible.filter((el) => el.matches(BUTTONS + ', a[href]') && !visibleText(el)
-        && el.querySelector('svg, img, i, span'))
+        && el.querySelector('svg, img, i, span') && !isLogo(el))
         .filter((el) => !universal.includes((el.getAttribute('aria-label') || el.getAttribute('title') || '').toLowerCase()))
         .map((el) => `${el.tagName.toLowerCase()} [${el.getAttribute('aria-label') || 'no label'}]`);
       const crowded = Array.from(document.querySelectorAll('tr, [role="row"], li'))
@@ -1050,7 +1219,7 @@ async (config) => {
         const cs = style(el);
         const transitions = durationsMs(cs.transitionDuration);
         const animations = cs.animationIterationCount.split(',').some((n) => n.trim() === 'infinite')
-          ? [] : (cs.animationName !== 'none' ? durationsMs(cs.animationDuration) : []);
+          || !isRendered(el) ? [] : (cs.animationName !== 'none' ? durationsMs(cs.animationDuration) : []);
         const slowest = Math.max(0, ...transitions);
         if (slowest > p.max_ms) failing.add(`${slowest}ms on ${describe(el)}`);
         const longest = Math.max(0, ...animations);
@@ -1066,12 +1235,19 @@ async (config) => {
       return { passed: list.length === 0, applies: true, detail: { failing: list.length, sample: sample(list) } };
     },
 
-    'instant-menus'() {
+    // A menu may soften its opening for as long as the language allows, which is
+    // not at all by default. A delay counts, since the person waits through it.
+    'instant-menus'(p) {
+      const longest = (durations, delays) => Math.max(0, ...durationsMs(durations))
+        + Math.max(0, ...durationsMs(delays));
       const menus = all.filter((el) => el.matches('[role="menu"], [role="listbox"], [popover], [class*="dropdown" i], [class*="menu" i]:not(body)')
         && !el.matches('nav, header, ul[class*="menu" i] > li'));
       const failing = menus.filter((el) => {
         const cs = style(el);
-        return durationsMs(cs.transitionDuration).some((ms) => ms > 0) || cs.animationName !== 'none';
+        const animated = cs.animationName !== 'none';
+        return longest(cs.transitionDuration, cs.transitionDelay) > (p.max_ms || 0)
+          || (animated && (!p.max_ms || cs.animationIterationCount.includes('infinite')
+            || longest(cs.animationDuration, cs.animationDelay) > p.max_ms));
       }).map(describe);
       return { passed: failing.length === 0, applies: menus.length > 0, detail: { sample: sample(failing) } };
     },
@@ -1099,7 +1275,7 @@ async (config) => {
       const failing = all.filter((el) => {
         const cs = style(el);
         return cs.animationName !== 'none' && cs.animationIterationCount.includes('infinite')
-          && cs.animationPlayState !== 'paused' && style(el).display !== 'none'
+          && cs.animationPlayState !== 'paused' && isRendered(el)
           && !el.closest('[role="progressbar"], [role="status"], [aria-busy="true"], [aria-live]');
       }).map(describe);
       return { passed: failing.length === 0, applies: true, detail: { sample: sample(failing) } };
@@ -1126,12 +1302,27 @@ async (config) => {
     'hover-shift'() {
       const LAYOUT = /^(width|height|min-|max-|margin|padding|top|left|right|bottom|inset|border-(top-|right-|bottom-|left-)?width|font-size|line-height|letter-spacing)/;
       const failing = [];
+      // A mark drawn on hover, such as a line under a link: a pseudo-element out
+      // of the flow, which moves nothing around it.
+      const isMark = (rule) => rule.selectorText.split(/,(?![^(]*\))/).every((part) => {
+        const [, host, pseudo] = part.trim().match(/^(.*?)(::?(?:before|after))$/) || [];
+        if (!pseudo) return false;
+        const free = (position) => /absolute|fixed/.test(position);
+        if (free(rule.style.position)) return true;
+        const hosts = document.querySelectorAll(
+          host.replace(/:hover/g, ':not(html)').replace(/(^|[\s>+~])$/, '$1*'));
+        return hosts.length > 0 && Array.from(hosts)
+          .every((el) => free(style(el, pseudo.replace(/^::?/, '::')).position));
+      });
       for (const { rule } of RULES) {
         if (!rule.selectorText || !rule.selectorText.includes(':hover') || !rule.style) continue;
         const s = rule.style;
-        const scale = /scale/.test(s.transform || '') || (s.scale && s.scale !== 'none');
+        const mark = isMark(rule);
+        // A mark may be drawn out along one axis; one that grows whole is a scale.
+        const scale = (/scale/.test(s.transform || '') && !(mark && /scale[XY]\(/.test(s.transform)))
+          || (s.scale && s.scale !== 'none');
         let layout = false;
-        for (let i = 0; i < s.length; i += 1) if (LAYOUT.test(s[i])) layout = true;
+        for (let i = 0; i < s.length; i += 1) if (!mark && LAYOUT.test(s[i])) layout = true;
         if (scale || layout) failing.push(`${rule.selectorText}${scale ? ' scales' : ''}${layout ? ' moves layout' : ''}`);
       }
       return { passed: failing.length === 0, applies: true, detail: { sample: sample(failing) } };
@@ -1252,6 +1443,7 @@ async (config) => {
       const outcome = probe(item.params || {});
       results[item.id] = { passed: !!outcome.passed, applies: outcome.applies !== false,
         detail: outcome.detail || null };
+      if (outcome.unmeasured) results[item.id].unmeasured = outcome.unmeasured;
     } catch (error) {
       results[item.id] = { error: String(error && error.stack ? error.stack.split('\n')[0] : error) };
     }

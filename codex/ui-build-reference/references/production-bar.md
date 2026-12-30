@@ -30,7 +30,9 @@ screen on its own, never against another version of it.
   that says data is a sample, or a fact is missing, is not an instruction.
 - **P12.** **A stranger can follow it.** Each example is introduced before its
   detail, and does not make the offer look narrower than it is. No line judges
-  how the customer works today, or names customers the project has not.
+  how the customer works today, or names customers the project has not. A page
+  that explains or argues says early what question it answers, and why that
+  matters to the person reading.
 
 ## Composition
 
@@ -53,7 +55,20 @@ screen on its own, never against another version of it.
   typefaces, effects and words suggest one thing, and it is what the
   specification means. Nothing suggests what the subject is not. On a working
   tool, ask only that no colour, mark or typeface suggests a status or mood the
-  data does not have.
+  data does not have. No contrast is there by accident. Where a part is added to
+  a picture, or one picture touches another, both look made by the same hand:
+  the same line, shading and detail. Pictures made in different ways are mixed
+  only by a rule the page shows.
+- **P14.** **It is composed, not stretched.** Each section adds a point the page
+  has not made yet, and shows it in a way that suits that point. A series under
+  one point counts as one section. One thread may tie the sections together, and
+  wherever it returns it does something new; a device that only runs on past
+  sections it does nothing for is stretched. A page of about two screens or less
+  may rest on one idea.
+
+**To judge P14,** leave out of the sections a divider, a closing request and a
+footer. Judge height that is a stage for movement from the page moving, never
+from one long picture of it.
 
 ## Working
 

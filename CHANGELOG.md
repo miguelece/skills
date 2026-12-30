@@ -16,6 +16,38 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-29 — ui-design (long pages, movement designed first, sharper critique)
+
+- **Behaviour change.** `design-ui` composes a page that argues or explains
+  from an outline of points, then sketches the whole page three ways. You can
+  mix the three by section. A tool or a short page still starts from one opening
+  screen.
+- **Behaviour change.** *Frame* asks more: what the page has to communicate,
+  whose page it is, how people arrive, why it matters to them, whether it stands
+  alone, and what varies between visits.
+- **Behaviour change.** A large movement is designed before the layout is fixed,
+  as rests and the passages between them. A scrolled sequence settles on a
+  nearby rest once the person lets go, and never while they scroll.
+- **Behaviour change.** Every change of content on the screen is given one of
+  four degrees of motion, the least of which feels instant.
+- **Behaviour change.** The production bar asks three more things: that a page is
+  composed and not stretched, that a page which explains or argues says early
+  what question it answers and why, and that kinds of picture are mixed only by
+  a rule the page shows.
+- **Added.** A guide to home pages, by the job each section does. Advice on
+  adding to a found picture, and on photographs beside drawn ones.
+- **Added.** `ui-build-reference` has `photograph_page.py`, which pictures a page
+  wherever a person might stop scrolling, and part-way through a change. It
+  needs Python Playwright.
+- **Fixed.** The page checks give fewer false readings, on motion, control
+  edges, logo links, navigation behind a menu, accordions and drawings laid over
+  a section. Text over a picture is now reported as unmeasured.
+- **Known limits.** The update passed a round of three new pages. The questions
+  on why a page exists and the rules on mixing pictures came out of that round.
+  Critics have tried their lines in the bar on finished pages, and no new page
+  has been designed with them yet. How settling should work by touch is not
+  described.
+
 ### 2026-12-29 — software-evaluation (four corrections to the JWT and TLS checks)
 
 - **Behaviour change.** `python-security-defaults/tls-capped-below-1-3` now

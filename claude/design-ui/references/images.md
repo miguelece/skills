@@ -48,6 +48,8 @@ None of these needs a key. Two need care when a script searches them:
 - **Cleveland** may refuse a script's default client; use `curl`.
 - **The Met** searches at `/public/collection/v1.1/search`, a page of results
   at a time. The older `/v1/search` is retired; `/v1/objects/` still answers.
+  A search for public domain works returns some that are not, so read
+  `isPublicDomain` on each object.
 
 If an address has moved, read the source's own documentation. Search slowly,
 and stop if it begins to refuse.
@@ -77,6 +79,16 @@ treatment. Choose one, and use it for the whole design.
 - **Let it fade into the ground.** Mask its edges, so no straight edge of the
   picture shows unless the design wants a framed one.
 - **Vary the scale.** One picture leads; the others are quieter.
+- **Draw an addition in the picture's own way, or leave it out.** Anything added
+  to a found picture, such as roots, ground or a shadow, is seen as part of it.
+  Match its line, shading and detail. Where that cannot be done, take the part
+  from the same source or change the idea.
+- **Mix kinds of picture on purpose.** An engraving, a photograph and flat
+  shapes on one page are a contrast people see. Let the mix return, with one
+  rule for which kind does what. A mix that happens once looks like a mistake.
+- **Give a photograph a way into a drawn page.** Hold it in something that
+  belongs there, such as a mount or a printed card, or give it the page's
+  colour. A bare rectangle on the ground is a hard join.
 - **Keep what it shows whole.** Where a panel or a column covers part of a
   picture, move the crop until the subject is clear of it, or let the panel
   cover only ground.
@@ -138,6 +150,8 @@ credit it needs. Then tell the builder:
 | Words over a picture need a local fix, tested at its worst spot | [NN/g][nng-text] | The authors' advice |
 | 4.5 to 1, or 3 to 1 for large text | [WCAG 2.2][wcag] | Standard |
 | One treatment makes mixed pictures a set | [NN/g][nng-set] | The authors' advice |
+| A small difference looks like a mistake, not a choice | [Smashing Magazine][smash] | The author's advice |
+| A photograph needs a way into a drawn page | None found | Judgement |
 | The sizes, and the test of taking it away | None found | Judgement |
 
 [cma]: https://openaccess-api.clevelandart.org/
@@ -149,4 +163,5 @@ credit it needs. Then tell the builder:
 [nng-photos]: https://www.nngroup.com/articles/photos-as-web-content/
 [nng-text]: https://www.nngroup.com/articles/text-over-images/
 [nng-set]: https://www.nngroup.com/articles/imagery-in-visual-design/
+[smash]: https://www.smashingmagazine.com/2014/09/design-principles-connecting-and-separating-elements-through-contrast-and-similarity/
 [wcag]: https://www.w3.org/TR/WCAG22/

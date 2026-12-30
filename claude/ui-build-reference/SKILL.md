@@ -74,15 +74,33 @@ A pattern whose evidence is `directional` is a lead, never a rule.
    - **With neither,** ask before installing anything. The default to propose
      is Python Playwright pinned to an exact version, vetted under the
      repository's or the user's own rules for installs.
-2. **Repair what fails alone.** A counted rule is a signal: repair it, or say
-   which setting asks for it and pass `--waive <id>`. A check under `errors`
-   was not measured, so test it by hand and never report it as passed.
-3. **Judge by eye what no script measures:** `references/craft-list.md`, and
+2. **Look at what moves,** where the page moves as it scrolls or its content
+   changes. The first command stops in many places down the page and back; the
+   second pictures one change before, part-way and after, and times it:
+
+   ```text
+   photograph_page.py stops --page <file or URL> --out <folder>
+   ```
+
+   ```text
+   photograph_page.py change --page <file or URL> --out <folder> \
+     --press <selector>
+   ```
+
+   In place of `--press`, give `--fill <selector> <value>` for a field or a
+   list, or `--scroll <from> <to>` for a passage that scrolling starts. Every
+   last picture of a stop is a composed screen, and each change takes about the
+   time its row in the specification gives.
+3. **Repair what fails alone.** A counted rule is a signal: repair it, or say
+   which setting asks for it and pass `--waive <id>`. A check under `errors`,
+   and what is counted under `unmeasured`, such as text over a picture, was not
+   measured, so test it by hand and never report it as passed.
+4. **Judge by eye what no script measures:** `references/craft-list.md`, and
    the `critic` list that `check_page.py rules --language <language>` prints.
-4. **Hold the screen to `references/production-bar.md`.** Its last item is
+5. **Hold the screen to `references/production-bar.md`.** Its last item is
    yours to perform: go through the whole path, with the keyboard too, and meet
    each state.
-5. **Report** what failed, what was repaired, what was waived and why, and where
+6. **Report** what failed, what was repaired, what was waived and why, and where
    the build departs from the specification.
 
 Passing the checks does not show that a design is good. They find faults.
