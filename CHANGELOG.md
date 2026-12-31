@@ -16,6 +16,36 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-30 — software-evaluation (whose token and whose key the JWT checks trust)
+
+- **Behaviour change.** Both JWT checks, `jwt-signature-not-verified` and
+  `jwt-claims-not-validated`, in the Go, Python and TypeScript security
+  defaults modules judge the access token behind a profile answer more
+  strictly. A match on its `aud` alone leaves the sign-in unresolved, where it
+  used to pass, and an encrypted answer passes only under a key derived from
+  the client secret. They now accept a client named by a token-information
+  endpoint or by the answer itself, a call that answers only for this
+  application's tokens, and a verified ID token paired with the answer.
+- **Behaviour change.** Both checks read a token URL, or a switch that turns
+  certificate checks off, from the environment the repository starts the
+  service with. A token fetched from an `http://` address found there is
+  reported, an internal host included. A loopback address is unresolved.
+- **Behaviour change.** Both checks pass a token from the server's own sign-in
+  call to a provider's API or to its own, one the server signed itself, and
+  one already verified on that path. `access-token-client-not-checked` takes
+  the same tokens as the server's own.
+- **Behaviour change.** `jwt-signature-not-verified` no longer counts a verify
+  whose key the token or the request supplied, unless the code ties that key
+  to one it trusts. It judges a decode behind a setting by the value the
+  setting ships with, and passes a decode that only refuses a token the
+  provider then accepts.
+- **Behaviour change.** The Go module reads the v3 releases of
+  `golang-jwt/jwt` and `dgrijalva/jwt-go`, in `jwt-algorithm-not-pinned` too.
+- **Known limits.** No check reports a verify whose key lookup gives an empty
+  key for an unknown key id, or a token fetched for a client the request
+  names. The changed text was tried by reading source alone, against no
+  running login service.
+
 ### 2026-12-30 — software-evaluation (a sign-in from any application's access token)
 
 - **Behaviour change.** The Go, Python and TypeScript security defaults modules

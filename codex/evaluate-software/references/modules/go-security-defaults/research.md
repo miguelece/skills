@@ -229,11 +229,11 @@ sources:
     url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.go-jose.go-jose.jwt.model.json
     date: 2026-11-28
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.6, 3.1.3.7, 3.1.3.8, 3.2.2.9, 3.2.2.11, 3.3.2.12, 3.3.3.6, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 8, 10.2, 12.2, 16.11, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3, 3.1.3.6, 3.1.3.7, 3.1.3.8, 3.2.2.9, 3.2.2.11, 3.3.2.12, 3.3.3.6, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 5.7, 8, 10.2, 12.2, 16.11, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: rfc-6749
-    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 10.16, misuse of an access token to impersonate the resource owner)"
+    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 3.2, the token endpoint; section 7, the resource server validates the token; section 10.9, ensuring endpoint authenticity; section 10.16, misuse of an access token to impersonate the resource owner)"
     url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
     date: 2026-12-29
   - id: rfc-6819
@@ -241,11 +241,11 @@ sources:
     url: https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
     date: 2026-12-29
   - id: rfc-9068
-    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the client_id claim; section 6, the client must not inspect the token)"
+    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the aud and client_id claims; section 3, the resource aud names; section 6, the client must not inspect the token)"
     url: https://www.rfc-editor.org/rfc/rfc9068.html
     date: 2026-12-30
   - id: cognito-verify-jwt
-    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token)"
+    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token; verification at each sign-in)"
     url: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
     date: 2026-12-29
   - id: cognito-access-token
@@ -276,6 +276,34 @@ sources:
     title: "Keycloak 26.8.4 source, RealmManager.java, setupAccountManagement"
     url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/services/managers/RealmManager.java
     date: 2026-12-21
+  - id: keycloak-26-8-4-audience-resolve
+    title: "Keycloak 26.8.4 source, AudienceResolveProtocolMapper.java, setAudience"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceResolveProtocolMapper.java
+    date: 2026-12-21
+  - id: zitadel-claims
+    title: "ZITADEL documentation, Claims (aud, the audience of the token)"
+    url: https://zitadel.com/docs/apis/openidoauth/claims
+    date: 2026-12-30
+  - id: zitadel-4-23-2-auth-request
+    title: "ZITADEL v4.23.2 source, internal/api/oidc/auth_request.go (audienceFromProjectID)"
+    url: https://github.com/zitadel/zitadel/blob/v4.23.2/internal/api/oidc/auth_request.go
+    date: 2026-12-22
+  - id: openid-connect-registration
+    title: "OpenID Connect Dynamic Client Registration 1.0 incorporating errata set 2 (section 3.2, client_secret)"
+    url: https://openid.net/specs/openid-connect-registration-1_0.html#RegistrationResponse
+    date: 2023-12-15
+  - id: rfc-7591
+    title: "RFC 7591: OAuth 2.0 Dynamic Client Registration Protocol, July 2015 (section 3.2.1, client_secret; section 5, self-asserted client metadata)"
+    url: https://www.rfc-editor.org/rfc/rfc7591.html
+    date: 2026-12-30
+  - id: singpass-jwks
+    title: "Singpass developer documentation, JSON Web Key Sets (JWKS)"
+    url: https://docs.developer.singpass.gov.sg/docs/technical-specifications/technical-concepts/json-web-key-sets-jwks
+    date: 2026-05-28
+  - id: rfc-8693
+    title: "RFC 8693: OAuth 2.0 Token Exchange, January 2020 (section 2.1, the server validates the subject token)"
+    url: https://www.rfc-editor.org/rfc/rfc8693.html#section-2.1
+    date: 2026-12-30
   - id: go-oauth2-v0-38-0-transport
     title: "golang.org/x/oauth2 v0.38.0 source, internal/transport.go (ContextClient)"
     url: https://github.com/golang/oauth2/blob/v0.38.0/internal/transport.go
@@ -509,7 +537,7 @@ sources:
     url: https://www.googleapis.com/discovery/v1/apis/oauth2/v2/rest
     date: 2026-12-30
   - id: google-openid-connect
-    title: "Google for Developers, OpenID Connect (the sub claim)"
+    title: "Google for Developers, OpenID Connect (the sub claim; validating an ID token)"
     url: https://developers.google.com/identity/openid-connect/openid-connect
     date: 2026-11-19
   - id: google-openid-configuration
@@ -620,6 +648,58 @@ sources:
     title: "go-github v94.0.0 source, github/users.go (UsersService.Get)"
     url: https://github.com/google/go-github/blob/v94.0.0/github/users.go
     date: 2026-12-23
+  - id: jwt-go-v3-2-0-parser
+    title: "dgrijalva/jwt-go v3.2.0 source, parser.go (Parser.ValidMethods, SkipClaimsValidation, ParseWithClaims, ParseUnverified)"
+    url: https://github.com/dgrijalva/jwt-go/blob/v3.2.0/parser.go
+    date: 2018-03-08
+  - id: jwt-go-v3-2-0-map-claims
+    title: "dgrijalva/jwt-go v3.2.0 source, map_claims.go (MapClaims.VerifyAudience, Valid); claims.go (StandardClaims.Valid) read beside it"
+    url: https://github.com/dgrijalva/jwt-go/blob/v3.2.0/map_claims.go
+    date: 2018-03-08
+  - id: jwt-go-v3-2-0-hmac
+    title: "dgrijalva/jwt-go v3.2.0 source, hmac.go (SigningMethodHMAC.Verify); rsa.go and ecdsa.go read beside it"
+    url: https://github.com/dgrijalva/jwt-go/blob/v3.2.0/hmac.go
+    date: 2018-03-08
+  - id: golang-jwt-v3-2-2-parser
+    title: "golang-jwt/jwt v3.2.2 source, parser.go (Parser.ValidMethods, SkipClaimsValidation, ParseWithClaims, ParseUnverified)"
+    url: https://github.com/golang-jwt/jwt/blob/v3.2.2/parser.go
+    date: 2021-07-30
+  - id: golang-jwt-v3-2-2-map-claims
+    title: "golang-jwt/jwt v3.2.2 source, map_claims.go (MapClaims.VerifyAudience, Valid); claims.go (StandardClaims.Valid), hmac.go, rsa.go and ecdsa.go read beside it"
+    url: https://github.com/golang-jwt/jwt/blob/v3.2.2/map_claims.go
+    date: 2021-07-30
+  - id: golang-jwt-v4-0-0-parser
+    title: "golang-jwt/jwt v4.0.0 source, parser.go (ParseWithClaims, ParseUnverified)"
+    url: https://github.com/golang-jwt/jwt/blob/v4.0.0/parser.go
+    date: 2021-08-03
+  - id: jwt-go-audience-advisory
+    title: "GitHub Advisory GHSA-w73w-5m7g-f7qc, CVE-2020-26160: authorization bypass in github.com/dgrijalva/jwt-go"
+    url: https://github.com/advisories/GHSA-w73w-5m7g-f7qc
+    date: 2021-05-18
+  - id: gorilla-sessions-v1-4-0-store
+    title: "gorilla/sessions v1.4.0 source, store.go (CookieStore, FilesystemStore)"
+    url: https://github.com/gorilla/sessions/blob/v1.4.0/store.go
+    date: 2024-08-20
+  - id: rfc-7515
+    title: "RFC 7515: JSON Web Signature (section 4.1.6, the x5c header)"
+    url: https://www.rfc-editor.org/rfc/rfc7515.html
+    date: 2015-05-15
+  - id: cognito-initiate-auth
+    title: "Amazon Cognito user pools API reference, InitiateAuth (AuthenticationResult)"
+    url: https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_InitiateAuth.html
+    date: 2026-12-30
+  - id: firebase-auth-rest
+    title: "Firebase Auth REST API (sign in with email and password; exchange a refresh token for an ID token)"
+    url: https://firebase.google.com/docs/reference/rest/auth
+    date: 2026-12-18
+  - id: supabase-js-2-121-0-auth
+    title: "supabase-js v2.121.0 source, packages/core/auth-js/src/GoTrueClient.ts (signInWithPassword, getSession)"
+    url: https://github.com/supabase/supabase-js/blob/v2.121.0/packages/core/auth-js/src/GoTrueClient.ts
+    date: 2026-12-21
+  - id: aws-sdk-endpoints
+    title: "AWS SDKs and Tools reference guide, Service-specific endpoints (AWS_ENDPOINT_URL, endpoint_url)"
+    url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
+    date: 2026-12-30
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -969,7 +1049,8 @@ findings:
       `client_id` too, and an `aud` only where the application asked for a
       resource binding, which names the API the token is for and not the
       application. So a comparison of `client_id` with the application's own
-      client id shows whom such a token was issued to.
+      client id shows whom such a token was issued to. The RFC's `aud` is a
+      claim of its own, the resource the token is for (sections 2.2 and 3).
     confidence: strong
     sources: [rfc-9068, cognito-verify-jwt, cognito-access-token]
   - id: token-endpoint-channel-carries-the-access-token-too
@@ -1019,15 +1100,21 @@ findings:
       `Config.Token` always sends its own request.
     confidence: evidenced
     sources: [zitadel-oidc-v3-57-1-relying-party, go-oauth2-v0-38-0-oauth2, go-oauth2-v0-38-0-clientcredentials]
-  - id: an-encrypted-response-is-encrypted-to-its-client
+  - id: only-a-secret-derived-key-is-one-clients-own
     claim: >-
-      OpenID Connect Core section 10.2 has a provider encrypt to a key the
-      recipient publishes or the client secret it shares with it, and section
-      5.3.2 lets a UserInfo response be encrypted, so a response this
-      application's key decrypts was made for this application's client. That
-      last step is the module's reading, not a sentence of the specification.
+      OpenID Connect Core section 10.2 has a provider encrypt to a public key
+      the recipient publishes, or with a key derived from the client secret it
+      shares with it. A provider must not give the same secret to two clients
+      (OpenID Connect Dynamic Client Registration section 3.2, and RFC 7591
+      section 3.2.1), so, by the module's reading, a response under a key
+      derived from it was made for this client. A public key says less: RFC 7591
+      section 5 has a server treat what a client registers, outside a software
+      statement, as self-asserted, and Singpass documents that one key set can
+      be reused across several integrations. That another application could
+      register this one's published key is the module's reading. No page read
+      says whether a provider refuses that, and none was tried.
     confidence: directional
-    sources: [openid-connect-core]
+    sources: [openid-connect-core, openid-connect-registration, rfc-7591, singpass-jwks]
   - id: keycloak-account-audience-is-in-other-clients-tokens
     claim: >-
       Keycloak adds roles of its built-in `account` client to every realm's
@@ -1037,6 +1124,28 @@ findings:
       which application the token was issued to.
     confidence: evidenced
     sources: [keycloak-26-8-4-audience, keycloak-26-8-4-realm-manager]
+  - id: a-client-id-in-aud-may-be-another-clients-token
+    claim: >-
+      An access token's `aud` can hold the id of a client it was not issued to.
+      Keycloak's Audience Resolve mapper adds each client the token holds a role
+      of and skips the one it was issued to. ZITADEL documents that all client
+      ids and the project id are included by default, and its source adds the
+      ids of the project's applications. So an application's own client id there
+      does not show that the token was issued to it.
+    confidence: evidenced
+    sources: [keycloak-26-8-4-audience-resolve, zitadel-claims, zitadel-4-23-2-auth-request]
+  - id: a-resource-server-must-validate-the-access-token
+    claim: >-
+      RFC 6749 section 7 requires a resource server to validate the access token
+      it is sent, and OpenID Connect Core makes the UserInfo endpoint a resource
+      that one protects (section 5.3), so a token a conforming provider's answer
+      accepts is one it issued. An introspection endpoint answers a properly
+      authorized query about an invalid token with `active` set to false and not
+      with an error (RFC 7662 section 2.2), so its 200 status alone accepts
+      nothing. A server asked to exchange a token must validate it too (RFC 8693
+      section 2.1).
+    confidence: strong
+    sources: [rfc-6749, openid-connect-core, rfc-7662, rfc-8693]
   - id: go-oauth2-sends-with-the-context-client-or-the-default
     claim: >-
       `golang.org/x/oauth2` sends a token request with the `http.Client` its
@@ -1484,6 +1593,111 @@ findings:
       compares the audience only where it is given one that is not empty.
     confidence: evidenced
     sources: [go-oidc-v3-22-0-verify, go-google-api-v0-319-0-idtoken]
+  - id: the-token-endpoint-must-be-reached-over-tls
+    claim: >-
+      OpenID Connect Core requires TLS for communication with the token
+      endpoint (section 3.1.3). RFC 6749 has the authorization server
+      require TLS on requests to it (section 3.2) and has the client
+      validate the server's certificate, to prevent a man in the middle
+      (section 10.9). Neither passage makes an exception for an internal
+      network.
+    confidence: evidenced
+    sources: [openid-connect-core, rfc-6749]
+  - id: sign-in-apis-return-tokens-to-the-server-that-calls-them
+    claim: >-
+      Amazon Cognito's `InitiateAuth` returns the ID, access and refresh
+      tokens in its own response, or a challenge where the user must pass
+      one first. Firebase's `accounts:signInWithPassword` returns an ID
+      token in its response, and its token exchange returns one for a
+      refresh token. Supabase's `signInWithPassword` posts the password to
+      the project's `/token` address and returns the session that answers
+      it, while its `getSession` reads the session from the client's
+      storage, and its documentation says that on a server the user in it
+      must not be trusted where that storage is cookies or request
+      headers.
+    confidence: evidenced
+    sources: [cognito-initiate-auth, firebase-auth-rest, supabase-js-2-121-0-auth]
+  - id: sources-differ-on-verifying-a-sign-in-calls-token
+    claim: >-
+      Google's guide asks for every ID token to be validated on the server
+      unless it is known to have come directly from Google. OpenID Connect
+      Core waives the signature only for an ID token from the token
+      endpoint (section 3.1.3.7), and Amazon Cognito's guide has an
+      application verify tokens at each sign-in. So no source read says
+      outright that a token in the answer of a provider's sign-in API may
+      go unverified; the module reads it as it reads the token endpoint's,
+      because the server opened the channel and no request writes the
+      answer.
+    confidence: directional
+    sources: [google-openid-connect, openid-connect-core, cognito-verify-jwt]
+  - id: an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code
+    claim: >-
+      An AWS SDK that supports the setting, such as Go V2, JavaScript 3.x
+      or Boto3 but not Go V1 or JavaScript 2.x, calls the service's own
+      endpoint unless a client option, the `endpoint_url` setting of its
+      shared configuration file or the `AWS_ENDPOINT_URL` or
+      `AWS_ENDPOINT_URL_<SERVICE>` environment variables give another,
+      which may be an `http://` address.
+      `AWS_IGNORE_CONFIGURED_ENDPOINT_URLS` turns the file and environment
+      settings off.
+    confidence: evidenced
+    sources: [aws-sdk-endpoints]
+  - id: an-account-is-an-issuer-and-a-subject-together
+    claim: >-
+      OpenID Connect Core section 5.7 has a client identify an account by
+      `iss` and `sub` together, since `sub` is unique only within its
+      issuer.
+    confidence: evidenced
+    sources: [openid-connect-core]
+  - id: a-key-a-token-carries-needs-its-own-proof
+    claim: >-
+      RFC 7515 lets a token carry its signer's certificate chain in the
+      `x5c` header and requires the recipient to validate that chain and
+      refuse one that fails (section 4.1.6). RFC 9449 has the server
+      verify a DPoP proof with the public key in the proof's own `jwk`
+      header and, beside an access token, confirm that the token is bound
+      to that key (section 4.3). RFC 8725 requires that the keys belong to
+      the token's issuer (section 3.8).
+    confidence: evidenced
+    sources: [rfc-7515, rfc-9449, rfc-8725]
+  - id: jwt-go-v3-reads-as-golang-jwt-v4-does
+    claim: >-
+      `github.com/dgrijalva/jwt-go` v3.2.0 and `github.com/golang-jwt/jwt`
+      v3.2.2 share one `parser.go`, which v4.0.0 took over unchanged but
+      for comments: `ParseUnverified` checks no signature,
+      `ParseWithClaims` verifies with the key function's key, an algorithm
+      list is the `Parser`'s `ValidMethods` field, and
+      `SkipClaimsValidation` turns the claim checks off. Their HMAC, RSA
+      and ECDSA methods each refuse a key of another type. Their claims
+      check `exp`, `iat` and `nbf` when present, against `jwt.TimeFunc`,
+      and never `aud`.
+    confidence: evidenced
+    sources: [jwt-go-v3-2-0-parser, jwt-go-v3-2-0-map-claims, jwt-go-v3-2-0-hmac, golang-jwt-v3-2-2-parser, golang-jwt-v3-2-2-map-claims, golang-jwt-v4-0-0-parser]
+  - id: jwt-go-v3-reads-an-audience-list-as-none
+    claim: >-
+      In `dgrijalva/jwt-go` up to 3.2.0, `MapClaims.VerifyAudience` reads
+      `aud` only as a string, so a token whose `aud` is a list is read as
+      one with none: the call passes it unless its `required` argument is
+      true, and refuses it when it is. CVE-2020-26160 names the flaw,
+      which `golang-jwt/jwt` 3.2.1 fixed.
+    confidence: evidenced
+    sources: [jwt-go-v3-2-0-map-claims, jwt-go-audience-advisory, golang-jwt-v3-2-2-map-claims]
+  - id: go-oidc-verify-checks-the-signature-unless-told-not-to
+    claim: >-
+      `go-oidc` v3.22.0's `IDTokenVerifier.Verify` checks the token's
+      signature against its key set and refuses a mismatch, unless its
+      `Config` sets `InsecureSkipSignatureCheck`, which returns the token
+      with no signature check.
+    confidence: evidenced
+    sources: [go-oidc-v3-22-0-verify]
+  - id: gorilla-cookie-store-keeps-the-session-on-the-client
+    claim: >-
+      `gorilla/sessions`' `CookieStore` keeps the whole session in a
+      cookie, authenticated and optionally encrypted with the store's
+      keys, while its `FilesystemStore` keeps the data on the server and
+      only an id in the cookie.
+    confidence: evidenced
+    sources: [gorilla-sessions-v1-4-0-store]
 ---
 
 # Research: Go security defaults
@@ -1550,9 +1764,19 @@ names, and to say where such a token stops being the server's own. A check of an
 access token whose client goes unchecked before a sign-in was added last, the
 same way, read on 2026-12-30 at RFC 6749, RFC 7662, RFC 9700 and OpenID Connect
 Core, each named provider's own pages, the published advisories the findings
-cite and the source of the libraries the `evidence` names. A provider page that
-shows when it was last updated is dated so, each library source and advisory as
-published, and the rest as read.
+cite and the source of the libraries the `evidence` names. Both JWT checks were
+then corrected again, approved the same way, to judge whose access token it is
+in the words of the check of the token's client, read in OpenID Connect Core and
+its Dynamic Client Registration, RFC 6749, RFC 7591, RFC 7662, RFC 8693, RFC
+9068, Keycloak's and ZITADEL's source, and ZITADEL's and Singpass's pages. Both
+JWT checks were then corrected once more, approved the same way, to judge the
+address a token is fetched from by the value the repository starts the service
+with, to pass a token from the server's own sign-in call to a provider's API or
+its own, one it signed itself and one already verified on the path, and to name
+more verifying calls, read in OpenID Connect Core, RFC 6749, the providers' and
+SDKs' own pages and the source of the libraries the `evidence` names. A provider
+page that shows when it was last updated is dated so, each library source and
+advisory as published, and the rest as read.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -1669,30 +1893,30 @@ repositories.
   returned, logged in, granted or written to before the verify succeeds, or on
   its failure path, is reported. A claim that chooses among keys an attacker may
   hold, such as a tenant that holds its own signing key, is section 3.8's
-  binding of key to issuer, which this check does not read for `iss` either. So
-  the `evidence` follows the claims to an identity or authorization decision and
-  requires no verifying parse of the same token on the path, the rule both
-  sibling modules' check of the same name applies. A `go-jose` payload read
-  unverified counts only when it is decoded as claims, since a JWS can carry
-  content that is not a JWT. A service behind a gateway that verified the token
-  is the common legitimate case the code cannot confirm, so it is unresolved.
-  `jwx` is kept though CodeQL does not model it, because its page states the
-  skip as plainly as the other two do. CodeQL's models name the packages without
-  a major-version suffix, and how its matching treats `/v4` or `/v5` was not
-  read, so the module does not lean on the scanner's coverage of any one
-  version. One source exempts a token outright: OpenID Connect lets a validated
-  TLS channel to the token endpoint stand in for the signature of an ID token
-  the client fetched there itself, and for no other ID token, so a token traced
-  to the server's own token request is not reported, while one a client posts
-  after signing in elsewhere is. The channel is the condition, so a client that
-  sets `InsecureSkipVerify` or a token URL written `http://` undoes the
-  exemption. Where the `oauth2` context carries no client, the default one is
-  read, and its default transport with it, since a program can change either for
-  every request. The access token in the same response is exempt with it, by the
-  module's reasoning rather than a sentence of the specification: the defect is
-  a token an attacker wrote, and the channel that vouches for one field of the
-  response vouches for the field beside it. Core makes `at_hash` optional in a
-  hybrid flow's token response for that reason, while its waiver names the ID
+  binding of key to issuer, which this check reads only where the token supplies
+  the key or its address. So the `evidence` follows the claims to an identity or
+  authorization decision and requires no verifying parse of the same token on
+  the path, the rule both sibling modules' check of the same name applies. A
+  `go-jose` payload read unverified counts only when it is decoded as claims,
+  since a JWS can carry content that is not a JWT. A service behind a gateway
+  that verified the token is the common legitimate case the code cannot confirm,
+  so it is unresolved. `jwx` is kept though CodeQL does not model it, because
+  its page states the skip as plainly as the other two do. CodeQL's models name
+  the packages without a major-version suffix, and how its matching treats `/v4`
+  or `/v5` was not read, so the module does not lean on the scanner's coverage
+  of any one version. One source exempts a token outright: OpenID Connect lets a
+  validated TLS channel to the token endpoint stand in for the signature of an
+  ID token the client fetched there itself, and for no other ID token, so a
+  token traced to the server's own token request is not reported, while one a
+  client posts after signing in elsewhere is. The channel is the condition, so a
+  client that sets `InsecureSkipVerify` or a token URL written `http://` undoes
+  the exemption. Where the `oauth2` context carries no client, the default one
+  is read, and its default transport with it, since a program can change either
+  for every request. The access token in the same response is exempt with it, by
+  the module's reasoning rather than a sentence of the specification: the defect
+  is a token an attacker wrote, and the channel that vouches for one field of
+  the response vouches for the field beside it. Core makes `at_hash` optional in
+  a hybrid flow's token response for that reason, while its waiver names the ID
   token alone and Amazon Cognito's guide asks for every access token's signature
   to be checked, so the finding is marked directional. RFC 9068 tells a client
   not to read an access token at all, but because its format may change, which
@@ -1721,35 +1945,150 @@ repositories.
   match with the `at_hash` of an ID token whose signature the code verified,
   since the issuer's signature then covers it; `go-oidc`'s method refuses a
   missing `at_hash` and `zitadel/oidc`'s accepts one, so the `evidence` names
-  both. A switch read from configuration is judged by the value the repository
-  starts the service with, else by the code's own default, which for a Go `bool`
-  nothing sets is false, and a token URL taken from a discovery document leaves
-  the case unresolved, since the code read does not show its scheme, as does a
-  placeholder or a `localhost` default, which no deployment is shown to use. A
-  switch or URL the code shows to fail decides the case even where the other
-  cannot be read. A signed UserInfo response the server fetched itself is exempt
-  by the same reasoning, though it is no ID token: OpenID Connect requires TLS
-  for every call to the UserInfo endpoint, makes a certificate check of the
-  responding provider the first step in validating any UserInfo response, and
-  asks for a signed one's signature only as a recommended addition, while its
-  default response is plain JSON trusted on that check alone. A response traced
-  to the server's own request there is therefore tied to the issuer, and one
-  traced to the request, such as one a browser posts, is still reported. The
-  `evidence` names its conditions by reference to the token-endpoint case's, so
-  one list governs both channels. The response's `sub` is not required to match
-  the ID token's: that comparison guards against a response about another user,
-  not a forged one. The exemption also asks whose access token fetched the
-  response, since the channel shows who answered and not whom the token was
-  issued to: a backend that forwards a token the caller sent accepts one issued
-  to any other application of the provider. It holds where the token is the
-  server's own, or where the code compares the token's client, the response's
-  `aud` or a validated ID token's `sub` before it grants a session or access, or
-  reads only a response encrypted to its own key, since requiring its own token
-  alone would report code that makes the comparison, and requiring the
-  comparison alone would report code that uses its own token, which OpenID
-  Connect allows. A token whose origin, or whose comparison, cannot be read, one
-  a gateway supplies, or one got by exchanging the caller's, leaves the case
-  unresolved. `go-oidc`'s `Provider.UserInfo` verifies a signed response itself,
+  both. A switch or a token URL read from configuration is judged by the value
+  the repository starts the service with, a fallback written in its compose file
+  included, else by the code's own default, which for a Go `bool` nothing sets
+  is false. An `http://` address found that way is reported, one that names
+  another container included: OpenID Connect Core and RFC 6749 require TLS at
+  the token endpoint and make no exception for an internal network, on which
+  whoever can answer the request writes the token. Two things speak against it.
+  A compose file is often for development, and code whose own default is
+  `https://` is now reported for the address its compose file gives. The module
+  takes the declared start because it is the one deployment the code read shows.
+  A placeholder or a loopback address read from configuration shows no
+  deployment, so it is unresolved, while a loopback `http://` address the code
+  writes, with nothing to replace it, is what runs, and fails. A start that
+  gives only such an address says nothing against another start's, which
+  decides. Two declared starts of one service that give different answers are
+  unresolved too, since neither says which is deployed, and a Helm chart or
+  Kubernetes manifest is not read as one, a limit kept rather than researched. A
+  URL taken from a discovery document at run time leaves the case unresolved,
+  since the code read does not show its scheme, and the address the document
+  itself came from is not judged. A switch or URL the code shows to fail ends
+  the exemption even where another of its conditions cannot be read, but not the
+  case where a verify may sit in a step whose source cannot be read. A tenant or
+  realm in a URL's path is judged as its host is, since where many tenants share
+  a host, whoever runs the tenant the request names writes its tokens' claims.
+  One the request names still passes where the code finds the account by that
+  tenant together with the subject, or by the issuer the token names, the pair
+  OpenID Connect ties an account to, and gives access only inside it. A host the
+  request names has no such pass, since whoever runs it writes the token's
+  issuer too. A sign-in, sign-up, challenge or refresh call the server sends to
+  the provider's own API, or to the login route of the application's own API, is
+  read as the token request is, since the server opened that channel too and no
+  request writes its answer. The sources are split. Google's guide asks for an
+  ID token to be validated unless it is known to have come directly from Google,
+  while OpenID Connect Core waives the signature for the token endpoint alone
+  and Amazon Cognito's guide has a token verified at each sign-in, so the
+  finding is marked directional, and for the application's own API no source
+  says more than that general rule. Such a call that exchanges a token the
+  request supplies is unresolved, as any exchange is, and a session read back
+  from the request, as Supabase's `getSession` does on a server, is the
+  request's. An SDK that builds its own `https://` address passes for the region
+  or project the configuration gives it, and not for one the request gives,
+  which is a host by another name. A token the code signs itself passes with the
+  source its claims came from where it is read back from a place only such
+  tokens are written to, since no one else can write there. A session whose data
+  the client holds, such as `gorilla/sessions`' `CookieStore`, is a cookie and
+  not such a store. An unverified read of a stored one that has since lapsed is
+  reported by neither JWT check, since the signature check asks only who wrote
+  the token and the claims check reads only a verify; a `go-jose` `Claims` call
+  on it with no later check of its time claims is still the claims check's,
+  while the forms that turn validation off read only a token traced to the
+  request. An unverified parse of a token a verifying parse on the same path has
+  accepted reads claims the key holder signed, so it is not reported, a
+  middleware's verifying parse included, as long as both read the same value; a
+  route the middleware skips, or a second token beside the first, has no such
+  verifying parse. A verifying parse counts only with a key the token does not
+  supply. One fetched from the address in the token's own `iss`, compared with
+  no known issuer, is a key its writer chose: RFC 8725, section 3.8, requires
+  the keys to belong to the issuer and, where the token names a subject, says
+  that validating it may include confirming that the application trusts the
+  issuer, and section 3.10, for a `jku` or `x5u` address and against request
+  forgery, suggests matching it to a list of allowed locations. A key set kept
+  by `kid` alone lets one issuer's key verify another's token, so a key is not
+  kept where a token naming another address can pick it. The other ways a token
+  may bring its key are this module's own reasoning, each a case where a token's
+  writer gains nothing: a key equal to one already held is that key; one vouched
+  for by a statement a held key signed is as good as the statement; and where
+  the address is itself the identity taken from the token, as with a DID whose
+  document gives the key, or belongs to an issuer the account is found by
+  together with the subject, whoever holds the key can only name themself, as
+  long as no other claim finds an account or gives access. A tenant in the
+  address of a host the code gives, or a single label in front of a domain it
+  gives, is judged as one in a token URL is, since the provider there holds
+  every tenant's keys. A key in the token's own `x5c` header is trusted where
+  its chain, which RFC 7515 has the recipient validate, ends at a root the code
+  holds, each signer a certificate authority, or where the code holds that
+  certificate itself, whole or by its fingerprint, and a DPoP proof is verified
+  with the key it carries, as RFC 9449 has it. A decode only a setting turns on,
+  a verify a setting turns off and claims that decide only behind a setting are
+  each judged by the value the repository runs with, as an insecure default is
+  the weakness CWE-1188 names. Where that value keeps the claims from every
+  decision, nothing is reported, and the check says nothing about the day the
+  setting changes. A switch nothing sets is read as the code reads an unset one,
+  while a key or a role name nothing sets leaves the case unresolved, since a
+  deployment has to give one. A start that leaves a whole feature off says
+  nothing of how the feature behaves where another start turns it on, so the
+  second decides, while two starts that treat the same token in two ways stay
+  unresolved. A record kept in a database, such as an identity provider an
+  operator adds, is data and not a setting, so a branch that waits for one is
+  traced. `golang-jwt/jwt` v3 and `dgrijalva/jwt-go` v3 are read with v4, since
+  the two share one parser that v4.0.0 took over and later v4 releases keep the
+  calls and refusals of; `dgrijalva/jwt-go`'s v4 preview was read only far
+  enough to see that it differs, so it stays unresolved. `go-oidc`'s
+  `IDTokenVerifier.Verify` counts as a verifying parse unless its `Config` turns
+  the signature check off. A call through any other library counts where its
+  source, read, shows it verifies, and its claims are unresolved otherwise. A
+  signed UserInfo response the server fetched itself is exempt by the same
+  reasoning, though it is no ID token: OpenID Connect requires TLS for every
+  call to the UserInfo endpoint, makes a certificate check of the responding
+  provider the first step in validating any UserInfo response, and asks for a
+  signed one's signature only as a recommended addition, while its default
+  response is plain JSON trusted on that check alone. A response traced to the
+  server's own request there is therefore tied to the issuer, and one traced to
+  the request, such as one a browser posts, is still reported. The `evidence`
+  names its conditions by reference to the token-endpoint case's, so one list
+  governs both channels. The response's `sub` is not required to match the ID
+  token's: that comparison guards against a response about another user, not a
+  forged one. The exemption also asks whose access token fetched the response,
+  since the channel shows who answered and not whom the token was issued to: a
+  backend that forwards a token the caller sent accepts one issued to any other
+  application of the provider. It holds where the token is the server's own, or
+  where one of five checks shows, before a session or access is granted, that
+  the provider issued it to this application, since requiring its own token
+  alone would report code that makes the check, and requiring the check alone
+  would report code that uses its own token, which OpenID Connect allows. The
+  five are the provider's own word on the token's client, the response's `aud`,
+  a call that answers only for this application's tokens, an ID token issued to
+  it and either tied to the response or the token or the only source of the
+  user, and a response encrypted under a key derived from its client secret. An
+  `aud` on the access token is not among them, because it names an API, and
+  Keycloak and ZITADEL put other clients' ids there; a match on it alone leaves
+  a sign-in unresolved, unless it names the provider's own API, which is no
+  match, or the provider documents that no other client's token carries that
+  value, which counts. It counts too for an API that identifies its own caller
+  and creates nothing. A response encrypted to a public key is not either, since
+  another client could register that key. A response the code also reads as
+  plain JSON is judged branch by branch, the plain one by the check of the
+  token's client, so one flaw is reported once. An API that identifies its
+  caller by a signed response, with none of the five and no `aud` match, is
+  reported, though the same API reading a plain response is read by none of the
+  three: the JWT checks start from a decode, and the check of the token's client
+  from a sign-in. A framework is judged by the path the code uses, not by what
+  else its package can do. A token whose origin, or whose check, cannot be read,
+  one a gateway supplies, or one got by exchanging the caller's, leaves the case
+  unresolved, since a check of the new token says nothing about the old one's
+  client. An exchange counts where the caller's own token passed a check, or the
+  provider documents that it refuses another client's. An unverified decode that
+  only refuses an access token, or only picks one of the providers the server
+  lists, passes whatever form the response takes, because the provider that is
+  then sent the same token refuses a forged one. An ID token the provider's own
+  endpoint checked has had its signature checked there, so its other claims pass
+  too once the code compares its audience. A role or group read from an access
+  token decoded that way is still reported, though the provider accepted the
+  token, since no source read says that such a claim may grant access
+  unverified. `go-oidc`'s `Provider.UserInfo` verifies a signed response itself,
   so this check does not report it, and the check of the token's client asks
   whose token it was given. The claims check states the same condition in the
   same words, because each check is applied on its own; where a response to a
@@ -1819,8 +2158,12 @@ repositories.
   both, since it holds the compared time still. An injected clock whose source
   is not read leaves the case unresolved, as the TypeScript module reads one.
   `golang-jwt/jwt` v4 has no leeway, so only v5's option is named.
-  `golang-jwt/jwt` checks `exp` whenever the token carries it, so a call that
-  only omits `WithExpirationRequired` is not reported, as the Python module
+  `golang-jwt/jwt` v3 and `dgrijalva/jwt-go` v3 are read as v4 is, since their
+  claims check the same fields and never `aud`. `dgrijalva/jwt-go` 3.2.0 reads
+  an `aud` list as absent, the flaw CVE-2020-26160 names, but `VerifyAudience`
+  with a true second argument then refuses the token, so the same call clears it
+  there. `golang-jwt/jwt` checks `exp` whenever the token carries it, so a call
+  that only omits `WithExpirationRequired` is not reported, as the Python module
   rules for PyJWT's `require`. `jwx`'s page does not say whether a missing `exp`
   is refused, so no form rests on it. `go-jose` v3 names its audience field
   `Audience`, and v4 `AnyAudience`, so the `evidence` names both. A token the
@@ -1837,16 +2180,22 @@ repositories.
   audience, which the code checked, then names the client both were issued to.
   The request must not name the client the token is fetched for, unless the
   server's own secret goes with the request, or a page that signed the user in
-  to another client could pass its code here. A signed UserInfo response the
-  server fetched itself is exempt the same way and under the same conditions,
-  under every form, as long as the access token that fetched it is the server's
-  own or is shown to be issued for this application, the condition the signature
-  check states: no one presents such a response, or the code has refused any
-  fetched with another application's token. A response to a token the caller
-  sent is presented by that caller, so it is reported, the attack this check's
-  audience form exists for. OpenID Connect lists no `aud` or `exp` check among
-  the steps that validate a UserInfo response, but has a signed one's `aud` be
-  or include the client's own id, so skipping that comparison departs from the
+  to another client could pass its code here. The channel, a sign-in call to the
+  provider's own API or the application's own, and a URL's tenant are judged as
+  the signature check judges them, in the same words, since each check is
+  applied on its own. The clients an ID token's audience is accepted for must
+  stand in a list no user can add to, or anyone could add the client the token
+  was issued to, and that ID token's own verify is still read by this check
+  where only its `at_hash` is used. A signed UserInfo response the server
+  fetched itself is exempt the same way and under the same conditions, under
+  every form, as long as the access token that fetched it is the server's own or
+  is shown to be issued for this application, the condition the signature check
+  states: no one presents such a response, or the code has refused any fetched
+  with another application's token. A response to a token the caller sent is
+  presented by that caller, so it is reported, the attack this check's audience
+  form exists for. OpenID Connect lists no `aud` or `exp` check among the steps
+  that validate a UserInfo response, but has a signed one's `aud` be or include
+  the client's own id, so skipping that comparison departs from the
   specification's letter only where the server's own token leaves no attack in
   reach. An OpenID Connect `id_token_hint` read at the provider's logout
   endpoint with its expiry unchecked is exempt when its signature, issuer and
@@ -1903,14 +2252,16 @@ repositories.
   default adds each client the token holds a role of except the one it was
   issued to, so this application's own id there can mark another client's token,
   and Open WebUI's fix leaves `aud` out because it names resource servers and
-  not the client. An encrypted answer is not named as a check, because no page
-  read says that the key it is encrypted to shows which client the token was
-  issued to. `go-oidc`'s `Provider.UserInfo` verifies a signed answer and reads
-  a plain one, and the code does not show which came, so this check reads it and
-  the claims check no longer names it as unresolved. **Severity `high`**,
-  matching the claims check's audience form: the attacker needs a token the
-  provider issued for the victim, which any other application of that provider
-  holds once the victim signs in to it.
+  not the client. An encrypted answer is not named as a check here, because no
+  page read says that the public key it is encrypted to shows which client the
+  token was issued to; the JWT checks, which read an answer the code decodes,
+  name the one a key derived from the client secret opens. `go-oidc`'s
+  `Provider.UserInfo` verifies a signed answer and reads a plain one, and the
+  code does not show which came, so this check reads it and the claims check no
+  longer names it as unresolved. **Severity `high`**, matching the claims
+  check's audience form: the attacker needs a token the provider issued for the
+  victim, which any other application of that provider holds once the victim
+  signs in to it.
 - **bcrypt input past 72 bytes.** The candidate was input that can pass the
   limit, such as a concatenated string. bcrypt reads only 72 bytes, and
   `x/crypto` silently dropped the rest until v0.5.0, which returns
@@ -2061,6 +2412,10 @@ success path it rests on are read where they are.
 - **An ID token checked by a provider's token-information endpoint alone**, with
   its `aud` compared with nothing. The token is not an access token, and the
   code decodes nothing for the JWT checks to read.
+- **A token fetched for a client the request names.** A token the server fetched
+  for a client the request names is read by neither where the code decodes it
+  unverified: the signature check passes it, as it passes any token of the
+  server's own request, and the claims check reads only a verify.
 - **A caller who names their own identity**, by an id or email the server takes
   with no token checked at all, which is a different defect.
 - **XML parsed through a cgo binding to libxml2** or another third-party
@@ -2068,10 +2423,10 @@ success path it rests on are read where they are.
 - **A `GenerateFromPassword` error that is discarded**, which the Go error
   handling module reads, and **pre-hashing before bcrypt**, for the reason
   above.
-- **A JWT library other than those read**, `gopkg.in/square/go-jose.v2`,
-  `dgrijalva/jwt-go` and `jwx` v4 included, whose unverified calls and
-  claim defaults no source read states, so each JWT check names a call
-  through one as unresolved.
+- **A JWT library other than those read**, `gopkg.in/square/go-jose.v2`, the v4
+  preview of `dgrijalva/jwt-go` and `jwx` v4 included. Each JWT check names a
+  call through one as unresolved, except that the signature check passes one
+  whose source, read, shows it verifies.
 - **A `GODEBUG` set in the environment at run time**, such as
   `GODEBUG=randautoseed=0` in a deployment file or a shell. It is not part
   of the program the static phase reads and may differ between

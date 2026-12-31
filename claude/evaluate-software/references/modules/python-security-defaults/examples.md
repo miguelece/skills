@@ -284,6 +284,94 @@ async def callback(request: Request) -> Response:
     return sessions.start_with_roles(_roles_of(response.json()["access_token"]))
 ```
 
+**Bad, a token URL the compose file writes `http://`.** The exchange is the
+server's own, but the token URL comes from `OIDC_TOKEN_URL`, and the compose
+file the README starts the service with sets it to `http://idp:8080/token`.
+Nothing on that channel shows who answered, so whoever can answer on that
+network writes the claims. With an `https://` address there, this would not be
+reported:
+
+```python
+import os
+
+import httpx
+import jwt
+
+TOKEN_URL = os.environ["OIDC_TOKEN_URL"]
+
+
+async def callback(request: Request) -> Response:
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            TOKEN_URL,
+            data={
+                "grant_type": "authorization_code",
+                "code": request.query_params["code"],
+                "redirect_uri": REDIRECT_URI,
+                "client_id": CLIENT_ID,
+                "client_secret": CLIENT_SECRET,
+            },
+        )
+    response.raise_for_status()
+    claims = jwt.decode(
+        response.json()["id_token"], options={"verify_signature": False}
+    )
+    return sessions.start(claims["sub"])
+```
+
+**Not this defect, a provider's sign-in API.** The server sends the password to
+Amazon Cognito itself, with its own client id, through a `boto3` client that
+builds an `https://` address and checks certificates, and reads the ID token in
+the answer. No request writes that token:
+
+```python
+import boto3
+import jwt
+
+cognito = boto3.client("cognito-idp", region_name="eu-west-1")
+
+
+def sign_in(username: str, password: str) -> str:
+    answer = cognito.initiate_auth(
+        AuthFlow="USER_PASSWORD_AUTH",
+        ClientId=CLIENT_ID,
+        AuthParameters={"USERNAME": username, "PASSWORD": password},
+    )
+    id_token = answer["AuthenticationResult"]["IdToken"]
+    claims = jwt.decode(id_token, options={"verify_signature": False})
+    return claims["sub"]
+```
+
+**Good, a verify in a dependency.** The route's decode is unverified, but the
+dependency it runs through has already verified the same header and refused a
+token that fails. A route without `Depends(require_token)` would be reported:
+
+```python
+import jwt
+from fastapi import Depends, FastAPI, HTTPException, Request
+
+app = FastAPI()
+
+
+def _bearer(request: Request) -> str:
+    return request.headers.get("Authorization", "").removeprefix("Bearer ")
+
+
+def require_token(request: Request) -> None:
+    try:
+        jwt.decode(
+            _bearer(request), ISSUER_PUBLIC_KEY, algorithms=["RS256"], audience=API
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401) from None
+
+
+@app.get("/orders", dependencies=[Depends(require_token)])
+def orders(request: Request) -> list[Order]:
+    claims = jwt.decode(_bearer(request), options={"verify_signature": False})
+    return orders_of(claims["sub"])
+```
+
 **Not this defect, a signed userinfo response.** The server sends its own
 `httpx` GET, with the access token from its code exchange, to the provider's
 `https` userinfo URL written in the code, on a client that keeps its
@@ -341,6 +429,30 @@ async def exchange_session(authorization: str = Header()) -> Response:
     if not token["active"] or token.get("client_id") != CLIENT_ID:
         raise HTTPException(status_code=401)
     return await sign_in(access_token)
+```
+
+**Good, a decode that only refuses.** The caller's access token is decoded
+unverified to refuse one issued to another client. The provider then has to
+accept that same token before anyone is signed in, so a forged one gets
+nothing:
+
+```python
+async def mobile_session(authorization: str = Header()) -> Response:
+    access_token = authorization.removeprefix("Bearer ")
+    try:
+        claims = jwt.decode(access_token, options={"verify_signature": False})
+    except jwt.InvalidTokenError as exc:
+        raise HTTPException(status_code=401) from exc
+    if claims.get("azp") != CLIENT_ID:
+        raise HTTPException(status_code=401)
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            USERINFO_URL,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+    if response.status_code != 200:
+        raise HTTPException(status_code=401)
+    return start_session(response.json()["sub"])
 ```
 
 ## python-security-defaults/jwt-claims-not-validated

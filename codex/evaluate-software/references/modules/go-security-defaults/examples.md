@@ -339,6 +339,130 @@ func callback(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Bad, a token URL the compose file writes `http://`.** The exchange is the
+server's own, but the token URL comes from `OIDC_TOKEN_URL`, and the compose
+file the README starts the service with sets it to `http://idp:8080/token`.
+Nothing on that channel shows who answered, so whoever can answer on that
+network writes the claims. With an `https://` address there, this would not be
+reported:
+
+```go
+import (
+    "net/http"
+    "os"
+
+    "github.com/golang-jwt/jwt/v5"
+    "golang.org/x/oauth2"
+)
+
+var oauthConfig = &oauth2.Config{
+    ClientID:     os.Getenv("OIDC_CLIENT_ID"),
+    ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
+    Endpoint:     oauth2.Endpoint{TokenURL: os.Getenv("OIDC_TOKEN_URL")},
+}
+
+func callback(w http.ResponseWriter, r *http.Request) {
+    tok, err := oauthConfig.Exchange(r.Context(), r.URL.Query().Get("code"))
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    raw, _ := tok.Extra("id_token").(string)
+    claims := jwt.MapClaims{}
+    if _, _, err := jwt.NewParser().ParseUnverified(raw, claims); err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    sessions.Start(w, claims["sub"])
+}
+```
+
+**Not this defect, a provider's sign-in API.** The server sends the password to
+Amazon Cognito itself, with its own client id, through an SDK client that builds
+an `https://` address and checks certificates, with no endpoint setting given,
+and reads the ID token in the answer. No request writes that token:
+
+```go
+import (
+    "context"
+
+    "github.com/aws/aws-sdk-go-v2/aws"
+    "github.com/aws/aws-sdk-go-v2/config"
+    idp "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider"
+    "github.com/aws/aws-sdk-go-v2/service/cognitoidentityprovider/types"
+    "github.com/golang-jwt/jwt/v5"
+)
+
+func signIn(ctx context.Context, name, pass string) (string, error) {
+    cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion("eu-west-1"))
+    if err != nil {
+        return "", err
+    }
+    c := idp.NewFromConfig(cfg)
+    out, err := c.InitiateAuth(ctx, &idp.InitiateAuthInput{
+        AuthFlow:       types.AuthFlowTypeUserPasswordAuth,
+        ClientId:       aws.String(clientID),
+        AuthParameters: map[string]string{"USERNAME": name, "PASSWORD": pass},
+    })
+    if err != nil {
+        return "", err
+    }
+    if out.AuthenticationResult == nil {
+        return "", errChallenge
+    }
+    claims := jwt.RegisteredClaims{}
+    raw := aws.ToString(out.AuthenticationResult.IdToken)
+    if _, _, err := jwt.NewParser().ParseUnverified(raw, &claims); err != nil {
+        return "", err
+    }
+    return claims.Subject, nil
+}
+```
+
+**Good, a verify in the middleware.** The handler's parse is unverified, but
+the middleware its route runs through has already verified the same header and
+refused a token that fails. A route registered without `requireToken` would be
+reported:
+
+```go
+import (
+    "net/http"
+    "strings"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+func bearer(r *http.Request) string {
+    return strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+}
+
+func requireToken(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        _, err := jwt.Parse(bearer(r),
+            func(*jwt.Token) (any, error) { return issuerKey, nil },
+            jwt.WithValidMethods([]string{"RS256"}), jwt.WithAudience(api))
+        if err != nil {
+            http.Error(w, "unauthorized", http.StatusUnauthorized)
+            return
+        }
+        next.ServeHTTP(w, r)
+    })
+}
+
+func orders(w http.ResponseWriter, r *http.Request) {
+    claims := jwt.RegisteredClaims{}
+    if _, _, err := jwt.NewParser().ParseUnverified(bearer(r), &claims); err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    writeOrdersOf(w, claims.Subject)
+}
+
+func routes(mux *http.ServeMux) {
+    mux.Handle("GET /orders", requireToken(http.HandlerFunc(orders)))
+}
+```
+
 **Not this defect, a signed userinfo response.** The server sends its own
 GET, with the access token from its code exchange, to the provider's `https`
 userinfo URL written in the code, on the default client, which checks
@@ -416,6 +540,32 @@ func exchangeSession(w http.ResponseWriter, r *http.Request) {
         return
     }
     signIn(w, r, accessToken)
+}
+```
+
+**Good, a decode that only refuses.** The caller's access token is decoded
+unverified to refuse one issued to another client. The provider then has to
+accept that same token before anyone is signed in, so a forged one gets
+nothing:
+
+```go
+func mobileSession(w http.ResponseWriter, r *http.Request) {
+    accessToken := strings.TrimPrefix(
+        r.Header.Get("Authorization"), "Bearer ")
+    claims := jwt.MapClaims{}
+    _, _, err := jwt.NewParser().ParseUnverified(accessToken, claims)
+    if err != nil || claims["azp"] != oauthConfig.ClientID {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    // fetchProfile sends the token to the userinfo URL, returns an error
+    // for any status but 200, and decodes a plain JSON answer.
+    profile, err := fetchProfile(r.Context(), accessToken)
+    if err != nil {
+        http.Error(w, "unauthorized", http.StatusUnauthorized)
+        return
+    }
+    startSession(w, profile.Subject)
 }
 ```
 

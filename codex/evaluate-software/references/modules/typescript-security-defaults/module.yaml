@@ -97,168 +97,396 @@ checks:
       verification and then decide who the caller is or what they may do,
       so a token anyone wrote is accepted.
     evidence: >-
-      The decode call quoted with its file and line, `jsonwebtoken`'s
-      `decode`, `jose`'s `decodeJwt`, `jwt-simple`'s `decode` with its
-      third argument, `noVerify`, `true`, or `jwt-decode`'s `jwtDecode`
-      (its default export before version 4); or a function in the code
-      read that splits a token on `.` and decodes its payload, as with
-      `Buffer.from` and `JSON.parse`, quoted with the call that returns its
-      claims. Then the returned claims followed, in the code read, to an
-      identity or authorization decision on that path: a user looked up or
-      logged in by `sub`, a role, scope or tenant checked, or a session or
-      permission granted. And no `jsonwebtoken` `verify`, `jose`
-      `jwtVerify` or `compactVerify`, or `jwt-simple` `decode` without
-      `noVerify`, of the same token on the path before that decision. For
-      the last form, a signature the code checks itself on that path before
-      the decision is a verify of the same token when it is an HMAC over
-      input that holds the segment the claims are decoded from, or the bytes
-      decoded from it, such as a JWT's first two segments, compared with the
-      token's signature segment, as with `crypto.timingSafeEqual`, or a public
-      key's verify over that input, as with `crypto.verify`, or a Web Crypto
-      `crypto.subtle.verify` with an HMAC or public key, with the token
-      refused on a mismatch; an HMAC or verify over input that leaves that
-      segment out does not count. A check that a branch skips, such as for a
-      header naming `none`, does not count for that branch. A path through code
-      whose source cannot be read, where the verify may sit, is named as
-      unresolved. A claim or header value read from the unverified decode, such
-      as a header's `kid`, the `iss` claim or a user or client id, and whatever
-      is looked up by it, is not this defect when, before a verify of the same
-      token, it is used only to choose that verify's key or to refuse the token,
-      and every identity or authorization decision is made only after that
-      verify succeeds, on what it verified: a record found by a claim, whose own
-      key verifies the token and which is returned only once that verify
-      succeeds, is that case. A looked-up user or record that is returned,
-      logged in, granted or written to, such as a session, a counter or a
-      last-seen time, before the verify succeeds or on its failure path is still
-      this defect, as is a user looked up by `sub` with no verify. Claims only
-      logged or displayed are not this defect either. Nor are claims read from
-      an `id_token` or `access_token` in the response of any token request the
-      server itself sends to the identity provider's token endpoint, such as a
-      code exchange, refresh, password, device or client credentials grant,
-      traced in the code read: a field decoded from the body of a POST the code
-      sends to the token URL, through `fetch` or an HTTP client such as
-      `https.request` or `axios`; the token a framework that makes such a
-      request returns from it or hands to a callback, such as `openid-client`
-      6's `authorizationCodeGrant`, where neither the code nor a package it uses
-      has that call return, or hands that callback, a token the request
-      supplies, unlike `openid-client` 5's `callback` in the case named below;
-      or the token read back from a field of a server-side store, or of a cookie
-      whose signature or authenticated encryption is checked when it is read
-      with a key not written in the code read, a key with a fallback there, or
-      shown only in the environment the repository starts the service with,
-      leaving the case unresolved, and, for a signature that does not cover the
-      cookie's name, as that of an Express signed cookie does not, with no value
-      the request supplies signed under the same key, where only such a token,
-      or one verified or matched by `at_hash` before it was stored, is written
-      to that field. Each path to the decode is judged by the token that reaches
-      it, whatever the field, a helper two callers share or a comment calls it,
-      and claims the server keeps on its own side, or signs into a token of its
-      own that it verifies on reading it back, are judged by the token they were
-      read from. For a token of the server's own request, this exemption holds
-      only while the request keeps certificate checks on, with no
-      `rejectUnauthorized: false` in its options or those of the agent or
-      dispatcher it uses, such as an `https.Agent` or an undici `Agent`'s
-      `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0` unless the
-      request or its agent or dispatcher sets `rejectUnauthorized: true`, and
-      the token URL is not written `http://`, nor its host taken from the
-      request unless checked against hosts the code lists, since OpenID Connect
-      lets a validated TLS channel to the token endpoint stand in for an ID
-      token's signature, and the same channel carries the access token beside
-      it; for a token that comes any other way it stands in for nothing. A
-      switch counts where it is set in the code read or in the environment the
-      repository starts the service with: the start it declares, such as a
-      `package.json` `start` script, `[project.scripts]`, a compose file, a
-      Procfile or a README's start line, the Dockerfile that builds the image it
-      runs, and a `.env` file that start or the code loads. A switch set only
-      for a test run, in a test script, a test setup file or a CI job, does not
-      undo the exemption, and a variable the repository does not set is unset,
-      so the default holds. `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`,
+      The decode call quoted with its file and line, `jsonwebtoken`'s `decode`,
+      `jose`'s `decodeJwt`, `jwt-simple`'s `decode` with its third argument,
+      `noVerify`, `true`, or `jwt-decode`'s `jwtDecode` (its default export
+      before version 4); or a function in the code read that splits a token on
+      `.` and decodes its payload, as with `Buffer.from` and `JSON.parse`,
+      quoted with the call that returns its claims. Then the returned claims
+      followed, in the code read, to an identity or authorization decision on
+      that path: a user looked up or logged in by `sub`, a role, scope or tenant
+      checked, or a session or permission granted. And no `jsonwebtoken`
+      `verify`, `jose` `jwtVerify` or `compactVerify`, `jwt-simple` `decode`
+      without `noVerify`, `aws-jwt-verify` `verify` or `verifySync`,
+      `google-auth-library` `verifyIdToken`, or another call, of a library named
+      here or not, whose source, read here, shows it checks the signature and
+      throws, returns an error, or answers false or nothing on a mismatch, of
+      the same token on the path before that decision. Each of these counts only
+      where the code waits for it, where, when it fails, the code refuses the
+      request or goes on using no claim of the token, and where neither the
+      token nor the request supplies its key. A failure the library's source,
+      read here, shows it gives only once the signature has matched, such as
+      `jsonwebtoken`'s `TokenExpiredError`, leaves the verify counting where the
+      code goes on only for failures of that kind. The token or the request
+      supplies the key where it carries the key or its certificate, or names the
+      address the key is fetched from, unless the code, before the claims are
+      used, takes as that key or address only one of these: a key, a certificate
+      or the value the address is made from that equals, whole or for a key or
+      certificate by its fingerprint, one the code, its configuration or a store
+      holds, any other refused; a certificate linked, each signature on the way
+      verified and each signer shown to be a certificate authority, to a root
+      held that way; a key, or its address, read from another token or statement
+      whose own signature was verified first with a key that passes by this
+      rule; an address that takes from the token or the request no more than a
+      tenant or realm, in the path of a host the code or its configuration gives
+      or, checked to be a single label, in front of a domain the code or its
+      configuration gives, judged as a tenant in the token URL's path is below;
+      or, where no claim of the token but the identity, or the issuer and
+      subject that make it up, finds an account or gives it access, though
+      another may be compared to refuse the token, a key or an address that is
+      itself the identity the code takes, as a DID is, or a key the document at
+      that address gives, or an address made from an issuer by which, together
+      with the subject, the code finds the account, or one made from an issuer
+      that a document at the identity's own address lists, or one that names, in
+      the path of a host the code or its configuration gives, the account the
+      code takes as the identity. A comparison a setting can skip, a verify's
+      own issuer option included, counts as the skipped check described below
+      does. Even then the verify does not count where a key fetched from an
+      address the token or the request names is kept and a token naming another
+      address can pick it by its `kid`. A `kid` that only picks a key, from a
+      set or as the last part of an address, at an issuer or host that passes by
+      this rule, or that the code, its configuration or a store gives, supplies
+      none, nor does the `jwk` of a DPoP proof whose claims only refuse the
+      request. Under any of these forms, a signature the code checks itself on
+      that path before the decision is a verify of the same token when it is an
+      HMAC over input that holds the segment the claims are decoded from, or the
+      bytes decoded from it, such as a JWT's first two segments, compared with
+      the token's signature segment, as with `crypto.timingSafeEqual`, or a
+      public key's verify over that input, as with `crypto.verify`, or a Web
+      Crypto `crypto.subtle.verify` with an HMAC or public key, with a key
+      judged as above and the token refused on a mismatch; an HMAC or verify
+      over input that leaves that segment out does not count. A check that a
+      branch skips, such as for a header naming `none`, does not count for that
+      branch. A path through code whose source cannot be read, where the verify
+      may sit, is named as unresolved. An unverified decode of a token that a
+      verify has already accepted on that path, in a middleware the route runs
+      through included, is not this defect where the code read shows that both
+      read the same value, that the verify took a key neither the token nor the
+      request supplies, and that the request is refused when it fails, unless
+      for a failure that leaves the verify counting, as above. A second token,
+      such as one in the body beside a verified header, is judged on its own,
+      and so is a route registered without that middleware, or a request the
+      middleware lets through unverified. A claim or header value read from the
+      unverified decode, such as a header's `kid`, the `iss` claim or a user or
+      client id, and whatever is looked up by it, is not this defect when,
+      before a verify of the same token that counts as above, it is used only to
+      choose that verify's key or to refuse the token, and every identity or
+      authorization decision is made only after that verify succeeds, on what it
+      verified: a record found by a claim, whose own key verifies the token and
+      which is returned only once that verify succeeds, is that case. Where the
+      token supplied that verify's key, the decode that chose it is this defect.
+      A looked-up user or record that is returned, logged in, granted or written
+      to, such as a session, a counter or a last-seen time, before the verify
+      succeeds or on its failure path is still this defect, as is a user looked
+      up by `sub` with no verify. Claims only logged or displayed are not this
+      defect either. Nor is an unverified decode of an access token, or of an ID
+      token sent to the provider's own endpoint for checking one, whose claims
+      are used only to choose a provider whose whole issuer or URL the
+      configuration, or a server-side store no user can add to, lists, or to set
+      a session or a stored answer to end no later than the token's own expiry,
+      or to refuse the token, or a profile answer fetched beside it, on a claim
+      that says who issued it, for whom, when or how, such as its client,
+      audience, issuer, tenant, type, nonce, expiry, issue time, subject,
+      verified email, `at_hash`, token or session id, or authentication level,
+      and not on a role, group, scope or other permission it carries, even where
+      that comparison does not show the token's client as a UserInfo response
+      needs below. Such an ID token's other claims may be used too, once that
+      endpoint has accepted it and its `aud` has been compared, whole value
+      against whole value, with this application's own client id or one it lists
+      as accepted, in a list no user can add to, a mismatch and a missing one
+      refused, and so may a claim of the access token that names the user, such
+      as its subject, email or Microsoft Entra's `oid`, once it is shown equal
+      to the same value in that provider's answer about it. All of this holds
+      only where the code sends that same token to that provider, over a client
+      and URL that do not fail outright as below, and grants nothing unless the
+      provider accepts it: a userinfo or profile request that succeeds, a
+      token-information answer that says the token is valid, an introspection
+      answer whose `active` is true, or an exchange of that token that succeeds.
+      A 200 status alone is not acceptance from an endpoint that gives one for
+      an invalid token. Nor are claims read from an `id_token` or `access_token`
+      in the response of any token request the server itself sends to the
+      identity provider's token endpoint, such as a code exchange, refresh,
+      password, device or client credentials grant, traced in the code read: a
+      field decoded from the body of a POST the code sends to the token URL,
+      through `fetch` or an HTTP client such as `https.request` or `axios`; the
+      token a framework that makes such a request returns from it or hands to a
+      callback, such as `openid-client` 6's `authorizationCodeGrant`, where
+      neither the code nor a package it uses has that call return, or hands that
+      callback, a token the request supplies, unlike `openid-client` 5's
+      `callback` in the case named below; or the token read back from a field of
+      a server-side store, or of a cookie or token of the server's own whose
+      signature or authenticated encryption is checked when it is read with a
+      key not written in the code read, a key with a fallback there, or shown
+      only in the environment the repository starts the service with, leaving
+      the case unresolved, and, for a signature or encryption that does not
+      cover the cookie's name, as that of an Express signed cookie does not,
+      with no value the request supplies signed or encrypted under the same key
+      in a form that could be sent back in its place, which a value under
+      another name in the same session is not, where only such a token, one from
+      a sign-in call as below, or one verified or matched by `at_hash` before it
+      was stored, is written to that field. Nor are claims read from an
+      `id_token` or `access_token` in the answer to a sign-in, sign-up,
+      challenge or refresh call the server itself sends to the identity
+      provider's own API, such as Amazon Cognito's `InitiateAuth`,
+      `AdminInitiateAuth` or `RespondToAuthChallenge`, Firebase's
+      `accounts:signInWithPassword` or Supabase's `signInWithPassword`, or to
+      the login, registration, challenge or refresh route of the application's
+      own API, or read back from a field as above, under the conditions below,
+      each read with that call's client and URL in place of the token request's,
+      a call sent without TLS over another protocol, such as gRPC with
+      `credentials.createInsecure()`, judged as one to an `http://` URL is
+      unless it goes over a Unix socket. An SDK that builds an `https://`
+      address itself meets the URL condition whatever region or project the
+      configuration gives it, unless its options turn TLS off, which is judged
+      as an `http://` URL is, or its options or the environment give it another
+      endpoint, which is judged as a token URL is, a start that sets no
+      endpoint, where the code gives none either, leaving the SDK its own
+      `https://` address, while a region, project, user pool or domain, or a
+      client id or API key that picks the project or user pool, is judged, where
+      the request gives it, as a host taken from the request is, and a tenant as
+      one in the token URL's path is. A call that exchanges an access token, ID
+      token or assertion the request supplies, which a one-time code, a
+      passkey's answer to that call's own challenge or a challenge's session
+      value is not, leaves the case unresolved, and one that reads the session
+      from the request, such as Supabase's `getSession`, is not such a call.
+      Each path to the decode is judged by the token that reaches it, whatever
+      the field, a helper two callers share or a comment calls it, and claims
+      the server keeps on its own side, or signs into a token of its own that it
+      verifies on reading it back, are judged by the token they were read from.
+      So is a token the code itself signs, by the token or other source it took
+      the claims from, where the decode reads it where it was signed, or reads
+      it back from a field of a server-side store, or of a cookie that meets the
+      conditions above, to which only tokens the code signs, or ones this
+      exemption takes, are written. A session whose data the client holds, such
+      as `cookie-session`'s, is judged as a cookie under those conditions, its
+      key included, and not as a server-side store. For a token of the server's
+      own request, this exemption holds only while the request keeps certificate
+      checks on, with no `rejectUnauthorized: false` in its options or those of
+      the agent or dispatcher it uses, such as an `https.Agent` or an undici
+      `Agent`'s `connect`, and no `NODE_TLS_REJECT_UNAUTHORIZED` set to `0`
+      unless the request or its agent or dispatcher sets `rejectUnauthorized:
+      true`, and no `checkServerIdentity` in those options, nor one assigned to
+      `tls.checkServerIdentity` itself, that returns nothing for a certificate
+      that does not match, whether it compares nothing or only logs the
+      mismatch, since Node then skips the host name match whatever
+      `rejectUnauthorized` says, while one that returns the error
+      `tls.checkServerIdentity` gives for the host called, or for another name
+      the code or its configuration holds, or an error where the certificate's
+      name, compared whole, its fingerprint or its public key is not one the
+      code, its configuration or a server-side store holds, is not a switch, and
+      the token URL is not written `http://`, nor its host, or a tenant or realm
+      in its path, taken from the request unless it is compared, whole value
+      against whole value, with one listed in the code, in the service's
+      configuration or in a store, in a list only the service's own operators
+      can add to, a comparison a setting can skip counting as the skipped check
+      described below does, or, for a tenant or realm on a host the request does
+      not name, unless the code finds the account by it, or by the token's own
+      issuer, where the provider gives each tenant one of its own, or a tenant
+      id that issuer is made from, such as Entra's `tid`, together with the
+      subject or the provider's own user id, and gives access only inside it,
+      since OpenID Connect lets a validated TLS channel to the token endpoint
+      stand in for an ID token's signature, and the same channel carries the
+      access token beside it; for a token that comes any other way it stands in
+      for nothing. A switch counts where it is set in the code read or in the
+      environment the repository starts the service with: the start it declares,
+      such as a `package.json` `start` script, `[project.scripts]`, a compose
+      file, a Procfile or a README's start line, the Dockerfile that builds the
+      image it runs, and a `.env` file that start or the code loads. A switch
+      set only for a test run, in a test script, a test setup file or a CI job,
+      does not undo the exemption, and a variable the repository does not set is
+      unset, so the default holds. `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`,
       `--use-system-ca`, `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR`
       change which roots are trusted, not whether the certificate is checked,
-      and do not undo it. A TLS switch read from configuration is judged by the
-      value the configuration file or environment the repository starts the
-      service with gives it, else by the one the code read gives it when none is
-      configured, a token URL read from configuration by the one the code read
-      gives it when none is configured, and either leaves the case unresolved
-      where the code read gives none, or only a placeholder or a localhost
-      address, though a URL whose `https://` the code itself writes meets the
-      URL condition whatever host is configured. A client or token URL whose
-      source or value cannot be read, one taken from a discovery document
+      and do not undo it. A TLS switch or a token URL read from configuration is
+      judged by the value the configuration file or environment the repository
+      starts the service with gives it, a fallback written in a compose file,
+      such as `${TOKEN_URL:-https://id.example.com/token}`, included, else by
+      the one the code read gives it when none is configured. The case is
+      unresolved where neither gives one, where two starts the repository
+      declares for one service, a Helm chart or Kubernetes manifest not being
+      one, give it values, the code's default where a start sets none, that lead
+      to different results, both named, or where a URL read so is only a
+      placeholder or a loopback address, `http://` or `https://`. A start that
+      gives only such an address, itself or through the code's default, or no
+      address where the code and the library it calls have no default either,
+      does not disagree about the address with one that gives another, which
+      then decides the address, unless the address also picks whether a verify
+      runs, where the two disagree as over any other value. Any other `http://`
+      URL fails outright, one naming an internal host, such as another compose
+      service, included, and so does a loopback one the code writes with no
+      configuration that can replace it. A URL whose `https://` the code itself
+      writes meets the URL condition whatever host the configuration gives it,
+      and one whose `http://` the code writes with a configured host is judged
+      by that host's value and is unresolved where none is given. A decode of
+      any form reached only on a branch a configuration value selects, a verify
+      a configuration value turns off, and claims that reach a decision only
+      where a configuration value is set are each judged by the value that
+      configuration takes, read as a TLS switch above is, a shipped default
+      configuration file included. A start that leaves off the whole feature the
+      decode belongs to does not disagree with one that turns it on, which then
+      decides, while a start that verifies the same token does. Where that value
+      does not take the branch, or keeps on a verify that counts as above, or
+      keeps the claims from every decision, this is not the defect; otherwise
+      the decode is traced as any other; and where several values decide, each
+      is read so. A switch the code tests and nothing sets, as in a comparison
+      with `true`, has the result the code gives an unset one, while any other
+      value that decides one of these, with no default in the code read and set
+      by nothing the repository starts, such as a key whose presence picks the
+      branch, a role name or one the code requires at start, leaves the case
+      unresolved. A key, a key set's address, an issuer, an audience or a client
+      id, or a tenant, project or user pool one of these is made from, that is
+      only given to a verify or to a sign-in or token request, or a key that
+      only seals a cookie, decides none of them, though an issuer the key's
+      address is judged by is read by the rule on a skipped check below, and by
+      no other. A `process.env.NODE_ENV` written out in full in code a `next
+      build` compiled, or another build whose source, read here, replaces it the
+      same way, as Nitro's does, reads as `production` whatever the start sets,
+      where the start serves that build and `allowDevelopmentBuild` is off. In
+      other code, or read another way, such as through a schema or by
+      destructuring, it takes the start's value, or the one the server's source
+      gives it where the start sets none, as `next start` gives `production`. A
+      record in a database, or a resource an operator creates while the service
+      runs, is not such a value, and a branch that needs one is traced as if it
+      existed. A client or token URL whose source or value cannot be read, one
+      taken from a discovery document, whatever address that came from,
       included, a helper, framework or store between the exchange and the decode
       whose source, or what is written to it, cannot be read, or a grant that
       returned the token in exchange for an access token, ID token or assertion
       the request supplies, leaves the case unresolved, though a client or URL
-      that fails outright decides it, whatever else is unread. An `id_token` or
-      `access_token` traced to the request, its header, a cookie that is not
-      such a store, the body or the query, such as one a browser or mobile app
-      posts after signing in on its own, or one a library or framework returns
-      from the request's own parameters, is not exempt on this ground. Not this
-      defect either, wherever the token came from and whatever the channel, are
-      the claims of an access token the code read hashes and compares, before
-      the decision, with the `at_hash` of an ID token whose signature it
-      verified, with a key neither that token nor the request supplies, nor one
-      fetched over a client or URL that fails outright above, refusing a
-      mismatch and a missing `at_hash`, since the issuer's signature then covers
-      that access token: a library that accepts a missing one counts only where
-      the code refuses that itself. Nor are the claims of a signed UserInfo
-      response the server itself fetches from the identity provider's userinfo
-      endpoint, traced in the code read to a request it sends there, under the
-      token-endpoint case's certificate-check, switch and URL conditions above,
-      each read with that request and the userinfo URL in place of the token
-      request and token URL, since OpenID Connect makes a certificate check of
-      the responding provider the first step in validating any UserInfo response
-      and its signature only a recommended one; no `sub` comparison with the ID
-      token is required. A UserInfo response is exempt only where the access
-      token that fetched it is the server's own, or the code read shows it was
-      issued for this application. It is the server's own where the code read
-      traces it to the response of the server's own code exchange, refresh,
-      password or device grant, made with a secret or key the request does not
-      supply or, where it uses neither, such a client id; to a framework that
-      makes such a grant and returns the token or hands it to a callback, where
-      neither the code nor a package it uses also returns, or hands that
-      callback, a token the request supplies, as `openid-client` 5's `callback`,
-      and a framework built on it, returns a query's `access_token` where no
-      `response_type` is given to check, a package whose source cannot be read
-      leaving the case unresolved; or to a server-side store, or a cookie whose
+      that fails outright ends this exemption, whatever else of its conditions
+      is unread. A step whose source cannot be read, where a verify of the token
+      may sit, still leaves the case unresolved then, the client or URL that
+      failed named with it. An `id_token` or `access_token` traced to the
+      request, its header, a cookie that does not meet the conditions above, the
+      body or the query, such as one a browser or mobile app posts after signing
+      in on its own, or one a library or framework returns from the request's
+      own parameters, is not exempt on this ground. Not this defect either,
+      wherever the token came from and whatever the channel, are the claims of
+      an access token the code read hashes and compares, before the decision,
+      with the `at_hash` of an ID token whose signature it verified, with a key
+      neither that token nor the request supplies, nor one fetched over a client
+      or URL that fails outright above, refusing a mismatch and a missing
+      `at_hash`, since the issuer's signature then covers that access token: a
+      library that accepts a missing one counts only where the code refuses that
+      itself. Nor are the claims of a signed UserInfo response the server itself
+      fetches from the identity provider's userinfo endpoint, traced in the code
+      read to a request it sends there, under the token-endpoint case's
+      certificate-check, switch and URL conditions above, each read with that
+      request and the userinfo URL in place of the token request and token URL,
+      since OpenID Connect makes a certificate check of the responding provider
+      the first step in validating any UserInfo response and its signature only
+      a recommended one; no `sub` comparison with the ID token is required. A
+      UserInfo response is exempt only where the access token that fetched it is
+      the server's own, or the code read shows it was issued for this
+      application. It is the server's own where the code read traces it to the
+      response of the server's own code exchange, refresh, password or device
+      grant, or of a sign-in, sign-up, challenge or refresh call it sends to the
+      provider's own API, such as Amazon Cognito's `InitiateAuth`, or to the
+      login, registration, challenge or refresh route of the application's own
+      API, made with a secret or key the request does not supply or, where it
+      uses neither, a client id the request does not supply or one checked
+      against a list the code holds, a call to the application's own API needing
+      none of these, though the code, verifier, user's password or refresh token
+      may come from the request; to a framework that makes such a grant and
+      returns the token or hands it to a callback, unless the code read itself
+      hands that callback a token the request supplies, or uses, enables or
+      leaves on by default a path of that framework, or of another package, that
+      returns such a token or hands the callback one, as `openid-client` 5's
+      `callback`, and a framework built on it, returns a query's `access_token`
+      where the parameters it is given can hold one and no `code`, and no
+      `response_type` is given to check, unless the code then refuses an answer
+      with no ID token before the decision, as `claims()` does by throwing,
+      since `callback` verifies an ID token that comes beside such a token,
+      unless the client is built with `id_token_signed_response_alg` `none`, and
+      refuses one whose `at_hash` is missing or does not match, a package whose
+      source cannot be read leaving the case unresolved; or to a field of a
+      server-side store, or of a cookie or token of the server's own whose
       signature or authenticated encryption is checked when it is read with a
       key not written in the code read, a key with a fallback there, or shown
       only in the environment the repository starts the service with, leaving
-      the case unresolved, and, for a signature that does not cover the cookie's
-      name, with no value the request supplies signed under the same key, where
-      only such a token is written to it. It is shown to be issued for this
-      application where, on every path that brings any other token and before a
-      session or access is granted on the claims, the code read refuses a
-      mismatch and a missing value in one of these comparisons: the `aud`, `azp`
-      or `client_id` of that same access token, or the claim its provider
-      documents for the client, read from it or by introspection, or the `aud`
-      of the response, where a response that is not a JWT is refused as well,
-      with this application's own client id or audience or a client it lists as
-      accepted; or the response's `sub` with that of an ID token it validated
-      for its own client id; or where it takes the claims only from an encrypted
-      response, a JWE it decrypts with this application's own key. An `aud`
-      naming the provider's own API, such as Keycloak's `account`, is not such
-      an audience. A comparison the code or its library skips when a setting is
-      unset or empty counts only where the code read, or the environment the
-      repository starts the service with, which an example file to copy is not,
-      gives that setting a value, or the code refuses to start without one; one
-      whose setting the code hands untested to a library that skips it, and
-      shows no value for, leaves the case unresolved; and one a switch turns off
-      is judged as a TLS switch read from configuration is. In any other case
-      the response is not exempt, whatever its client or URL, where the access
-      token can come from the request, its header, a cookie that is not such a
-      store, the body or the query, since any application of the same provider
-      may hold such a token; but the case is unresolved where the source of the
-      token, or of a step that may compare its client, cannot be read, where a
-      gateway the service relies on puts the token in that header, where it came
-      from exchanging a token the request supplies, and otherwise. An unverified
-      decode of that access token used only to choose a configured provider or
-      compare its client or audience is not this defect, even where that
-      comparison does not count, since the provider has accepted that token at
-      its userinfo endpoint. A UserInfo response not traced to a request the
-      server itself sends to the userinfo endpoint, such as one a browser or
-      mobile app posts, is still this defect. A service that relies on a gateway
-      or proxy in front of it to verify the token is named as unresolved, since
-      whether every route to it passes that gateway is not in the code read.
+      the case unresolved, where only such a token, or one that passed a check
+      named below, the fourth by its `sub`, email or `at_hash` comparison, is
+      written to that field and, for a cookie or token, no value the request
+      supplies is signed or encrypted under its key in a form that could be sent
+      back in its place. A token the server obtained, handed to the browser or
+      app unsealed and got back is the request's, and so is one a redirect
+      brings in its query or fragment, whatever `state` came with it. It is
+      shown to be issued for this application where, on every path that brings
+      any other token and before an account, a session or access is created or
+      granted on the claims, the server's own code, or a library it calls, makes
+      one of these checks and refuses a mismatch and a missing value. The first
+      is the client the provider names for that same access token, in the
+      token's own `azp`, `client_id` or other claim the provider documents for
+      the client, or in the field an introspection or token-information answer
+      about it gives the client, compared, whole value against whole value, with
+      this application's own client id at that provider or one it lists as
+      accepted, in a list no user can add to. The second is the `aud` of the
+      response, or another claim of it the provider documents for the client,
+      compared the same way. The third is a call that sends that same access
+      token, made with this application's own client id, and its secret where
+      the endpoint takes one, to an endpoint the provider documents as answering
+      only for a token issued to that client, with a failure refused, an answer
+      that the token is not active included. The fourth is an ID token from the
+      same provider, as its keys, its compared `iss`, or the endpoint that
+      checked or returned it shows, which the code verifies with a key neither
+      that token nor the request supplies, nor one fetched over a client or URL
+      that fails outright above, or which the provider's own endpoint checks, or
+      which came in the response of the server's own token request, and whose
+      audience is compared the same way: the response's `sub`, or an email the
+      ID token marks verified, equals the ID token's, or the access token
+      matches its `at_hash`, or every value that finds or creates the account,
+      or decides its access, is taken from it and none from the response. The
+      fifth is an encrypted response, a JWE whose key the code derives from this
+      application's own client secret, where the request does not supply that
+      secret and the code read does not contain it, a secret with a fallback
+      there, or shown only in the environment the repository starts the service
+      with, leaving the case unresolved. The second and the fifth need a
+      response of any other form refused, or read on a branch judged on its own,
+      a plain JSON one by
+      `typescript-security-defaults/access-token-client-not-checked`. A response
+      decrypted with a private key is not the fifth, since another client can
+      register the same public key, and is judged by the other four, the `aud`
+      of a signed JWT inside it counting as the response's. An `aud` in the
+      access token, or in an introspection answer about it, names the API the
+      token is for and not its client. One naming the provider's own API, such
+      as Keycloak's `account`, is no match, nor is a comparison that accepts it.
+      Any other match on it, or a comparison such a match alone can satisfy,
+      leaves the case unresolved, unless the provider documents that no other
+      client's token carries that value, where the match counts as the first
+      check does, or the server only identifies the caller of its own API by the
+      response, asked for on each request or read from a cache keyed by that
+      same token or a hash of it, or by its subject once its signature is
+      verified, creates no session, token or account from it and hands out no
+      stored one, where a match with that API's own identifier is the check it
+      needs and counts. A check the code or its library skips when a setting is
+      unset, empty or switched off counts only where the code read, or the
+      environment the repository starts the service with, which an example file
+      to copy is not, gives that setting a value that makes it run, or the code
+      refuses to start or to sign in without one; one whose setting the code
+      hands untested to a library that skips it, and shows no value for, leaves
+      the case unresolved. A plain inequality with a setting that may be empty
+      is not skipped. In any other case the response is not exempt where the
+      access token can come from the request, its header, a cookie that does not
+      meet the conditions above, the body or the query, or from a grant made
+      with a client id the request supplies and the code checks against no list,
+      since any application of the same provider may hold or obtain such a
+      token; that decides the case whatever its client or URL, an unread,
+      placeholder or localhost one included. The case is instead unresolved
+      where the source of the token, or of a step that may make such a check,
+      cannot be read; where a gateway the service relies on puts the token in
+      the header it is read from; where the access token that fetched the
+      response came back from exchanging an access token, ID token or assertion
+      the request supplies, even if the new token or the response passes a
+      check, unless the one the request supplied passed it or the provider
+      documents that the exchange refuses another client's, in either of which
+      cases the new token counts as the server's own; and in any case left over.
+      A path that fails outright decides the case, whatever else is unread, save
+      a step where a verify of the response may sit. A UserInfo response not
+      traced to a request the server itself sends to the userinfo endpoint, such
+      as one a browser or mobile app posts, is still this defect. A service that
+      relies on a gateway or proxy in front of it to verify the token is named
+      as unresolved, since whether every route to it passes that gateway is not
+      in the code read.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -296,6 +524,30 @@ checks:
       - https://github.com/panva/openid-client/blob/v6.9.1/src/index.ts
       - https://github.com/expressjs/cookie-parser/blob/1.4.7/index.js
       - https://github.com/tj/node-cookie-signature/blob/1.0.6/index.js
+      - https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceResolveProtocolMapper.java
+      - https://zitadel.com/docs/apis/openidoauth/claims
+      - https://openid.net/specs/openid-connect-registration-1_0.html#RegistrationResponse
+      - https://www.rfc-editor.org/rfc/rfc7591.html#section-5
+      - https://www.rfc-editor.org/rfc/rfc7662.html#section-2.2
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenEndpoint
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.9
+      - https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_InitiateAuth.html
+      - https://firebase.google.com/docs/reference/rest/auth
+      - https://github.com/supabase/supabase-js/blob/v2.121.0/packages/core/auth-js/src/GoTrueClient.ts
+      - https://developers.google.com/identity/openid-connect/openid-connect
+      - https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
+      - https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
+      - https://www.rfc-editor.org/rfc/rfc7515.html
+      - https://www.rfc-editor.org/rfc/rfc9449.html
+      - https://github.com/vercel/next.js/blob/v15.1.0/packages/next/src/bin/next.ts
+      - https://github.com/vercel/next.js/blob/v15.1.0/packages/next/src/build/webpack/plugins/define-env-plugin.ts
+      - https://github.com/nitrojs/nitro/blob/v2.10.4/src/rollup/config.ts
+      - https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/wrap.js
+      - https://github.com/panva/node-openid-client/blob/v5.7.1/docs/README.md
+      - https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt-verifier.ts
+      - https://github.com/googleapis/google-cloud-node/blob/google-auth-library-v11.4.1/core/packages/google-auth-library-nodejs/src/auth/oauth2client.ts
+      - https://github.com/expressjs/cookie-session/blob/v2.1.1/README.md
+      - https://github.com/expressjs/session/blob/v1.18.2/README.md
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -311,171 +563,337 @@ checks:
       - at-hash-ties-an-access-token-to-its-id-token
       - openid-client-6-returns-the-token-its-own-request-fetched
       - an-express-signed-cookie-does-not-sign-its-name
-      - an-encrypted-response-is-encrypted-to-its-client
+      - only-a-secret-derived-key-is-one-clients-own
       - openid-client-5-returns-a-querys-access-token
       - keycloak-account-audience-is-in-other-clients-tokens
+      - a-client-id-in-aud-may-be-another-clients-token
+      - a-resource-server-must-validate-the-access-token
+      - providers-name-an-access-tokens-client-on-request
+      - github-checks-a-token-against-one-application
+      - twitch-refuses-another-clients-token
       - node-tls-checks-certificates-unless-turned-off
       - node-tls-off-switch-is-read-per-connection
+      - the-token-endpoint-must-be-reached-over-tls
+      - sign-in-apis-return-tokens-to-the-server-that-calls-them
+      - sources-differ-on-verifying-a-sign-in-calls-token
+      - an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code
+      - an-account-is-an-issuer-and-a-subject-together
+      - a-key-a-token-carries-needs-its-own-proof
+      - next-start-runs-in-production-unless-told-otherwise
+      - node-asks-check-server-identity-for-the-name-match
+      - openid-client-5-ties-a-querys-access-token-to-its-id-token
+      - aws-jwt-verify-and-google-auth-library-verify-the-signature
+      - cookie-session-keeps-the-session-on-the-client
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
       audience is not checked, so a token that has expired, is not yet
       valid, or was issued for another application, is still accepted.
     evidence: >-
-      The verify call quoted with its file and line, showing an expiry
-      form or the audience form. An expiry form is on a token traced in the
-      code read to the request, such as an `Authorization` header, a cookie
-      or the body, and is one of three: a `jsonwebtoken` `verify` given
-      `ignoreExpiration: true` or `ignoreNotBefore: true`; a fixed
-      verification time, a `jose` `jwtVerify` given `currentDate` or a
-      `jsonwebtoken` `verify` given `clockTimestamp`, whose value is a
-      literal constant time or is traced to the request; or a large clock
-      tolerance, a `clockTolerance` on either library given as a literal of
-      more than 5 minutes, a number of seconds above 300 or, for `jose`, a
-      duration string longer than 5 minutes. Each is an expiry form only
-      where no later check of the token's time claims comes before its
-      other claims are used: a second `verify` or `jwtVerify` of the same
-      token given none of these options, or the `exp` and `nbf` it carries
-      compared, in the code read, with the current time and a token outside
-      them refused, allowing at most 5 minutes of clock skew and given no
-      fixed clock. A comparison counts when it is made whenever the token
-      carries the claim, as the libraries make theirs, and none is needed of
-      a claim the code read shows its issuer never sets. A check of its
-      audience, issuer, `iat` or any other claim alone is not one, a
-      `maxAge` included. An injected or computed clock, such as a `now`
-      passed in, leaves the case unresolved unless its source is read and
-      shows a literal time or the request, and so does a tolerance or a
-      comparison's skew read from a constant or configuration whose value is
-      not in the code read. The audience form is a `jsonwebtoken` `verify`, or a
-      `jose` `jwtVerify`, whose key comes from a third-party identity
-      provider's key set (JWKS), with no `audience` option. The key set is
-      shown by its URL in the code read, as passed to `jose`'s
-      `createRemoteJWKSet` or to a JWKS client such as `jwks-rsa`, naming
-      an identity provider the repository does not run, such as Google,
-      Microsoft, Auth0, Okta or Amazon Cognito. A URL read from
+      The verify call quoted with its file and line, showing an expiry form or
+      the audience form. An expiry form is on a token traced in the code read to
+      the request, such as an `Authorization` header, a cookie or the body, and
+      is one of three: a `jsonwebtoken` `verify` given `ignoreExpiration: true`
+      or `ignoreNotBefore: true`; a fixed verification time, a `jose`
+      `jwtVerify` given `currentDate` or a `jsonwebtoken` `verify` given
+      `clockTimestamp`, whose value is a literal constant time or is traced to
+      the request; or a large clock tolerance, a `clockTolerance` on either
+      library given as a literal of more than 5 minutes, a number of seconds
+      above 300 or, for `jose`, a duration string longer than 5 minutes. Each is
+      an expiry form only where no later check of the token's time claims comes
+      before its other claims are used: a second `verify` or `jwtVerify` of the
+      same token given none of these options, or the `exp` and `nbf` it carries
+      compared, in the code read, with the current time and a token outside them
+      refused, allowing at most 5 minutes of clock skew and given no fixed
+      clock. A comparison counts when it is made whenever the token carries the
+      claim, as the libraries make theirs, and none is needed of a claim the
+      code read shows its issuer never sets. A check of its audience, issuer,
+      `iat` or any other claim alone is not one, a `maxAge` included. An
+      injected or computed clock, such as a `now` passed in, leaves the case
+      unresolved unless its source is read and shows a literal time or the
+      request, and so does a tolerance or a comparison's skew read from a
+      constant or configuration whose value is not in the code read. The
+      audience form is a `jsonwebtoken` `verify`, or a `jose` `jwtVerify`, whose
+      key comes from a third-party identity provider's key set (JWKS), with no
+      `audience` option. The key set is shown by its URL in the code read, as
+      passed to `jose`'s `createRemoteJWKSet` or to a JWKS client such as
+      `jwks-rsa`, naming an identity provider the repository does not run, such
+      as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL read from
       configuration whose value is not in the code read leaves the case
       unresolved, and so does an audience checked in a helper whose source
       cannot be read. Not this defect: a refresh flow that reads an expired
-      token only to reissue one after a separate check, such as a stored
-      refresh token or session looked up and found valid; a verify in a
-      test, in any of the forms above; under the audience form, a token the
-      repository's own service issues and verifies, with a key it holds or a
-      key set it publishes; under an expiry form, such a token only where its
-      claims only choose the tokens or sessions to revoke or end and
-      it is not an `id_token_hint`, while any other such token under an expiry
-      form is not exempt on this ground; an `aud`, or an access token's `azp` or
-      `client_id`, compared, in the code read, with this application's own
-      client id or audience or a client it lists as accepted before the claims
-      are used; under the audience form, an access token the code read hashes
-      and compares, before its claims are used, with the `at_hash` of an ID
-      token whose signature it verified, with a key neither that token nor the
-      request supplies, and whose audience it checked against this application's
-      own client id or a client it lists as accepted, refusing a mismatch and a
-      missing `at_hash`; an OpenID Connect `id_token_hint` verified at the
-      provider's own logout endpoint with `ignoreExpiration: true`, or with a
-      fixed `currentDate` or `clockTimestamp`, and its signature, issuer and
-      audience still checked, an `issuer` and an `audience` option given, since
-      RP-Initiated Logout lets the provider accept the hint after its `exp` and
-      its claims only choose the session to end, while a hint verified with its
-      audience or issuer unchecked as well is still reported; under the audience
-      form, an `id_token` or `access_token` read from the response of any token
-      request the server itself sends to the identity provider's token endpoint,
-      such as a code exchange, refresh, password, device or client credentials
-      grant, made with a secret or key the request does not supply or, where it
-      uses neither, a client id the request does not supply or one checked
-      against a list the code holds, traced in the code read to the body of a
-      POST the code sends to the token URL, through `fetch` or an HTTP client,
-      to what a framework that makes such a request, such as `openid-client` 6's
+      token only to reissue one after a separate check, such as a stored refresh
+      token or session looked up and found valid; a verify in a test, in any of
+      the forms above; under the audience form, a token the repository's own
+      service issues and verifies, with a key it holds or a key set it
+      publishes; under an expiry form, such a token only where its claims only
+      choose the tokens or sessions to revoke or end and it is not an
+      `id_token_hint`, while any other such token under an expiry form is not
+      exempt on this ground; under the audience form, the `aud` of the token
+      whose claims are used, or, where that is an access token, its `azp`,
+      `client_id` or other claim the provider documents for the client, or the
+      client an introspection or token-information answer about it names,
+      compared, whole value against whole value, in the code read, with this
+      application's own client id or audience or a client it lists as accepted,
+      in a list no user can add to, before the claims are used, a mismatch and a
+      missing value both refused, a UserInfo response counting here only by its
+      own `aud`, or another claim of it the provider documents for the client,
+      where the access token that fetched it came from no exchange of one the
+      request supplies, and otherwise read by the access-token condition below,
+      which also judges a comparison skipped when a setting is unset; under an
+      expiry form or the audience form, an access token whose claims are used
+      for nothing but refusing it on its client, issuer or type, where the code
+      sends that same token to the provider that issued it, over a client and
+      URL that do not fail outright as below, and grants nothing unless the
+      provider accepts it, a 200 status alone not being acceptance from an
+      endpoint that gives one for an invalid token; under the audience form, an
+      access token the code read hashes and compares, before its claims are
+      used, with the `at_hash` of an ID token whose signature it verified, with
+      a key neither that token nor the request supplies, nor one fetched over a
+      client or URL that fails outright as below, and whose audience it checked
+      against this application's own client id or a client it lists as accepted,
+      in a list no user can add to, refusing a mismatch and a missing `at_hash`,
+      that ID token's own verify still judged by this check; an OpenID Connect
+      `id_token_hint` verified at the provider's own logout endpoint with
+      `ignoreExpiration: true`, or with a fixed `currentDate` or
+      `clockTimestamp`, and its signature, issuer and audience still checked, an
+      `issuer` and an `audience` option given, since RP-Initiated Logout lets
+      the provider accept the hint after its `exp` and its claims only choose
+      the session to end, while a hint verified with its audience or issuer
+      unchecked as well is still reported; under the audience form, an
+      `id_token` or `access_token` read from the response of any token request
+      the server itself sends to the identity provider's token endpoint, such as
+      a code exchange, refresh, password, device or client credentials grant,
+      made with a secret or key the request does not supply or, where it uses
+      neither, a client id the request does not supply or one checked against a
+      list the code holds, traced in the code read to the body of a POST the
+      code sends to the token URL, through `fetch` or an HTTP client, to what a
+      framework that makes such a request, such as `openid-client` 6's
       `authorizationCodeGrant`, returns from it or hands to a callback, where
       neither the code nor a package it uses has that call return, or hands that
       callback, a token the request supplies, or to a field of a server-side
-      store, or of a cookie whose signature or authenticated encryption is
-      checked when it is read with a key not written in the code read, a key
-      with a fallback there, or shown only in the environment the repository
-      starts the service with, leaving the case unresolved, and, for a signature
-      that does not cover the cookie's name, as that of an Express signed cookie
-      does not, with no value the request supplies signed under the same key,
-      where only such a token, or one matched by `at_hash` that way before it
-      was stored, is written to that field, with no `rejectUnauthorized: false`
-      on the request or the agent or dispatcher it uses, no
-      `NODE_TLS_REJECT_UNAUTHORIZED` set to `0` in the code read or in the
-      environment the repository starts it with, unless the request or its agent
-      or dispatcher sets `rejectUnauthorized: true`, and a token URL not written
-      `http://`, nor its host taken from the request unless checked against
-      hosts the code lists, since the server fetched it for itself and no one
-      presents it, while a switch counts where it is set in the code read or in
-      the environment the repository starts the service with, its declared
-      start, the Dockerfile that builds the image it runs and a `.env` file that
-      start or the code loads, and not where only a test run sets it, a variable
-      the repository does not set being unset, so the default holds,
-      `NODE_EXTRA_CA_CERTS`, `NODE_USE_SYSTEM_CA`, `--use-system-ca`,
-      `--use-openssl-ca`, `SSL_CERT_FILE` and `SSL_CERT_DIR` changing only the
-      roots and not undoing it, a TLS switch read from configuration is judged
-      by the value the configuration file or environment the repository starts
-      the service with gives it, else by the one the code read gives it when
-      none is configured, a token URL read from configuration by the one the
-      code read gives it when none is configured, and either is unresolved where
-      the code read gives none, or only a placeholder or a localhost address,
-      though a URL whose `https://` the code itself writes meets the URL
-      condition whatever host is configured, a client, token URL, helper,
-      framework or store whose source or value, or what is written to it, cannot
-      be read, a discovery document's included, or a grant that returned the
-      token in exchange for an access token, ID token or assertion the request
-      supplies, leaves the case unresolved, though a client or URL that fails
-      outright decides it, whatever else is unread, and a token traced to the
-      request, other than through such a cookie, is not exempt on this ground;
-      under the audience form too, the claims of a signed UserInfo response the
-      server itself fetches from the identity provider's userinfo endpoint,
-      traced in the code read to a request it sends there, under the
-      certificate-check, switch and URL conditions of the token-endpoint item
-      before this one, each read with that request and the userinfo URL in place
-      of the token request and token URL, and under the access-token condition
-      below, with no `sub` comparison required, while a UserInfo response not
-      traced to such a request is still reported; and a decode with no verify,
-      which `typescript-security-defaults/jwt-signature-not-verified` reads. A
+      store, or of a cookie or token of the server's own whose signature or
+      authenticated encryption is checked when it is read with a key not written
+      in the code read, a key with a fallback there, or shown only in the
+      environment the repository starts the service with, leaving the case
+      unresolved, and, for a signature or encryption that does not cover the
+      cookie's name, as that of an Express signed cookie does not, with no value
+      the request supplies signed or encrypted under the same key in a form that
+      could be sent back in its place, which a value under another name in the
+      same session is not, where only such a token, one from a sign-in call as
+      below, or one matched by `at_hash` that way before it was stored, is
+      written to that field, with no `rejectUnauthorized: false` on the request
+      or the agent or dispatcher it uses, no `NODE_TLS_REJECT_UNAUTHORIZED` set
+      to `0` in the code read or in the environment the repository starts it
+      with, unless the request or its agent or dispatcher sets
+      `rejectUnauthorized: true`, no `checkServerIdentity` in the options of any
+      of these, nor one assigned to `tls.checkServerIdentity` itself, that
+      returns nothing for a certificate that does not match, whether it compares
+      nothing or only logs the mismatch, since Node then skips the host name
+      match whatever `rejectUnauthorized` says, while one that returns the error
+      `tls.checkServerIdentity` gives for the host called, or for another name
+      the code or its configuration holds, or an error where the certificate's
+      name, compared whole, its fingerprint or its public key is not one the
+      code, its configuration or a server-side store holds, is not a switch, and
+      a token URL not written `http://`, nor its host, or a tenant or realm in
+      its path, taken from the request unless it is compared, whole value
+      against whole value, with one listed in the code, in the service's
+      configuration or in a store, in a list only the service's own operators
+      can add to, a comparison a setting can skip counting as the skipped check
+      described below does, or, for a tenant or realm on a host the request does
+      not name, unless the code finds the account by it, or by the token's own
+      issuer, where the provider gives each tenant one of its own, or a tenant
+      id that issuer is made from, such as Entra's `tid`, together with the
+      subject or the provider's own user id, and gives access only inside it,
+      since the server fetched it for itself and no one presents it, while a
+      switch counts where it is set in the code read or in the environment the
+      repository starts the service with, its declared start, the Dockerfile
+      that builds the image it runs and a `.env` file that start or the code
+      loads, and not where only a test run sets it, a variable the repository
+      does not set being unset, so the default holds, `NODE_EXTRA_CA_CERTS`,
+      `NODE_USE_SYSTEM_CA`, `--use-system-ca`, `--use-openssl-ca`,
+      `SSL_CERT_FILE` and `SSL_CERT_DIR` changing only the roots and not undoing
+      it, a TLS switch or a token URL read from configuration is judged by the
+      value the configuration file or environment the repository starts the
+      service with gives it, a fallback written in a compose file, such as
+      `${TOKEN_URL:-https://id.example.com/token}`, included, else by the one
+      the code read gives it when none is configured, a `process.env.NODE_ENV`
+      written out in full in code the start serves from a `next build`,
+      `allowDevelopmentBuild` off, or from another build whose source, read
+      here, replaces it the same way, reading as `production`, and any other
+      taking the start's value or the one the server's source gives it where the
+      start sets none, and is unresolved where neither gives one, where two
+      starts the repository declares for one service, a Helm chart or Kubernetes
+      manifest not being one, give it values, the code's default where a start
+      sets none, that lead to different results, both named, or where a URL read
+      so is only a placeholder or a loopback address, `http://` or `https://`, a
+      start that gives only such an address, itself or through the code's
+      default, or no address where the code and the library it calls have no
+      default either, not disagreeing about the address with one that gives
+      another, which then decides the address, while any other `http://` URL
+      fails outright, one naming an internal host, such as another compose
+      service, included, and so does a loopback one the code writes with no
+      configuration that can replace it, though a URL whose `https://` the code
+      itself writes meets the URL condition whatever host the configuration
+      gives it, and one whose `http://` the code writes with a configured host
+      is judged by that host's value and is unresolved where none is given, and
+      a client, token URL, helper, framework or store whose source or value, or
+      what is written to it, cannot be read, a discovery document's included, or
+      a grant that returned the token in exchange for an access token, ID token
+      or assertion the request supplies, leaves the case unresolved, though a
+      client or URL that fails outright ends this exemption, whatever else of
+      its conditions is unread, while validation done in a helper whose source
+      cannot be read still leaves the case unresolved then, the client or URL
+      that failed named with it, and a token traced to the request, other than
+      through such a cookie, is not exempt on this ground; under the audience
+      form too, an `id_token` or `access_token` in the answer to a sign-in,
+      sign-up, challenge or refresh call the server itself sends to the identity
+      provider's own API, such as Amazon Cognito's `InitiateAuth`,
+      `AdminInitiateAuth` or `RespondToAuthChallenge`, Firebase's
+      `accounts:signInWithPassword` or Supabase's `signInWithPassword`, or to
+      the login, registration, challenge or refresh route of the application's
+      own API, read from that answer or from a field the item before this one
+      allows, under that item's client-id, certificate-check, switch and URL
+      conditions, each read with that call in place of the token request, a call
+      sent without TLS over another protocol, such as gRPC with
+      `credentials.createInsecure()`, judged as one to an `http://` URL is
+      unless it goes over a Unix socket, a call to the application's own API
+      needing no client id, and an SDK that builds an `https://` address itself
+      meeting the URL condition whatever region or project the configuration
+      gives it, unless its options turn TLS off, judged as an `http://` URL is,
+      or its options or the environment give it another endpoint, judged as a
+      token URL is, a start that sets no endpoint, where the code gives none
+      either, leaving the SDK its own `https://` address, a region, project,
+      user pool or domain, or a client id or API key that picks the project or
+      user pool, being judged, where the request gives it, as a host taken from
+      the request is, and a tenant as one in the token URL's path is, while a
+      call that exchanges an access token, ID token or assertion the request
+      supplies, which a one-time code, a passkey's answer to that call's own
+      challenge or a challenge's session value is not, leaves the case
+      unresolved, and one that reads the session from the request, such as
+      Supabase's `getSession`, is not such a call; under the audience form too,
+      the claims of a signed UserInfo response the server itself fetches from
+      the identity provider's userinfo endpoint, traced in the code read to a
+      request it sends there, under the certificate-check, switch and URL
+      conditions of the token-endpoint item above, each read with that request
+      and the userinfo URL in place of the token request and token URL, and
+      under the access-token condition below, with no `sub` comparison required,
+      while a UserInfo response not traced to such a request is still reported;
+      and a decode with no verify, which
+      `typescript-security-defaults/jwt-signature-not-verified` reads. A
       UserInfo response is exempt only where the access token that fetched it is
       the server's own, or the code read shows it was issued for this
       application. It is the server's own where the code read traces it to the
       response of the server's own code exchange, refresh, password or device
-      grant, made with a secret or key the request does not supply or, where it
-      uses neither, such a client id; to a framework that makes such a grant and
-      returns the token or hands it to a callback, where neither the code nor a
-      package it uses also returns, or hands that callback, a token the request
-      supplies, as `openid-client` 5's `callback`, and a framework built on it,
-      returns a query's `access_token` where no `response_type` is given to
-      check, a package whose source cannot be read leaving the case unresolved;
-      or to a server-side store, or a cookie whose signature or authenticated
-      encryption is checked when it is read with a key not written in the code
-      read, a key with a fallback there, or shown only in the environment the
-      repository starts the service with, leaving the case unresolved, and, for
-      a signature that does not cover the cookie's name, with no value the
-      request supplies signed under the same key, where only such a token is
-      written to it. It is shown to be issued for this application where, on
-      every path that brings any other token and before a session or access is
-      granted on the claims, the code read refuses a mismatch and a missing
-      value in one of these comparisons: the `aud`, `azp` or `client_id` of that
-      same access token, or the claim its provider documents for the client,
-      read from it or by introspection, or the `aud` of the response, where a
-      response that is not a JWT is refused as well, with this application's own
-      client id or audience or a client it lists as accepted; or the response's
-      `sub` with that of an ID token it validated for its own client id; or
-      where it takes the claims only from an encrypted response, a JWE it
-      decrypts with this application's own key. An `aud` naming the provider's
-      own API, such as Keycloak's `account`, is not such an audience. A
-      comparison the code or its library skips when a setting is unset or empty
-      counts only where the code read, or the environment the repository starts
-      the service with, which an example file to copy is not, gives that setting
-      a value, or the code refuses to start without one; one whose setting the
-      code hands untested to a library that skips it, and shows no value for,
-      leaves the case unresolved; and one a switch turns off is judged as a TLS
-      switch read from configuration is. In any other case the response is not
-      exempt, whatever its client or URL, where the access token can come from
-      the request, its header, a cookie that is not such a store, the body or
-      the query, since any application of the same provider may hold such a
-      token; but the case is unresolved where the source of the token, or of a
-      step that may compare its client, cannot be read, where a gateway the
-      service relies on puts the token in that header, where it came from
-      exchanging a token the request supplies, and otherwise.
+      grant, or of a sign-in, sign-up, challenge or refresh call it sends to the
+      provider's own API, such as Amazon Cognito's `InitiateAuth`, or to the
+      login, registration, challenge or refresh route of the application's own
+      API, made with a secret or key the request does not supply or, where it
+      uses neither, a client id the request does not supply or one checked
+      against a list the code holds, a call to the application's own API needing
+      none of these, though the code, verifier, user's password or refresh token
+      may come from the request; to a framework that makes such a grant and
+      returns the token or hands it to a callback, unless the code read itself
+      hands that callback a token the request supplies, or uses, enables or
+      leaves on by default a path of that framework, or of another package, that
+      returns such a token or hands the callback one, as `openid-client` 5's
+      `callback`, and a framework built on it, returns a query's `access_token`
+      where the parameters it is given can hold one and no `code`, and no
+      `response_type` is given to check, unless the code then refuses an answer
+      with no ID token before the decision, as `claims()` does by throwing,
+      since `callback` verifies an ID token that comes beside such a token,
+      unless the client is built with `id_token_signed_response_alg` `none`, and
+      refuses one whose `at_hash` is missing or does not match, a package whose
+      source cannot be read leaving the case unresolved; or to a field of a
+      server-side store, or of a cookie or token of the server's own whose
+      signature or authenticated encryption is checked when it is read with a
+      key not written in the code read, a key with a fallback there, or shown
+      only in the environment the repository starts the service with, leaving
+      the case unresolved, where only such a token, or one that passed a check
+      named below, the fourth by its `sub`, email or `at_hash` comparison, is
+      written to that field and, for a cookie or token, no value the request
+      supplies is signed or encrypted under its key in a form that could be sent
+      back in its place. A token the server obtained, handed to the browser or
+      app unsealed and got back is the request's, and so is one a redirect
+      brings in its query or fragment, whatever `state` came with it. It is
+      shown to be issued for this application where, on every path that brings
+      any other token and before an account, a session or access is created or
+      granted on the claims, the server's own code, or a library it calls, makes
+      one of these checks and refuses a mismatch and a missing value. The first
+      is the client the provider names for that same access token, in the
+      token's own `azp`, `client_id` or other claim the provider documents for
+      the client, or in the field an introspection or token-information answer
+      about it gives the client, compared, whole value against whole value, with
+      this application's own client id at that provider or one it lists as
+      accepted, in a list no user can add to. The second is the `aud` of the
+      response, or another claim of it the provider documents for the client,
+      compared the same way. The third is a call that sends that same access
+      token, made with this application's own client id, and its secret where
+      the endpoint takes one, to an endpoint the provider documents as answering
+      only for a token issued to that client, with a failure refused, an answer
+      that the token is not active included. The fourth is an ID token from the
+      same provider, as its keys, its compared `iss`, or the endpoint that
+      checked or returned it shows, which the code verifies with a key neither
+      that token nor the request supplies, nor one fetched over a client or URL
+      that fails outright above, or which the provider's own endpoint checks, or
+      which came in the response of the server's own token request, and whose
+      audience is compared the same way: the response's `sub`, or an email the
+      ID token marks verified, equals the ID token's, or the access token
+      matches its `at_hash`, or every value that finds or creates the account,
+      or decides its access, is taken from it and none from the response. The
+      fifth is an encrypted response, a JWE whose key the code derives from this
+      application's own client secret, where the request does not supply that
+      secret and the code read does not contain it, a secret with a fallback
+      there, or shown only in the environment the repository starts the service
+      with, leaving the case unresolved. The second and the fifth need a
+      response of any other form refused, or read on a branch judged on its own,
+      a plain JSON one by
+      `typescript-security-defaults/access-token-client-not-checked`. A response
+      decrypted with a private key is not the fifth, since another client can
+      register the same public key, and is judged by the other four, the `aud`
+      of a signed JWT inside it counting as the response's. An `aud` in the
+      access token, or in an introspection answer about it, names the API the
+      token is for and not its client. One naming the provider's own API, such
+      as Keycloak's `account`, is no match, nor is a comparison that accepts it.
+      Any other match on it, or a comparison such a match alone can satisfy,
+      leaves the case unresolved, unless the provider documents that no other
+      client's token carries that value, where the match counts as the first
+      check does, or the server only identifies the caller of its own API by the
+      response, asked for on each request or read from a cache keyed by that
+      same token or a hash of it, or by its subject once its signature is
+      verified, creates no session, token or account from it and hands out no
+      stored one, where a match with that API's own identifier is the check it
+      needs and counts. A check the code or its library skips when a setting is
+      unset, empty or switched off counts only where the code read, or the
+      environment the repository starts the service with, which an example file
+      to copy is not, gives that setting a value that makes it run, or the code
+      refuses to start or to sign in without one; one whose setting the code
+      hands untested to a library that skips it, and shows no value for, leaves
+      the case unresolved. A plain inequality with a setting that may be empty
+      is not skipped. In any other case the response is not exempt where the
+      access token can come from the request, its header, a cookie that does not
+      meet the conditions above, the body or the query, or from a grant made
+      with a client id the request supplies and the code checks against no list,
+      since any application of the same provider may hold or obtain such a
+      token; that decides the case whatever its client or URL, an unread,
+      placeholder or localhost one included. The case is instead unresolved
+      where the source of the token, or of a step that may make such a check,
+      cannot be read; where a gateway the service relies on puts the token in
+      the header it is read from; where the access token that fetched the
+      response came back from exchanging an access token, ID token or assertion
+      the request supplies, even if the new token or the response passes a
+      check, unless the one the request supplied passed it or the provider
+      documents that the exchange refuses another client's, in either of which
+      cases the new token counts as the server's own; and in any case left over.
+      A path that fails outright decides the case, whatever else is unread, save
+      a step where a verify of the response may sit. The rules just given on a
+      check skipped when a setting is unset, and on an `aud` naming the
+      provider's own API, hold for a comparison of a token's own claims too, not
+      for an audience option a call is given. Otherwise this access-token
+      condition is only about a UserInfo response the code verifies in a form
+      above. Where the claims used are the access token's own, the form for a
+      missing audience is read instead, and its `aud`, or its client, compared
+      as the item above says, clears it.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -508,6 +926,20 @@ checks:
       - https://github.com/panva/openid-client/blob/v6.9.1/src/index.ts
       - https://github.com/expressjs/cookie-parser/blob/1.4.7/index.js
       - https://github.com/tj/node-cookie-signature/blob/1.0.6/index.js
+      - https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceResolveProtocolMapper.java
+      - https://zitadel.com/docs/apis/openidoauth/claims
+      - https://openid.net/specs/openid-connect-registration-1_0.html#RegistrationResponse
+      - https://www.rfc-editor.org/rfc/rfc7591.html#section-5
+      - https://openid.net/specs/openid-connect-core-1_0.html#TokenEndpoint
+      - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.9
+      - https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_InitiateAuth.html
+      - https://firebase.google.com/docs/reference/rest/auth
+      - https://github.com/supabase/supabase-js/blob/v2.121.0/packages/core/auth-js/src/GoTrueClient.ts
+      - https://developers.google.com/identity/openid-connect/openid-connect
+      - https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
+      - https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
+      - https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/wrap.js
+      - https://github.com/panva/node-openid-client/blob/v5.7.1/docs/README.md
     findings:
       - jwt-expiry-must-be-enforced
       - jwt-time-claims-use-the-current-time
@@ -524,11 +956,22 @@ checks:
       - at-hash-ties-an-access-token-to-its-id-token
       - openid-client-6-returns-the-token-its-own-request-fetched
       - an-express-signed-cookie-does-not-sign-its-name
-      - an-encrypted-response-is-encrypted-to-its-client
+      - only-a-secret-derived-key-is-one-clients-own
       - openid-client-5-returns-a-querys-access-token
       - keycloak-account-audience-is-in-other-clients-tokens
+      - a-client-id-in-aud-may-be-another-clients-token
+      - providers-name-an-access-tokens-client-on-request
+      - github-checks-a-token-against-one-application
+      - twitch-refuses-another-clients-token
       - node-tls-checks-certificates-unless-turned-off
       - node-tls-off-switch-is-read-per-connection
+      - the-token-endpoint-must-be-reached-over-tls
+      - sign-in-apis-return-tokens-to-the-server-that-calls-them
+      - sources-differ-on-verifying-a-sign-in-calls-token
+      - an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code
+      - an-account-is-an-issuer-and-a-subject-together
+      - node-asks-check-server-identity-for-the-name-match
+      - openid-client-5-ties-a-querys-access-token-to-its-id-token
   - id: typescript-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without
@@ -546,9 +989,13 @@ checks:
       is one the server obtained, handed to the browser or app unsealed, and got
       back. A token is the server's own, and not the caller's, where the code
       read traces it to the response of a code exchange, refresh, password or
-      device grant the server itself sends, made with a client secret or key the
-      request does not supply or, where the client has neither, with a client id
-      the request does not supply or one checked against a list the code holds,
+      device grant the server itself sends, or of a sign-in, sign-up, challenge
+      or refresh call it sends to the provider's own API, such as Amazon
+      Cognito's `InitiateAuth`, or to the login, registration, challenge or
+      refresh route of the application's own API, made with a client secret or
+      key the request does not supply or, where the client has neither, with a
+      client id the request does not supply or one checked against a list the
+      code holds, a call to the application's own API needing none of these,
       though the code, verifier, user's password or refresh token may come from
       the request; to a framework that makes such a grant and returns the token
       or hands it to a callback, such as `openid-client` 6's
@@ -723,7 +1170,10 @@ checks:
       - https://github.com/googleapis/google-cloud-node/blob/google-auth-library-v11.4.0/core/packages/google-auth-library-nodejs/src/auth/oauth2client.ts
       - https://github.com/googleapis/google-api-nodejs-client/blob/googleapis-v191.0.0/src/apis/oauth2/v2.ts
       - https://github.com/octokit/oauth-app.js/blob/v8.0.4/src/methods/check-token.ts
-    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, openid-client-5-returns-a-querys-access-token, openid-client-6-returns-the-token-its-own-request-fetched, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, typescript-clients-send-a-given-token-and-compare-no-client, openid-client-userinfo-compares-the-subject-alone]
+      - https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_InitiateAuth.html
+      - https://firebase.google.com/docs/reference/rest/auth
+      - https://github.com/supabase/supabase-js/blob/v2.121.0/packages/core/auth-js/src/GoTrueClient.ts
+    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, openid-client-5-returns-a-querys-access-token, openid-client-6-returns-the-token-its-own-request-fetched, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, typescript-clients-send-a-given-token-and-compare-no-client, openid-client-userinfo-compares-the-subject-alone, sign-in-apis-return-tokens-to-the-server-that-calls-them]
   - id: typescript-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by

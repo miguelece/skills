@@ -37,7 +37,7 @@ sources:
     url: https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
     date: 2022-12-21
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3.6, 3.1.3.7, 3.1.3.8, 3.2.2.9, 3.2.2.11, 3.3.2.12, 3.3.3.6, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 8, 10.2, 12.2, 16.11, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3, 3.1.3.6, 3.1.3.7, 3.1.3.8, 3.2.2.9, 3.2.2.11, 3.3.2.12, 3.3.3.6, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 5.7, 8, 10.2, 12.2, 16.11, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: node-tls-v24
@@ -69,7 +69,7 @@ sources:
     url: https://github.com/nodejs/undici/blob/v8.14.1/docs/docs/api/Agent.md
     date: 2026-12-09
   - id: rfc-6749
-    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 10.16, misuse of an access token to impersonate the resource owner)"
+    title: "RFC 6749: The OAuth 2.0 Authorization Framework, October 2012 (section 3.2, the token endpoint; section 7, the resource server validates the token; section 10.9, ensuring endpoint authenticity; section 10.16, misuse of an access token to impersonate the resource owner)"
     url: https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
     date: 2026-12-29
   - id: rfc-6819
@@ -77,15 +77,15 @@ sources:
     url: https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
     date: 2026-12-29
   - id: rfc-9068
-    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the client_id claim; section 6, the client must not inspect the token)"
+    title: "RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens, October 2021 (section 2.2, the aud and client_id claims; section 3, the resource aud names; section 6, the client must not inspect the token)"
     url: https://www.rfc-editor.org/rfc/rfc9068.html
     date: 2026-12-30
   - id: cognito-verify-jwt
-    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token)"
+    title: "Amazon Cognito developer guide, Verifying JSON web tokens (client_id in an access token, aud in an ID token; verification at each sign-in)"
     url: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
     date: 2026-12-29
   - id: openid-client-5-7-1
-    title: "openid-client v5.7.1 documentation, docs/README.md (client.callback's response_type check), and source, lib/client.js (callback)"
+    title: "openid-client v5.7.1 documentation, docs/README.md (client.callback's response_type check), and source, lib/client.js (callback, validateIdToken) and lib/token_set.js (claims)"
     url: https://github.com/panva/node-openid-client/blob/v5.7.1/docs/README.md
     date: 2024-11-22
   - id: cognito-access-token
@@ -112,6 +112,34 @@ sources:
     title: "Keycloak 26.8.4 source, RealmManager.java, setupAccountManagement"
     url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/services/managers/RealmManager.java
     date: 2026-12-21
+  - id: keycloak-26-8-4-audience-resolve
+    title: "Keycloak 26.8.4 source, AudienceResolveProtocolMapper.java, setAudience"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceResolveProtocolMapper.java
+    date: 2026-12-21
+  - id: zitadel-claims
+    title: "ZITADEL documentation, Claims (aud, the audience of the token)"
+    url: https://zitadel.com/docs/apis/openidoauth/claims
+    date: 2026-12-30
+  - id: zitadel-4-23-2-auth-request
+    title: "ZITADEL v4.23.2 source, internal/api/oidc/auth_request.go (audienceFromProjectID)"
+    url: https://github.com/zitadel/zitadel/blob/v4.23.2/internal/api/oidc/auth_request.go
+    date: 2026-12-22
+  - id: openid-connect-registration
+    title: "OpenID Connect Dynamic Client Registration 1.0 incorporating errata set 2 (section 3.2, client_secret)"
+    url: https://openid.net/specs/openid-connect-registration-1_0.html#RegistrationResponse
+    date: 2023-12-15
+  - id: rfc-7591
+    title: "RFC 7591: OAuth 2.0 Dynamic Client Registration Protocol, July 2015 (section 3.2.1, client_secret; section 5, self-asserted client metadata)"
+    url: https://www.rfc-editor.org/rfc/rfc7591.html
+    date: 2026-12-30
+  - id: singpass-jwks
+    title: "Singpass developer documentation, JSON Web Key Sets (JWKS)"
+    url: https://docs.developer.singpass.gov.sg/docs/technical-specifications/technical-concepts/json-web-key-sets-jwks
+    date: 2026-05-28
+  - id: rfc-8693
+    title: "RFC 8693: OAuth 2.0 Token Exchange, January 2020 (section 2.1, the server validates the subject token)"
+    url: https://www.rfc-editor.org/rfc/rfc8693.html#section-2.1
+    date: 2026-12-30
   - id: oidc-rp-initiated-logout
     title: "OpenID Connect RP-Initiated Logout 1.0 (final, September 2022), section 2, id_token_hint"
     url: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
@@ -345,7 +373,7 @@ sources:
     url: https://www.googleapis.com/discovery/v1/apis/oauth2/v2/rest
     date: 2026-12-30
   - id: google-openid-connect
-    title: "Google for Developers, OpenID Connect (the sub claim)"
+    title: "Google for Developers, OpenID Connect (the sub claim; validating an ID token)"
     url: https://developers.google.com/identity/openid-connect/openid-connect
     date: 2026-11-19
   - id: google-openid-configuration
@@ -464,6 +492,54 @@ sources:
     title: "@octokit/oauth-app v8.0.4 source, src/methods/check-token.ts"
     url: https://github.com/octokit/oauth-app.js/blob/v8.0.4/src/methods/check-token.ts
     date: 2026-08-02
+  - id: aws-jwt-verify-5-2-1
+    title: "aws-jwt-verify v5.2.1 source, src/jwt-verifier.ts (verify, verifySync)"
+    url: https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt-verifier.ts
+    date: 2026-06-05
+  - id: next-15-1-0-command
+    title: "Next.js v15.1.0 source, packages/next/src/bin/next.ts (NODE_ENV default)"
+    url: https://github.com/vercel/next.js/blob/v15.1.0/packages/next/src/bin/next.ts
+    date: 2024-12-10
+  - id: nitro-2-10-4-build-env
+    title: "Nitro v2.10.4 source, src/rollup/config.ts (build-time environment variables)"
+    url: https://github.com/nitrojs/nitro/blob/v2.10.4/src/rollup/config.ts
+    date: 2024-11-08
+  - id: next-15-1-0-define-env
+    title: "Next.js v15.1.0 source, packages/next/src/build/webpack/plugins/define-env-plugin.ts (process.env.NODE_ENV)"
+    url: https://github.com/vercel/next.js/blob/v15.1.0/packages/next/src/build/webpack/plugins/define-env-plugin.ts
+    date: 2024-12-10
+  - id: cookie-session-2-1-1
+    title: "cookie-session v2.1.1, README.md (session data kept on the client in a cookie)"
+    url: https://github.com/expressjs/cookie-session/blob/v2.1.1/README.md
+    date: 2025-07-17
+  - id: express-session-1-18-2
+    title: "express-session v1.18.2, README.md (session data stored server-side)"
+    url: https://github.com/expressjs/session/blob/v1.18.2/README.md
+    date: 2025-07-17
+  - id: rfc-7515
+    title: "RFC 7515: JSON Web Signature (section 4.1.6, the x5c header)"
+    url: https://www.rfc-editor.org/rfc/rfc7515.html
+    date: 2015-05-15
+  - id: rfc-9449
+    title: "RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP), September 2023"
+    url: https://www.rfc-editor.org/rfc/rfc9449.html
+    date: 2026-12-09
+  - id: cognito-initiate-auth
+    title: "Amazon Cognito user pools API reference, InitiateAuth (AuthenticationResult)"
+    url: https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_InitiateAuth.html
+    date: 2026-12-30
+  - id: firebase-auth-rest
+    title: "Firebase Auth REST API (sign in with email and password; exchange a refresh token for an ID token)"
+    url: https://firebase.google.com/docs/reference/rest/auth
+    date: 2026-12-18
+  - id: supabase-js-2-121-0-auth
+    title: "supabase-js v2.121.0 source, packages/core/auth-js/src/GoTrueClient.ts (signInWithPassword, getSession)"
+    url: https://github.com/supabase/supabase-js/blob/v2.121.0/packages/core/auth-js/src/GoTrueClient.ts
+    date: 2026-12-21
+  - id: aws-sdk-endpoints
+    title: "AWS SDKs and Tools reference guide, Service-specific endpoints (AWS_ENDPOINT_URL, endpoint_url)"
+    url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
+    date: 2026-12-30
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -671,7 +747,8 @@ findings:
       `client_id` too, and an `aud` only where the application asked for a
       resource binding, which names the API the token is for and not the
       application. So a comparison of `client_id` with the application's own
-      client id shows whom such a token was issued to.
+      client id shows whom such a token was issued to. The RFC's `aud` is a
+      claim of its own, the resource the token is for (sections 2.2 and 3).
     confidence: strong
     sources: [rfc-9068, cognito-verify-jwt, cognito-access-token]
   - id: token-endpoint-channel-carries-the-access-token-too
@@ -722,15 +799,21 @@ findings:
       passes when it is sent under another cookie's name.
     confidence: evidenced
     sources: [cookie-parser-1-4-7, cookie-signature-1-0-6]
-  - id: an-encrypted-response-is-encrypted-to-its-client
+  - id: only-a-secret-derived-key-is-one-clients-own
     claim: >-
-      OpenID Connect Core section 10.2 has a provider encrypt to a key the
-      recipient publishes or the client secret it shares with it, and section
-      5.3.2 lets a UserInfo response be encrypted, so a response this
-      application's key decrypts was made for this application's client. That
-      last step is the module's reading, not a sentence of the specification.
+      OpenID Connect Core section 10.2 has a provider encrypt to a public key
+      the recipient publishes, or with a key derived from the client secret it
+      shares with it. A provider must not give the same secret to two clients
+      (OpenID Connect Dynamic Client Registration section 3.2, and RFC 7591
+      section 3.2.1), so, by the module's reading, a response under a key
+      derived from it was made for this client. A public key says less: RFC 7591
+      section 5 has a server treat what a client registers, outside a software
+      statement, as self-asserted, and Singpass documents that one key set can
+      be reused across several integrations. That another application could
+      register this one's published key is the module's reading. No page read
+      says whether a provider refuses that, and none was tried.
     confidence: directional
-    sources: [openid-connect-core]
+    sources: [openid-connect-core, openid-connect-registration, rfc-7591, singpass-jwks]
   - id: openid-client-5-returns-a-querys-access-token
     claim: >-
       `openid-client` 5's `client.callback` returns the `access_token` of the
@@ -749,6 +832,28 @@ findings:
       which application the token was issued to.
     confidence: evidenced
     sources: [keycloak-26-8-4-audience, keycloak-26-8-4-realm-manager]
+  - id: a-client-id-in-aud-may-be-another-clients-token
+    claim: >-
+      An access token's `aud` can hold the id of a client it was not issued to.
+      Keycloak's Audience Resolve mapper adds each client the token holds a role
+      of and skips the one it was issued to. ZITADEL documents that all client
+      ids and the project id are included by default, and its source adds the
+      ids of the project's applications. So an application's own client id there
+      does not show that the token was issued to it.
+    confidence: evidenced
+    sources: [keycloak-26-8-4-audience-resolve, zitadel-claims, zitadel-4-23-2-auth-request]
+  - id: a-resource-server-must-validate-the-access-token
+    claim: >-
+      RFC 6749 section 7 requires a resource server to validate the access token
+      it is sent, and OpenID Connect Core makes the UserInfo endpoint a resource
+      that one protects (section 5.3), so a token a conforming provider's answer
+      accepts is one it issued. An introspection endpoint answers a properly
+      authorized query about an invalid token with `active` set to false and not
+      with an error (RFC 7662 section 2.2), so its 200 status alone accepts
+      nothing. A server asked to exchange a token must validate it too (RFC 8693
+      section 2.1).
+    confidence: strong
+    sources: [rfc-6749, openid-connect-core, rfc-7662, rfc-8693]
   - id: node-tls-checks-certificates-unless-turned-off
     claim: >-
       Node's `tls.connect` verifies the server's certificate against the
@@ -1192,6 +1297,123 @@ findings:
       signed answer's `aud` only where it carries one.
     confidence: evidenced
     sources: [openid-client-6-9-1, oauth4webapi-3-8-9, openid-client-5-7-1-userinfo]
+  - id: the-token-endpoint-must-be-reached-over-tls
+    claim: >-
+      OpenID Connect Core requires TLS for communication with the token
+      endpoint (section 3.1.3). RFC 6749 has the authorization server
+      require TLS on requests to it (section 3.2) and has the client
+      validate the server's certificate, to prevent a man in the middle
+      (section 10.9). Neither passage makes an exception for an internal
+      network.
+    confidence: evidenced
+    sources: [openid-connect-core, rfc-6749]
+  - id: sign-in-apis-return-tokens-to-the-server-that-calls-them
+    claim: >-
+      Amazon Cognito's `InitiateAuth` returns the ID, access and refresh
+      tokens in its own response, or a challenge where the user must pass
+      one first. Firebase's `accounts:signInWithPassword` returns an ID
+      token in its response, and its token exchange returns one for a
+      refresh token. Supabase's `signInWithPassword` posts the password to
+      the project's `/token` address and returns the session that answers
+      it, while its `getSession` reads the session from the client's
+      storage, and its documentation says that on a server the user in it
+      must not be trusted where that storage is cookies or request
+      headers.
+    confidence: evidenced
+    sources: [cognito-initiate-auth, firebase-auth-rest, supabase-js-2-121-0-auth]
+  - id: sources-differ-on-verifying-a-sign-in-calls-token
+    claim: >-
+      Google's guide asks for every ID token to be validated on the server
+      unless it is known to have come directly from Google. OpenID Connect
+      Core waives the signature only for an ID token from the token
+      endpoint (section 3.1.3.7), and Amazon Cognito's guide has an
+      application verify tokens at each sign-in. So no source read says
+      outright that a token in the answer of a provider's sign-in API may
+      go unverified; the module reads it as it reads the token endpoint's,
+      because the server opened the channel and no request writes the
+      answer.
+    confidence: directional
+    sources: [google-openid-connect, openid-connect-core, cognito-verify-jwt]
+  - id: an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code
+    claim: >-
+      An AWS SDK that supports the setting, such as Go V2, JavaScript 3.x
+      or Boto3 but not Go V1 or JavaScript 2.x, calls the service's own
+      endpoint unless a client option, the `endpoint_url` setting of its
+      shared configuration file or the `AWS_ENDPOINT_URL` or
+      `AWS_ENDPOINT_URL_<SERVICE>` environment variables give another,
+      which may be an `http://` address.
+      `AWS_IGNORE_CONFIGURED_ENDPOINT_URLS` turns the file and environment
+      settings off.
+    confidence: evidenced
+    sources: [aws-sdk-endpoints]
+  - id: an-account-is-an-issuer-and-a-subject-together
+    claim: >-
+      OpenID Connect Core section 5.7 has a client identify an account by
+      `iss` and `sub` together, since `sub` is unique only within its
+      issuer.
+    confidence: evidenced
+    sources: [openid-connect-core]
+  - id: a-key-a-token-carries-needs-its-own-proof
+    claim: >-
+      RFC 7515 lets a token carry its signer's certificate chain in the
+      `x5c` header and requires the recipient to validate that chain and
+      refuse one that fails (section 4.1.6). RFC 9449 has the server
+      verify a DPoP proof with the public key in the proof's own `jwk`
+      header and, beside an access token, confirm that the token is bound
+      to that key (section 4.3). RFC 8725 requires that the keys belong to
+      the token's issuer (section 3.8).
+    confidence: evidenced
+    sources: [rfc-7515, rfc-9449, rfc-8725]
+  - id: next-start-runs-in-production-unless-told-otherwise
+    claim: >-
+      Next.js v15.1.0's command sets `NODE_ENV` to `production` for every
+      command but `next dev`, unless the environment already gives it a
+      value. Its build defines `process.env.NODE_ENV` in the code it
+      compiles as `production`, unless it builds for `next dev` or the
+      experimental `allowDevelopmentBuild` option is on. Nitro v2.10.4's
+      build replaces it with `production` too, unless it builds for
+      development or for prerendering.
+    confidence: evidenced
+    sources: [next-15-1-0-command, next-15-1-0-define-env, nitro-2-10-4-build-env]
+  - id: node-asks-check-server-identity-for-the-name-match
+    claim: >-
+      Node v24.24.0's TLS client leaves the host name match to the
+      connection's `checkServerIdentity` option, `tls.checkServerIdentity`
+      unless one is given, and calls it once the chain has verified,
+      except on a resumed session: an error it returns fails the
+      connection under `rejectUnauthorized`, and a function that returns
+      nothing passes any name. The default is read from the `tls` module
+      at each connection.
+    confidence: evidenced
+    sources: [node-tls-wrap-source-v24, node-tls-v24]
+  - id: openid-client-5-ties-a-querys-access-token-to-its-id-token
+    claim: >-
+      When an ID token arrives in the callback's parameters,
+      `openid-client` 5.7.1's `callback` verifies it, unless the client's
+      `id_token_signed_response_alg` is `none`, and refuses it where an
+      access token came beside it and its `at_hash` is missing or does not
+      match. With no ID token and no code, and no `response_type` given to
+      check, it returns the parameters after checking only `state`, `iss`
+      and `error`, so nothing ties the access token to this client, and
+      the token set's `claims()` throws where the set holds no ID token.
+    confidence: evidenced
+    sources: [openid-client-5-7-1]
+  - id: aws-jwt-verify-and-google-auth-library-verify-the-signature
+    claim: >-
+      `aws-jwt-verify`'s `verify` and `verifySync` return a token's
+      payload only when it is valid and otherwise throw, checking its
+      signature with a key from the issuer's key set, and
+      `google-auth-library`'s `verifyIdToken` checks an ID token's
+      signature against Google's certificates.
+    confidence: evidenced
+    sources: [aws-jwt-verify-5-2-1, google-auth-library-11-4-1]
+  - id: cookie-session-keeps-the-session-on-the-client
+    claim: >-
+      `cookie-session` keeps the session's data on the client, in a
+      cookie, while `express-session` keeps it on the server and only an
+      id in the cookie.
+    confidence: evidenced
+    sources: [cookie-session-2-1-1, express-session-1-18-2]
 ---
 
 # Research: TypeScript security defaults
@@ -1263,9 +1485,19 @@ stops being the server's own. A check of an access token whose client goes
 unchecked before a sign-in was added last, the same way, read on 2026-12-30 at
 RFC 6749, RFC 7662, RFC 9700 and OpenID Connect Core, each named provider's own
 pages, the published advisories the findings cite and the source of the
-libraries the `evidence` names. A provider page that shows when it was last
-updated is dated so, each library source and advisory as published, and the rest
-as read. How each was narrowed is below.
+libraries the `evidence` names. Both JWT checks were then corrected again,
+approved the same way, to judge whose access token it is in the words of the
+check of the token's client, read in OpenID Connect Core and its Dynamic Client
+Registration, RFC 6749, RFC 7591, RFC 7662, RFC 8693, RFC 9068, Keycloak's and
+ZITADEL's source, and ZITADEL's and Singpass's pages. Both JWT checks were then
+corrected once more, approved the same way, to judge the address a token is
+fetched from by the value the repository starts the service with, to pass a
+token from the server's own sign-in call to a provider's API or its own, one it
+signed itself and one already verified on the path, and to name more verifying
+calls, read in OpenID Connect Core, RFC 6749, the providers' and SDKs' own pages
+and the source of the libraries the `evidence` names. A provider page that shows
+when it was last updated is dated so, each library source and advisory as
+published, and the rest as read. How each was narrowed is below.
 
 The list of quantum-vulnerable algorithms was read at Node's `v24.24.0` crypto
 and Web Crypto documentation, the sources of `jsonwebtoken` v9.0.3, `jose`
@@ -1294,25 +1526,25 @@ public repositories.
   `decodeJwt` are quotable calls, but reading any claim or header value to
   choose the key before a verify is legitimate, such as a user or client id
   whose record holds a per-user or per-application key: once the verify with
-  that key succeeds, the claim that chose it is inside the signed payload, so
-  it is tied to the issuer, which is what the `rationale` says is missing. The
-  line the `evidence` draws is what happens before that verify: choosing the
-  key and refusing the token are allowed, while a looked-up user returned,
-  logged in, granted or written to before the verify succeeds, or on its
-  failure path, is reported. A claim that chooses among keys an attacker may
-  hold, such as a tenant that holds its own signing key, is RFC 8725 section
-  3.8's binding of key to issuer, which this check does not read for `iss`
-  either. A key the token's own header supplies is read by
-  `jwt-algorithm-not-pinned`. So the `evidence` follows the claims to an
-  identity or authorization decision and requires no verify of the same token
-  on the path. A service behind a gateway that verified the token is the
-  common legitimate case the code cannot confirm, so it is named unresolved,
-  as the Python module's check of the same name does. **Severity `critical`**,
-  matching that check and `jwt-algorithm-not-pinned`: a token the attacker
-  wrote is accepted with any identity they chose, with no algorithm trick
-  needed. The TypeScript type-safety module's check on untrusted data reads a
-  type given to unchecked data, not whether a signature was checked, so the
-  two may both report the same decode, each for its own defect.
+  that key succeeds, the claim that chose it is inside the signed payload, so it
+  is tied to the issuer, which is what the `rationale` says is missing. The line
+  the `evidence` draws is what happens before that verify: choosing the key and
+  refusing the token are allowed, while a looked-up user returned, logged in,
+  granted or written to before the verify succeeds, or on its failure path, is
+  reported. A claim that chooses among keys an attacker may hold, such as a
+  tenant that holds its own signing key, is RFC 8725 section 3.8's binding of
+  key to issuer, which this check reads only where the token supplies the key or
+  its address. A key the token's own header supplies is read by
+  `jwt-algorithm-not-pinned` as well. So the `evidence` follows the claims to an
+  identity or authorization decision and requires no verify of the same token on
+  the path. A service behind a gateway that verified the token is the common
+  legitimate case the code cannot confirm, so it is named unresolved, as the
+  Python module's check of the same name does. **Severity `critical`**, matching
+  that check and `jwt-algorithm-not-pinned`: a token the attacker wrote is
+  accepted with any identity they chose, with no algorithm trick needed. The
+  TypeScript type-safety module's check on untrusted data reads a type given to
+  unchecked data, not whether a signature was checked, so the two may both
+  report the same decode, each for its own defect.
 - **Which JWT libraries the two forged-token checks name.** CodeQL's JWT
   model, the basis of the query the signature check already cites, lists
   four libraries, and the checks name the same four: `jsonwebtoken` and
@@ -1384,28 +1616,121 @@ public repositories.
   refresh is the server's own request whoever holds the refresh token. A token
   of unchecked origin is exempt by one other route, a match with the `at_hash`
   of an ID token whose signature the code verified, since the issuer's signature
-  then covers it, where a missing `at_hash` is refused. A switch or URL read
-  from configuration is judged as the module judges a configured tolerance, by
-  the value the code read gives it when none is configured, and is unresolved
-  where the code read gives none: a token URL taken from a discovery document at
-  run time is one, since the code read does not show its scheme. The switch is
-  first read in the configuration file or environment the repository starts the
-  service with, as the Go module reads one. A placeholder or a `localhost`
-  default is no value either, since no deployment is shown to use it, and a
-  switch or URL the code shows to fail decides the case even where the other
-  cannot be read. The off switch counts where the code read or the environment
-  the repository starts the service with sets it, its declared start, the
-  Dockerfile that builds the image it runs or a `.env` file that start or the
-  code loads, and an explicit `rejectUnauthorized: true` on the request
-  overrides it; a variable the repository does not set is unset, so the default
-  holds. A widened or replaced trust store, such as `NODE_EXTRA_CA_CERTS` gives,
-  still performs the certificate check OpenID Connect asks for, so only a switch
-  that turns the check off undoes the exemption, and a switch only a test run
-  sets is read as a decode in a test is. A signed UserInfo response the server
-  fetched itself is exempt by the same reasoning, though it is no ID token:
-  OpenID Connect requires TLS for every call to the UserInfo endpoint, makes a
-  certificate check of the responding provider the first step in validating any
-  UserInfo response, and asks for a signed one's signature only as a recommended
+  then covers it, where a missing `at_hash` is refused. A switch or a token URL
+  read from configuration is judged as the module judges a configured tolerance,
+  by a value the code read gives it, but first by the one the repository starts
+  the service with, a fallback written in its compose file included. An
+  `http://` address found that way is reported, one that names another container
+  included: OpenID Connect Core and RFC 6749 require TLS at the token endpoint
+  and make no exception for an internal network, on which whoever can answer the
+  request writes the token. Two things speak against it. A compose file is often
+  for development, and code whose own default is `https://` is now reported for
+  the address its compose file gives. The module takes the declared start
+  because it is the one deployment the code read shows. A placeholder or a
+  loopback address read from configuration shows no deployment, so it is
+  unresolved, while a loopback `http://` address the code writes, with nothing
+  to replace it, is what runs, and fails. A start that gives only such an
+  address says nothing against another start's, which decides. Two declared
+  starts of one service that give different answers are unresolved too, since
+  neither says which is deployed, and a Helm chart or Kubernetes manifest is not
+  read as one, a limit kept rather than researched. A URL taken from a discovery
+  document at run time leaves the case unresolved, since the code read does not
+  show its scheme, and the address the document itself came from is not judged.
+  A switch or URL the code shows to fail ends the exemption even where another
+  of its conditions cannot be read, but not the case where a verify may sit in a
+  step whose source cannot be read. A tenant or realm in a URL's path is judged
+  as its host is, since where many tenants share a host, whoever runs the tenant
+  the request names writes its tokens' claims. One the request names still
+  passes where the code finds the account by that tenant together with the
+  subject, or by the issuer the token names, the pair OpenID Connect ties an
+  account to, and gives access only inside it. A host the request names has no
+  such pass, since whoever runs it writes the token's issuer too. A sign-in,
+  sign-up, challenge or refresh call the server sends to the provider's own API,
+  or to the login route of the application's own API, is read as the token
+  request is, since the server opened that channel too and no request writes its
+  answer. The sources are split. Google's guide asks for an ID token to be
+  validated unless it is known to have come directly from Google, while OpenID
+  Connect Core waives the signature for the token endpoint alone and Amazon
+  Cognito's guide has a token verified at each sign-in, so the finding is marked
+  directional, and for the application's own API no source says more than that
+  general rule. Such a call that exchanges a token the request supplies is
+  unresolved, as any exchange is, and a session read back from the request, as
+  Supabase's `getSession` does on a server, is the request's. An SDK that builds
+  its own `https://` address passes for the region or project the configuration
+  gives it, and not for one the request gives, which is a host by another name.
+  A token the code signs itself passes with the source its claims came from
+  where it is read back from a place only such tokens are written to, since no
+  one else can write there. A session whose data the client holds, such as
+  `cookie-session`'s, is a cookie and not such a store. A stored token that has
+  since lapsed goes on working, and neither JWT check reports it, because no one
+  presents it. An unverified decode of a token a verify on the same path has
+  accepted reads claims the key holder signed, so it is not reported, a
+  middleware's verify included, as long as both read the same value; a route the
+  middleware skips, or a second token beside the first, has no such verify. A
+  verify counts only with a key the token does not supply. One fetched from the
+  address in the token's own `iss`, compared with no known issuer, is a key its
+  writer chose: RFC 8725, section 3.8, requires the keys to belong to the issuer
+  and, where the token names a subject, says that validating it may include
+  confirming that the application trusts the issuer, and section 3.10, for a
+  `jku` or `x5u` address and against request forgery, suggests matching it to a
+  list of allowed locations. A key set kept by `kid` alone lets one issuer's key
+  verify another's token, so a key is not kept where a token naming another
+  address can pick it. The other ways a token may bring its key are this
+  module's own reasoning, each a case where a token's writer gains nothing: a
+  key equal to one already held is that key; one vouched for by a statement a
+  held key signed is as good as the statement; and where the address is itself
+  the identity taken from the token, as with a DID whose document gives the key,
+  or belongs to an issuer the account is found by together with the subject,
+  whoever holds the key can only name themself, as long as no other claim finds
+  an account or gives access. A tenant in the address of a host the code gives,
+  or a single label in front of a domain it gives, is judged as one in a token
+  URL is, since the provider there holds every tenant's keys. A key in the
+  token's own `x5c` header is trusted where its chain, which RFC 7515 has the
+  recipient validate, ends at a root the code holds, each signer a certificate
+  authority, or where the code holds that certificate itself, whole or by its
+  fingerprint, and a DPoP proof is verified with the key it carries, as RFC 9449
+  has it. A decode only a setting turns on, a verify a setting turns off and
+  claims that decide only behind a setting are each judged by the value the
+  repository runs with, as an insecure default is the weakness CWE-1188 names.
+  Where that value keeps the claims from every decision, nothing is reported,
+  and the check says nothing about the day the setting changes. A switch nothing
+  sets is read as the code reads an unset one, while a key or a role name
+  nothing sets leaves the case unresolved, since a deployment has to give one. A
+  start that leaves a whole feature off says nothing of how the feature behaves
+  where another start turns it on, so the second decides, while two starts that
+  treat the same token in two ways stay unresolved. A record kept in a database,
+  such as an identity provider an operator adds, is data and not a setting, so a
+  branch that waits for one is traced. `next build` writes `production` into the
+  code it compiles wherever that code writes out `process.env.NODE_ENV`, unless
+  `allowDevelopmentBuild` is on, as Nitro's build does, so a branch for any
+  other value is not taken there. A value read through a schema or a
+  destructuring is not replaced, and is the one the start or `next start` sets.
+  `aws-jwt-verify` and `google-auth-library` are named with `jsonwebtoken`,
+  `jose` and `jwt-simple` as calls that verify, and another library's call
+  counts where its source, read, shows it verifies; an unverified read through
+  one still goes unnamed, for the reason given above. A `checkServerIdentity`
+  that returns nothing for a certificate that does not match is a switch,
+  because Node leaves the host name match to it, and so is one assigned over
+  `tls.checkServerIdentity`, the default every request without its own takes,
+  while one that compares the certificate's fingerprint or key, or its whole
+  name, with one the code, its configuration or a store holds ties the channel
+  to that server at least as tightly as Node's own match does. `openid-client`
+  5's `callback` verifies an ID token that comes beside a query's access token,
+  unless the client is set to accept an unsigned one, and the `at_hash` that
+  ties the two, so a path that refuses an answer with no ID token passes. The
+  off switch counts where the code read or the environment the repository starts
+  the service with sets it, its declared start, the Dockerfile that builds the
+  image it runs or a `.env` file that start or the code loads, and an explicit
+  `rejectUnauthorized: true` on the request overrides it; a variable the
+  repository does not set is unset, so the default holds. A widened or replaced
+  trust store, such as `NODE_EXTRA_CA_CERTS` gives, still performs the
+  certificate check OpenID Connect asks for, so only a switch that turns the
+  check off undoes the exemption, and a switch only a test run sets is read as a
+  decode in a test is. A signed UserInfo response the server fetched itself is
+  exempt by the same reasoning, though it is no ID token: OpenID Connect
+  requires TLS for every call to the UserInfo endpoint, makes a certificate
+  check of the responding provider the first step in validating any UserInfo
+  response, and asks for a signed one's signature only as a recommended
   addition, while its default response is plain JSON trusted on that check
   alone. A response traced to the server's own request there is therefore tied
   to the issuer, and one traced to the request, such as one a browser posts, is
@@ -1417,100 +1742,127 @@ public repositories.
   exemption also asks whose access token fetched the response, since the channel
   shows who answered and not whom the token was issued to: a backend that
   forwards a token the caller sent accepts one issued to any other application
-  of the provider. It holds where the token is the server's own, or where the
-  code compares the token's client, the response's `aud` or a validated ID
-  token's `sub` before it grants a session or access, or reads only a response
-  encrypted to its own key, since requiring its own token alone would report
-  code that makes the comparison, and requiring the comparison alone would
-  report code that uses its own token, which OpenID Connect allows. A token
-  whose origin, or whose comparison, cannot be read, one a gateway supplies, or
-  one got by exchanging the caller's, leaves the case unresolved. A library that
-  makes the exchange counts only where it cannot also return a token from the
-  request, which `openid-client` 5 does unless told to check the
-  `response_type`. The claims check states the same condition in the same words,
-  because each check is applied on its own; where a response to a caller's token
-  is decoded unverified, this check reports it at `critical`, and where it is
-  verified, the claims check reports it at `high`, a split accepted as the price
-  of leaving neither path unread.
-- **A JWT's expiry or audience left unchecked.** Named as the Python
-  module's claims check is, and at its severity, **`high`**, one below the
-  forged-token checks: the attacker needs a token once validly issued, so
-  the defect extends a captured credential's life or reach rather than
-  minting one. It holds two kinds. The first, the expiry, has three
-  forms, each on a token traced to the request, since a test or a refresh
-  flow that reissues only after a separate check reads an expired token on
-  purpose. The literal one is `jsonwebtoken`'s `ignoreExpiration` and
-  `ignoreNotBefore`, which turn off a check RFC 7519 says must hold; `jose`
-  has no such option. The fixed verification time is decided by the RFC's
-  own rule, by the same inference: the RFC compares `exp` and `nbf` with
-  the current time, and `jose`'s `currentDate` and `jsonwebtoken`'s
-  `clockTimestamp` replace it, so a literal time or one the request
-  supplies is not the current one. An injected clock, the common
-  legitimate use, is unresolved until its source is read. The large clock
-  tolerance is reported above 5 minutes, and that threshold is the module's
-  judgement, reading the RFC's "usually no more than a few minutes", not a
-  number any source gives: the RFC's leeway sits under a MAY, and no library,
-  guide or scanner read states a limit. Both libraries' options are read
-  by one rule, since their semantics are the same. Both stay `high`,
-  because the module grades the expiry by the harm, a captured
-  credential's life extended, not by how long. The second kind, the
-  audience, is narrowed: RFC 8725 requires the check
-  only where one issuer serves more than one relying party, which one
-  repository rarely shows, so an absent `audience` is reported only on a
-  verify against a third-party identity provider's key set. That issuer
-  serves many applications by design, and Google's guide states the harm:
-  a token issued to another, possibly malicious, app is accepted as the
-  user it names. The audience is `high` like the expiry, not lower,
-  because the harm is the same, a validly issued token accepted where it
-  was not meant to be; it is not `critical`, because the attacker still
-  needs a token the provider issued for that user. A token the repository's
-  own service issues and verifies is excluded from the audience form only,
-  since there the issuer serves only this one party. Each expiry form is
-  cleared by a later check of the token's time claims before its other claims
-  are used, a second verify given none of the expiry options or `exp` and
-  `nbf` compared by hand with the current time, whoever issued the token,
-  since a check that refuses a lapsed token answers the `rationale`; the
-  expiry options leave the `audience` option alone, so clearing them opens no
-  audience gap. A hand comparison may allow at most 5 minutes of skew, the
-  same reading of the RFC's "few minutes" as the tolerance threshold, so a
-  comparison never clears what a `clockTolerance` of the same width is
-  reported under; a `maxAge` bounds `iat`, not `exp`, so it is not one. An
-  own-issued token's unchecked expiry is still reported, because a leaked one
-  then keeps working, and the only read passed for it is one whose claims only
-  choose what to revoke or end, since that lets no lapsed token act as
-  its user. A key-set URL read from configuration does not show whose
-  provider it is, so it is unresolved. An OpenID Connect `id_token_hint`
-  verified at the provider's logout endpoint with expiry off, by
+  of the provider. It holds where the token is the server's own, or where one of
+  five checks shows, before a session or access is granted, that the provider
+  issued it to this application, since requiring its own token alone would
+  report code that makes the check, and requiring the check alone would report
+  code that uses its own token, which OpenID Connect allows. The five are the
+  provider's own word on the token's client, the response's `aud`, a call that
+  answers only for this application's tokens, an ID token issued to it and
+  either tied to the response or the token or the only source of the user, and a
+  response encrypted under a key derived from its client secret. An `aud` on the
+  access token is not among them, because it names an API, and Keycloak and
+  ZITADEL put other clients' ids there; a match on it alone leaves a sign-in
+  unresolved, unless it names the provider's own API, which is no match, or the
+  provider documents that no other client's token carries that value, which
+  counts. It counts too for an API that identifies its own caller and creates
+  nothing. A response encrypted to a public key is not either, since another
+  client could register that key. A response the code also reads as plain JSON
+  is judged branch by branch, the plain one by the check of the token's client,
+  so one flaw is reported once. An API that identifies its caller by a signed
+  response, with none of the five and no `aud` match, is reported, though the
+  same API reading a plain response is read by none of the three: the JWT checks
+  start from a decode, and the check of the token's client from a sign-in. A
+  framework is judged by the path the code uses, not by what else its package
+  can do. A token whose origin, or whose check, cannot be read, one a gateway
+  supplies, or one got by exchanging the caller's, leaves the case unresolved,
+  since a check of the new token says nothing about the old one's client. An
+  exchange counts where the caller's own token passed a check, or the provider
+  documents that it refuses another client's. An unverified decode that only
+  refuses an access token, or only picks one of the providers the server lists,
+  passes whatever form the response takes, because the provider that is then
+  sent the same token refuses a forged one. An ID token the provider's own
+  endpoint checked has had its signature checked there, so its other claims pass
+  too once the code compares its audience. A role or group read from an access
+  token decoded that way is still reported, though the provider accepted the
+  token, since no source read says that such a claim may grant access
+  unverified. `openid-client` 5's `callback` is a path that returns a token from
+  the request unless told to check the `response_type`. The claims check states
+  the same condition in the same words, because each check is applied on its
+  own; where a response to a caller's token is decoded unverified, this check
+  reports it at `critical`, and where it is verified, the claims check reports
+  it at `high`, a split accepted as the price of leaving neither path unread.
+- **A JWT's expiry or audience left unchecked.** Named as the Python module's
+  claims check is, and at its severity, **`high`**, one below the forged-token
+  checks: the attacker needs a token once validly issued, so the defect extends
+  a captured credential's life or reach rather than minting one. It holds two
+  kinds. The first, the expiry, has three forms, each on a token traced to the
+  request, since a test or a refresh flow that reissues only after a separate
+  check reads an expired token on purpose. The literal one is `jsonwebtoken`'s
+  `ignoreExpiration` and `ignoreNotBefore`, which turn off a check RFC 7519 says
+  must hold; `jose` has no such option. The fixed verification time is decided
+  by the RFC's own rule, by the same inference: the RFC compares `exp` and `nbf`
+  with the current time, and `jose`'s `currentDate` and `jsonwebtoken`'s
+  `clockTimestamp` replace it, so a literal time or one the request supplies is
+  not the current one. An injected clock, the common legitimate use, is
+  unresolved until its source is read. The large clock tolerance is reported
+  above 5 minutes, and that threshold is the module's judgement, reading the
+  RFC's "usually no more than a few minutes", not a number any source gives: the
+  RFC's leeway sits under a MAY, and no library, guide or scanner read states a
+  limit. Both libraries' options are read by one rule, since their semantics are
+  the same. Both stay `high`, because the module grades the expiry by the harm,
+  a captured credential's life extended, not by how long. The second kind, the
+  audience, is narrowed: RFC 8725 requires the check only where one issuer
+  serves more than one relying party, which one repository rarely shows, so an
+  absent `audience` is reported only on a verify against a third-party identity
+  provider's key set. That issuer serves many applications by design, and
+  Google's guide states the harm: a token issued to another, possibly malicious,
+  app is accepted as the user it names. The audience is `high` like the expiry,
+  not lower, because the harm is the same, a validly issued token accepted where
+  it was not meant to be; it is not `critical`, because the attacker still needs
+  a token the provider issued for that user. A token the repository's own
+  service issues and verifies is excluded from the audience form only, since
+  there the issuer serves only this one party. Each expiry form is cleared by a
+  later check of the token's time claims before its other claims are used, a
+  second verify given none of the expiry options or `exp` and `nbf` compared by
+  hand with the current time, whoever issued the token, since a check that
+  refuses a lapsed token answers the `rationale`; the expiry options leave the
+  `audience` option alone, so clearing them opens no audience gap. A hand
+  comparison may allow at most 5 minutes of skew, the same reading of the RFC's
+  "few minutes" as the tolerance threshold, so a comparison never clears what a
+  `clockTolerance` of the same width is reported under; a `maxAge` bounds `iat`,
+  not `exp`, so it is not one. An own-issued token's unchecked expiry is still
+  reported, because a leaked one then keeps working, and the only read passed
+  for it is one whose claims only choose what to revoke or end, since that lets
+  no lapsed token act as its user. A key-set URL read from configuration does
+  not show whose provider it is, so it is unresolved. An OpenID Connect
+  `id_token_hint` verified at the provider's logout endpoint with expiry off, by
   `ignoreExpiration` or a fixed clock, is excluded when its signature, issuer
-  and audience are still checked: RP-Initiated Logout requires the provider
-  to validate that it issued the hint and has it accept one whose `exp` has
-  passed, and the hint's claims grant no identity or access, only choose the
-  session to end. With its audience or issuer unchecked as well, it is
-  reported. A token the server fetched itself from the token endpoint, over a
-  validated TLS channel, is exempt under the audience form by the trace the
-  signature check uses, as the Go module reads it: the rationale is a token
-  someone presents, and no one presents that one, which was issued to this
-  client at that moment. OpenID Connect still asks the client to check its
-  `aud` and `exp`, so the exemption departs from the specification's letter
-  where no attack is in reach, and keeps the two checks from disagreeing about
-  one token. The access token of that response is read the same way as its ID
-  token, from a library, a store or a checked cookie included, and one tied to
-  an ID token by `at_hash` is exempt too, since the ID token's audience, which
-  the code checked, then names the client both were issued to. The request must
-  not name the client the token is fetched for, unless the server's own secret
-  goes with the request, or a page that signed the user in to another client
-  could pass its code here. A signed UserInfo response the server fetched itself
-  is exempt the same way and under the same conditions, as long as the access
-  token that fetched it is the server's own or is shown to be issued for this
-  application, the condition the signature check states: no one presents such a
-  response, or the code has refused any fetched with another application's
-  token. A response to a token the caller sent is presented by that caller, so
-  it is reported, the attack this check's audience form exists for. OpenID
-  Connect lists no `aud` or `exp` check among the steps that validate a UserInfo
-  response, but has a signed one's `aud` be or include the client's own id, so
-  skipping that comparison departs from the specification's letter only where
-  the server's own token leaves no attack in reach. The expiry forms need no
-  such clause, since each already needs a token traced to the request.
+  and audience are still checked: RP-Initiated Logout requires the provider to
+  validate that it issued the hint and has it accept one whose `exp` has passed,
+  and the hint's claims grant no identity or access, only choose the session to
+  end. With its audience or issuer unchecked as well, it is reported. A token
+  the server fetched itself from the token endpoint, over a validated TLS
+  channel, is exempt under the audience form by the trace the signature check
+  uses, as the Go module reads it: the rationale is a token someone presents,
+  and no one presents that one, which was issued to this client at that moment.
+  OpenID Connect still asks the client to check its `aud` and `exp`, so the
+  exemption departs from the specification's letter where no attack is in reach,
+  and keeps the two checks from disagreeing about one token. The access token of
+  that response is read the same way as its ID token, from a library, a store or
+  a checked cookie included, and one tied to an ID token by `at_hash` is exempt
+  too, since the ID token's audience, which the code checked, then names the
+  client both were issued to. The request must not name the client the token is
+  fetched for, unless the server's own secret goes with the request, or a page
+  that signed the user in to another client could pass its code here. The
+  channel, a sign-in call to the provider's own API or the application's own,
+  and a URL's tenant are judged as the signature check judges them, in the same
+  words, since each check is applied on its own. The clients an ID token's
+  audience is accepted for must stand in a list no user can add to, or anyone
+  could add the client the token was issued to, and that ID token's own verify
+  is still read by this check where only its `at_hash` is used. A signed
+  UserInfo response the server fetched itself is exempt the same way and under
+  the same conditions, as long as the access token that fetched it is the
+  server's own or is shown to be issued for this application, the condition the
+  signature check states: no one presents such a response, or the code has
+  refused any fetched with another application's token. A response to a token
+  the caller sent is presented by that caller, so it is reported, the attack
+  this check's audience form exists for. OpenID Connect lists no `aud` or `exp`
+  check among the steps that validate a UserInfo response, but has a signed
+  one's `aud` be or include the client's own id, so skipping that comparison
+  departs from the specification's letter only where the server's own token
+  leaves no attack in reach. The expiry forms need no such clause, since each
+  already needs a token traced to the request.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives
@@ -1551,13 +1903,15 @@ public repositories.
   default adds each client the token holds a role of except the one it was
   issued to, so this application's own id there can mark another client's token,
   and Open WebUI's fix leaves `aud` out because it names resource servers and
-  not the client. An encrypted answer is not named as a check, because no page
-  read says that the key it is encrypted to shows which client the token was
-  issued to. `openid-client`'s own `sub` comparison is named with what it needs,
-  since the subject it is given can be the answer's own or the request's, which
-  proves nothing. **Severity `high`**, matching the claims check's audience
-  form: the attacker needs a token the provider issued for the victim, which any
-  other application of that provider holds once the victim signs in to it.
+  not the client. An encrypted answer is not named as a check here, because no
+  page read says that the public key it is encrypted to shows which client the
+  token was issued to; the JWT checks, which read an answer the code decodes,
+  name the one a key derived from the client secret opens. `openid-client`'s own
+  `sub` comparison is named with what it needs, since the subject it is given
+  can be the answer's own or the request's, which proves nothing. **Severity
+  `high`**, matching the claims check's audience form: the attacker needs a
+  token the provider issued for the victim, which any other application of that
+  provider holds once the victim signs in to it.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -1700,6 +2054,10 @@ lockfile it rests on are read where they are.
 - **An ID token checked by a provider's token-information endpoint alone**, with
   its `aud` compared with nothing. The token is not an access token, and the
   code decodes nothing for the JWT checks to read.
+- **A token fetched for a client the request names.** A token the server fetched
+  for a client the request names is read by neither where the code decodes it
+  unverified: the signature check passes it, as it passes any token of the
+  server's own request, and the claims check reads only a verify.
 - **A caller who names their own identity**, by an id or email the server takes
   with no token checked at all, which is a different defect.
 - **A hash or key derivation that ignores input past a length limit**, such

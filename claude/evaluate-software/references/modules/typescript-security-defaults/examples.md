@@ -362,6 +362,98 @@ app.get("/callback", async (req, res) => {
 });
 ```
 
+**Bad, a token URL the compose file writes `http://`.** The exchange is the
+server's own, but the token URL comes from `OIDC_TOKEN_URL`, and the compose
+file the README starts the service with sets it to `http://idp:8080/token`.
+Nothing on that channel shows who answered, so whoever can answer on that
+network writes the claims. With an `https://` address there, this would not be
+reported:
+
+```typescript
+import { decodeJwt } from "jose";
+
+const TOKEN_URL = process.env.OIDC_TOKEN_URL!;
+
+app.get("/callback", async (req, res) => {
+  const response = await fetch(TOKEN_URL, {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code: String(req.query.code),
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID,
+      client_secret: CLIENT_SECRET,
+    }),
+  });
+  if (!response.ok) return res.sendStatus(401);
+  const tokens = (await response.json()) as { id_token: string };
+  req.session.userId = decodeJwt(tokens.id_token).sub;
+  res.redirect("/");
+});
+```
+
+**Not this defect, a provider's sign-in API.** The server sends the password to
+Amazon Cognito itself, with its own client id, through an SDK client that builds
+an `https://` address, and reads the ID token in the answer. No request writes
+that token:
+
+```typescript
+import {
+  CognitoIdentityProviderClient,
+  InitiateAuthCommand,
+} from "@aws-sdk/client-cognito-identity-provider";
+import { decodeJwt } from "jose";
+
+const cognito = new CognitoIdentityProviderClient({ region: "eu-west-1" });
+
+app.post("/login", async (req, res) => {
+  const answer = await cognito.send(
+    new InitiateAuthCommand({
+      AuthFlow: "USER_PASSWORD_AUTH",
+      ClientId: CLIENT_ID,
+      AuthParameters: {
+        USERNAME: String(req.body.username),
+        PASSWORD: String(req.body.password),
+      },
+    }),
+  );
+  const idToken = answer.AuthenticationResult?.IdToken;
+  if (!idToken) return res.sendStatus(401);
+  req.session.userId = decodeJwt(idToken).sub;
+  res.sendStatus(204);
+});
+```
+
+**Good, a verify in the middleware.** The handler's decode is unverified, but
+the middleware its route runs through has already verified the same header and
+refused a token that fails. A route registered without `requireToken` would be
+reported:
+
+```typescript
+import type { NextFunction, Request, Response } from "express";
+import { decodeJwt, jwtVerify } from "jose";
+
+const bearer = (req: Request) =>
+  (req.headers.authorization ?? "").replace(/^Bearer /, "");
+
+async function requireToken(req: Request, res: Response, next: NextFunction) {
+  try {
+    await jwtVerify(bearer(req), issuerKey, {
+      algorithms: ["RS256"],
+      audience: API,
+    });
+  } catch {
+    return res.sendStatus(401);
+  }
+  next();
+}
+
+app.get("/orders", requireToken, async (req, res) => {
+  const { sub } = decodeJwt(bearer(req));
+  res.json(await ordersOf(sub));
+});
+```
+
 **Not this defect, a signed userinfo response.** The server sends its own
 GET, with the access token from its code exchange, to the provider's `https`
 userinfo URL written in the code, with Node's certificate checks left on,
@@ -416,6 +508,26 @@ app.post("/session", async (req, res) => {
   const token = (await response.json()) as { active: boolean; client_id?: string };
   if (!token.active || token.client_id !== CLIENT_ID) return res.sendStatus(401);
   await signIn(req, accessToken);
+  res.sendStatus(204);
+});
+```
+
+**Good, a decode that only refuses.** The caller's access token is decoded
+unverified to refuse one issued to another client. The provider then has to
+accept that same token before anyone is signed in, so a forged one gets
+nothing:
+
+```typescript
+app.post("/mobile-session", async (req, res) => {
+  const accessToken = req.get("authorization")?.replace("Bearer ", "") ?? "";
+  const claims = jwt.decode(accessToken) as { azp?: string } | null;
+  if (claims?.azp !== CLIENT_ID) return res.sendStatus(401);
+  const response = await fetch(USERINFO_URL, {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) return res.sendStatus(401);
+  const profile = (await response.json()) as { sub: string };
+  startSession(req, profile.sub);
   res.sendStatus(204);
 });
 ```
