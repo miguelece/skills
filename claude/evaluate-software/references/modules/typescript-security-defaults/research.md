@@ -560,6 +560,18 @@ sources:
     title: "OpenID for Verifiable Credential Issuance 1.0 (8.2, Credential Request; Appendix F.1, the jwt proof type)"
     url: https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
     date: 2025-09-16
+  - id: cvss-3-1-user-guide
+    title: "FIRST: Common Vulnerability Scoring System v3.1 User Guide (2.3.3, Assume Vulnerable Configurations)"
+    url: https://www.first.org/cvss/v3-1/user-guide
+    date: 2026-12-31
+  - id: ghsa-r642-gv9p-2wjj
+    title: "GHSA-r642-gv9p-2wjj (CVE-2022-29165): Argo CD will trust invalid JWT claims if anonymous access is enabled"
+    url: https://github.com/argoproj/argo-cd/security/advisories/GHSA-r642-gv9p-2wjj
+    date: 2022-05-18
+  - id: ghsa-q926-c743-49qj
+    title: "GHSA-q926-c743-49qj: Centrifugo's InsecureSkipTokenSignatureVerify flag silently disables JWT verification"
+    url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
+    date: 2026-03-12
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -1476,6 +1488,17 @@ findings:
       id.
     confidence: evidenced
     sources: [openid4vci-1-0]
+  - id: a-flaw-behind-a-setting-is-scored-as-if-it-is-set
+    claim: >-
+      CVSS 3.1 scores a vulnerability that needs a specific configuration as
+      if the component is in it, provided the configuration is reasonable, and
+      counts one that disables a security feature, or that the vendor's
+      guidance says never to use, as unreasonable. Argo CD's advisory for
+      forged claims trusted once anonymous access is enabled, which is off by
+      default, is scored 10.0, and Centrifugo's for a flag named for skipping
+      signature verification is scored 0.0.
+    confidence: evidenced
+    sources: [cvss-3-1-user-guide, ghsa-r642-gv9p-2wjj, ghsa-q926-c743-49qj]
 ---
 
 # Research: TypeScript security defaults
@@ -1557,9 +1580,13 @@ fetched from by the value the repository starts the service with, to pass a
 token from the server's own sign-in call to a provider's API or its own, one it
 signed itself and one already verified on the path, and to name more verifying
 calls, read in OpenID Connect Core, RFC 6749, the providers' and SDKs' own pages
-and the source of the libraries the `evidence` names. A provider page that shows
-when it was last updated is dated so, each library source and advisory as
-published, and the rest as read. How each was narrowed is below.
+and the source of the libraries the `evidence` names. The unverified-decode
+check was then corrected, approved the same way, to report a protection that
+ships off and fails once it is turned on, read in the CVSS 3.1 user guide and
+the two advisories the finding on such a setting cites, and to say which files
+are a declared start. A provider page that shows when it was last updated is
+dated so, each library source and advisory as published, and the rest as read.
+How each was narrowed is below.
 
 The list of quantum-vulnerable algorithms was read at Node's `v24.24.0` crypto
 and Web Crypto documentation, the sources of `jsonwebtoken` v9.0.3, `jose`
@@ -1665,22 +1692,23 @@ public repositories.
   other than the proof shows that the request may be granted. A client assertion
   verified with its own key is no such proof, since it is read to say which
   client is calling.
-- **A hand-written decode.** A function that splits a token on `.` and
-  parses its payload is the library-free form of `jwtDecode`, and the
-  signature check reports it under the same trace: its claims must reach
-  an identity or authorization decision with no verify of the same token
-  on the path. That trace, and the exemption for claims only logged or
-  displayed, are what keep an ordinary base64 decode quiet; a parser
-  used before a separate verify is traced to that verify and not reported. Such
-  a function often checks the signature by hand first, an HMAC compared with
-  `crypto.timingSafeEqual`, or a `crypto.verify` or Web Crypto `subtle.verify`,
-  refusing a mismatch. A hand signature check over input holding the segment the
-  claims are decoded from, or the bytes decoded from it, ties those claims to
-  the key holder as a library verify does, provided the code refuses a token on
-  a `false`, which is all `crypto.verify` and `subtle.verify` give for a bad
-  signature, the second through a promise, so it counts as the verify, except on
-  a branch that skips it, while a check over input without that segment ties
-  nothing the decision reads.
+- **A hand-written decode.** A function that splits a token on `.` and parses
+  its payload is the library-free form of `jwtDecode`, and the signature check
+  reports it under the same trace: its claims must reach an identity or
+  authorization decision with no verify of the same token on the path. That
+  trace, and the exemption for claims only logged or displayed, or stored only
+  to say who did something where another check let the request in, which grants
+  nothing until code reads that name to give access, are what keep an ordinary
+  base64 decode quiet; a parser used before a separate verify is traced to that
+  verify and not reported. Such a function often checks the signature by hand
+  first, an HMAC compared with `crypto.timingSafeEqual`, or a `crypto.verify` or
+  Web Crypto `subtle.verify`, refusing a mismatch. A hand signature check over
+  input holding the segment the claims are decoded from, or the bytes decoded
+  from it, ties those claims to the key holder as a library verify does,
+  provided the code refuses a token on a `false`, which is all `crypto.verify`
+  and `subtle.verify` give for a bad signature, the second through a promise, so
+  it counts as the verify, except on a branch that skips it, while a check over
+  input without that segment ties nothing the decision reads.
 - **A token-endpoint ID or access token.** One source exempts a token outright
   from both JWT checks, as the Go module reads it: OpenID Connect lets a
   validated TLS channel to the token endpoint stand in for the signature of an
@@ -1733,20 +1761,28 @@ public repositories.
   request writes the token. Two things speak against it. A compose file is often
   for development, and code whose own default is `https://` is now reported for
   the address its compose file gives. The module takes the declared start
-  because it is the one deployment the code read shows. A placeholder or a
-  loopback address read from configuration shows no deployment, so it is
-  unresolved, while a loopback `http://` address the code writes, with nothing
-  to replace it, is what runs, and fails. A start that gives only such an
-  address says nothing against another start's, which decides. Two declared
-  starts of one service that give different answers are unresolved too, since
-  neither says which is deployed, and a Helm chart or Kubernetes manifest is not
-  read as one, a limit kept rather than researched. A URL taken from a discovery
-  document at run time leaves the case unresolved, since the code read does not
-  show its scheme, and the address the document itself came from is not judged.
-  A switch or URL the code shows to fail ends the exemption even where another
-  of its conditions cannot be read, but not the case where a verify may sit in a
-  step whose source cannot be read. A tenant or realm in a URL's path is judged
-  as its host is, since where many tenants share a host, whoever runs the tenant
+  because it is the one deployment the code read shows. A process manager's
+  file, or a platform's file that names the code it runs, is one as a Procfile
+  is, while a Makefile target or a package script other than `start` or one
+  named for production is a developer's shortcut unless a declared start runs it
+  or there is no other, and one for development, such as `dev`, counts only
+  then, a README not being enough, and, where nothing runs it, never for a
+  setting that says it skips a verify, so that a bypass it sets is not read as
+  shipped. A Dockerfile a declared start builds is read as part of it, since
+  that start picks the stage and the command. A placeholder or a loopback
+  address read from configuration shows no deployment, so it is unresolved,
+  while a loopback `http://` address the code writes, with nothing to replace
+  it, is what runs, and fails. A start that gives only such an address says
+  nothing against another start's, which decides. Two declared starts of one
+  service that give different answers are unresolved too, since neither says
+  which is deployed, and a Helm chart or Kubernetes manifest is not read as one,
+  a limit kept rather than researched. A URL taken from a discovery document at
+  run time leaves the case unresolved, since the code read does not show its
+  scheme, and the address the document itself came from is not judged. A switch
+  or URL the code shows to fail ends the exemption even where another of its
+  conditions cannot be read, but not the case where a verify may sit in a step
+  whose source cannot be read. A tenant or realm in a URL's path is judged as
+  its host is, since where many tenants share a host, whoever runs the tenant
   the request names writes its tokens' claims. One the request names still
   passes where the code finds the account by that tenant together with the
   subject, or by the issuer the token names, the pair OpenID Connect ties an
@@ -1799,16 +1835,36 @@ public repositories.
   has it. A decode only a setting turns on, a verify a setting turns off and
   claims that decide only behind a setting are each judged by the value the
   repository runs with, as an insecure default is the weakness CWE-1188 names.
-  Where that value keeps the claims from every decision, nothing is reported,
-  and the check says nothing about the day the setting changes. A switch nothing
-  sets is read as the code reads an unset one, while a key or a role name
-  nothing sets leaves the case unresolved, since a deployment has to give one. A
-  start that leaves a whole feature off says nothing of how the feature behaves
-  where another start turns it on, so the second decides, while two starts that
-  treat the same token in two ways stay unresolved. A record kept in a database,
-  such as an identity provider an operator adds, is data and not a setting, so a
-  branch that waits for one is traced. `next build` writes `production` into the
-  code it compiles wherever that code writes out `process.env.NODE_ENV`, unless
+  That covers a value that takes the branch, and says nothing about a protection
+  that ships off and fails once it is turned on. CVSS 3.1's user guide, section
+  2.3.3, scores a flaw that needs a configuration as if that configuration is
+  set, so long as it is reasonable, and calls one unreasonable that disables a
+  security feature or that the vendor says never to use. So a setting that turns
+  on a sign-in, a kind of access, a check of the caller, or a route that holds
+  one of these or gives or takes away something sold, a choice between modes
+  included, is judged as if turned on, as Argo CD's advisory for tokens trusted
+  once anonymous access is enabled was rated 10.0 although that access ships
+  off, and the entry says the service as shipped is not exposed. A setting that
+  says it skips verification, or is for development or tests, by its name, a
+  comment or the value that takes the branch, is the other kind: Centrifugo's
+  advisory for its named skip flag is rated 0.0, so such a setting is judged by
+  its value alone. Judging a setting as turned on only adds a report, since a
+  check nobody has turned on protects no one, though it does protect a decode
+  that runs only once it is on. A switch nothing sets is read as the code reads
+  an unset one, while a key nothing sets leaves the case unresolved, unless it
+  turns on a protection that then fails, or the code is sound with it and
+  without it, since a deployment has to give one. A role name or a list of users
+  nothing sets is judged as set, since anyone can write a token that carries
+  whatever name a deployment gives it. An empty string or a null the code writes
+  is its default, since a deployment that sets nothing runs with it, though it
+  shows no address. A start that leaves a whole feature off says nothing of how
+  the feature behaves where another start turns it on, so the second decides,
+  while two starts that treat the same token in two ways stay unresolved, save
+  where one of them turns on a sign-in or a kind of access and the decode runs
+  only then, since that start ships it. A record kept in a database, such as an
+  identity provider an operator adds, is data and not a setting, so a branch
+  that waits for one is traced. `next build` writes `production` into the code
+  it compiles wherever that code writes out `process.env.NODE_ENV`, unless
   `allowDevelopmentBuild` is on, as Nitro's build does, so a branch for any
   other value is not taken there. A value read through a schema or a
   destructuring is not replaced, and is the one the start or `next start` sets.

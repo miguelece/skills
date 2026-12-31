@@ -16,6 +16,34 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-31 — software-evaluation (sign-ins that ship off and trust any token)
+
+- **Behaviour change.** `jwt-signature-not-verified`, in the Go, Python and
+  TypeScript security defaults modules, reports a sign-in, a kind of access or a
+  check of the caller that ships switched off but accepts a token nobody
+  verified once it is on. The finding names the setting and the value it ships
+  with, and says that the service as shipped is not exposed. The entry below
+  says such a case is judged by its setting alone; this ends that.
+- **Behaviour change.** The same holds for an optional route or feature that
+  grants or takes away something sold, and for a mode that picks another way to
+  check the caller.
+- **Unchanged.** A setting that openly skips verification, turns authentication
+  off, or is for development or tests is still judged by the value it ships
+  with.
+- **Behaviour change.** The check says which files start a service. A platform's
+  own file, such as `serverless.yml`, and a script named for production count. A
+  Makefile target counts only where something else runs it or nothing else
+  starts the service. A `dev` script, or a compose or process file named for
+  development, counts on narrower terms, so a bypass only such a file turns on
+  may now go unnamed where it was unresolved.
+- **Changed.** A cached key dropped or fetched again, a record verified with its
+  own key, and a token the server signed after checking a credential are no
+  longer in doubt. Nor is a claim stored only to say who did something, where
+  another check lets the request in.
+- **Known limits.** A bypass that only a Helm chart or Kubernetes manifest turns
+  on passes in silence, and a false author on a record is not reported. The
+  text was tried by reading source alone, against no running login service.
+
 ### 2026-12-31 — software-evaluation (tokens and receipts nobody verified)
 
 - **Behaviour change.** `jwt-signature-not-verified`, in the Go, Python and

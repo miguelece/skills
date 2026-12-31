@@ -802,6 +802,70 @@ func grantPlan(user, raw string) error {
 }
 ```
 
+**Bad, a check of the caller that ships off.** `REQUIRE_AUTH` ships `false`, so
+the service as shipped asks nobody for a token. Once an operator turns it on,
+a token that fails the parse is let in on the role it claims, so the caller
+check anyone would rely on can be passed with a token they wrote. The entry
+names the setting and says it ships off:
+
+```go
+var requireAuth = os.Getenv("REQUIRE_AUTH") == "true"
+
+func alerts(w http.ResponseWriter, r *http.Request) {
+    if requireAuth {
+        raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+        claims := jwt.MapClaims{}
+        if _, err := jwt.ParseWithClaims(raw, claims, issuerKey); err != nil {
+            log.Printf("token not verified: %v", err)
+        }
+        if claims["role"] != "alert-operator" {
+            http.Error(w, "forbidden", http.StatusForbidden)
+            return
+        }
+    }
+    notify(r)
+}
+```
+
+**Good, a check of the caller that ships off.** The same setting, but a failed
+parse is refused, so turning it on protects the route:
+
+```go
+func alerts(w http.ResponseWriter, r *http.Request) {
+    if requireAuth {
+        raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+        claims := jwt.MapClaims{}
+        if _, err := jwt.ParseWithClaims(raw, claims, issuerKey); err != nil {
+            http.Error(w, "unauthorized", http.StatusUnauthorized)
+            return
+        }
+        if claims["role"] != "alert-operator" {
+            http.Error(w, "forbidden", http.StatusForbidden)
+            return
+        }
+    }
+    notify(r)
+}
+```
+
+**Good, a setting named for what it skips.** `INSECURE_SKIP_TOKEN_VERIFY` ships
+off and says what it does, so the value it takes decides, and the unverified
+parse is not reported. Shipped on, it would be:
+
+```go
+var skipVerify = os.Getenv("INSECURE_SKIP_TOKEN_VERIFY") == "true"
+
+func callerOf(raw string) (jwt.MapClaims, error) {
+    claims := jwt.MapClaims{}
+    if skipVerify {
+        _, _, err := jwt.NewParser().ParseUnverified(raw, claims)
+        return claims, err
+    }
+    _, err := jwt.ParseWithClaims(raw, claims, issuerKey)
+    return claims, err
+}
+```
+
 ## go-security-defaults/jwt-claims-not-validated
 
 **Bad, unvalidated claims.** `go-jose`'s `Claims` verifies the signature and

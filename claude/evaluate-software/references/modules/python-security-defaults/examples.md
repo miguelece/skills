@@ -494,6 +494,58 @@ def grant_plan(user: User, receipt: str) -> None:
     plans.grant(user, claims["product_id"])
 ```
 
+**Bad, a check of the caller that ships off.** `REQUIRE_AUTH` ships `false`, so
+the service as shipped asks nobody for a token. Once an operator turns it on, a
+token that fails the verify is let in on the role it claims, so the check can be
+passed with a token anyone wrote. The entry names the setting and says it ships
+off:
+
+```python
+REQUIRE_AUTH = os.getenv("REQUIRE_AUTH", "false") == "true"
+
+
+def claims_of(token: str) -> dict:
+    try:
+        return jwt.decode(token, ISSUER_KEY, algorithms=["RS256"])
+    except jwt.InvalidTokenError:
+        logger.debug("token not verified")
+        return jwt.decode(token, options={"verify_signature": False})
+
+
+@app.post("/alerts")
+def alerts(body: Alert, authorization: str = Header("")):
+    if REQUIRE_AUTH:
+        claims = claims_of(authorization.removeprefix("Bearer "))
+        if claims.get("role") != "alert-operator":
+            raise HTTPException(status_code=403)
+    notify(body)
+```
+
+**Good, a check of the caller that ships off.** The same setting, but a token
+that fails the verify is refused, so turning it on protects the route:
+
+```python
+def claims_of(token: str) -> dict:
+    try:
+        return jwt.decode(token, ISSUER_KEY, algorithms=["RS256"])
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401)
+```
+
+**Good, a setting named for what it skips.** `INSECURE_SKIP_TOKEN_VERIFY` ships
+off and says what it does, so the value it takes decides, and the unverified
+decode is not reported. Shipped on, it would be:
+
+```python
+SKIP_VERIFY = os.getenv("INSECURE_SKIP_TOKEN_VERIFY", "false") == "true"
+
+
+def claims_of(token: str) -> dict:
+    if SKIP_VERIFY:
+        return jwt.decode(token, options={"verify_signature": False})
+    return jwt.decode(token, ISSUER_KEY, algorithms=["RS256"])
+```
+
 ## python-security-defaults/jwt-claims-not-validated
 
 **Bad.** Authlib verifies the signature, but the claims are used without

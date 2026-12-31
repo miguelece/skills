@@ -728,6 +728,18 @@ sources:
     title: "OpenID for Verifiable Credential Issuance 1.0 (8.2, Credential Request; Appendix F.1, the jwt proof type)"
     url: https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
     date: 2025-09-16
+  - id: cvss-3-1-user-guide
+    title: "FIRST: Common Vulnerability Scoring System v3.1 User Guide (2.3.3, Assume Vulnerable Configurations)"
+    url: https://www.first.org/cvss/v3-1/user-guide
+    date: 2026-12-31
+  - id: ghsa-r642-gv9p-2wjj
+    title: "GHSA-r642-gv9p-2wjj (CVE-2022-29165): Argo CD will trust invalid JWT claims if anonymous access is enabled"
+    url: https://github.com/argoproj/argo-cd/security/advisories/GHSA-r642-gv9p-2wjj
+    date: 2022-05-18
+  - id: ghsa-q926-c743-49qj
+    title: "GHSA-q926-c743-49qj: Centrifugo's InsecureSkipTokenSignatureVerify flag silently disables JWT verification"
+    url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
+    date: 2026-03-12
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -1786,6 +1798,17 @@ findings:
       id.
     confidence: evidenced
     sources: [openid4vci-1-0]
+  - id: a-flaw-behind-a-setting-is-scored-as-if-it-is-set
+    claim: >-
+      CVSS 3.1 scores a vulnerability that needs a specific configuration as
+      if the component is in it, provided the configuration is reasonable, and
+      counts one that disables a security feature, or that the vendor's
+      guidance says never to use, as unreasonable. Argo CD's advisory for
+      forged claims trusted once anonymous access is enabled, which is off by
+      default, is scored 10.0, and Centrifugo's for a flag named for skipping
+      signature verification is scored 0.0.
+    confidence: evidenced
+    sources: [cvss-3-1-user-guide, ghsa-r642-gv9p-2wjj, ghsa-q926-c743-49qj]
 ---
 
 # Research: Go security defaults
@@ -1862,9 +1885,13 @@ address a token is fetched from by the value the repository starts the service
 with, to pass a token from the server's own sign-in call to a provider's API or
 its own, one it signed itself and one already verified on the path, and to name
 more verifying calls, read in OpenID Connect Core, RFC 6749, the providers' and
-SDKs' own pages and the source of the libraries the `evidence` names. A provider
-page that shows when it was last updated is dated so, each library source and
-advisory as published, and the rest as read.
+SDKs' own pages and the source of the libraries the `evidence` names. The
+unverified-parse check was then corrected, approved the same way, to report a
+protection that ships off and fails once it is turned on, read in the CVSS 3.1
+user guide and the two advisories the finding on such a setting cites, and to
+say which files are a declared start. A provider page that shows when it was
+last updated is dated so, each library source and advisory as published, and the
+rest as read.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -2043,63 +2070,71 @@ repositories.
   A compose file is often for development, and code whose own default is
   `https://` is now reported for the address its compose file gives. The module
   takes the declared start because it is the one deployment the code read shows.
-  A placeholder or a loopback address read from configuration shows no
-  deployment, so it is unresolved, while a loopback `http://` address the code
-  writes, with nothing to replace it, is what runs, and fails. A start that
-  gives only such an address says nothing against another start's, which
-  decides. Two declared starts of one service that give different answers are
-  unresolved too, since neither says which is deployed, and a Helm chart or
-  Kubernetes manifest is not read as one, a limit kept rather than researched. A
-  URL taken from a discovery document at run time leaves the case unresolved,
-  since the code read does not show its scheme, and the address the document
-  itself came from is not judged. A switch or URL the code shows to fail ends
-  the exemption even where another of its conditions cannot be read, but not the
-  case where a verify may sit in a step whose source cannot be read. A tenant or
-  realm in a URL's path is judged as its host is, since where many tenants share
-  a host, whoever runs the tenant the request names writes its tokens' claims.
-  One the request names still passes where the code finds the account by that
-  tenant together with the subject, or by the issuer the token names, the pair
-  OpenID Connect ties an account to, and gives access only inside it. A host the
-  request names has no such pass, since whoever runs it writes the token's
-  issuer too. A sign-in, sign-up, challenge or refresh call the server sends to
-  the provider's own API, or to the login route of the application's own API, is
-  read as the token request is, since the server opened that channel too and no
-  request writes its answer. The sources are split. Google's guide asks for an
-  ID token to be validated unless it is known to have come directly from Google,
-  while OpenID Connect Core waives the signature for the token endpoint alone
-  and Amazon Cognito's guide has a token verified at each sign-in, so the
-  finding is marked directional, and for the application's own API no source
-  says more than that general rule. Such a call that exchanges a token the
-  request supplies is unresolved, as any exchange is, and a session read back
-  from the request, as Supabase's `getSession` does on a server, is the
-  request's. An SDK that builds its own `https://` address passes for the region
-  or project the configuration gives it, and not for one the request gives,
-  which is a host by another name. A token the code signs itself passes with the
-  source its claims came from where it is read back from a place only such
-  tokens are written to, since no one else can write there. A session whose data
-  the client holds, such as `gorilla/sessions`' `CookieStore`, is a cookie and
-  not such a store. An unverified read of a stored one that has since lapsed is
-  reported by neither JWT check, since the signature check asks only who wrote
-  the token and the claims check reads only a verify; a `go-jose` `Claims` call
-  on it with no later check of its time claims is still the claims check's,
-  while the forms that turn validation off read only a token traced to the
-  request. An unverified parse of a token a verifying parse on the same path has
-  accepted reads claims the key holder signed, so it is not reported, a
-  middleware's verifying parse included, as long as both read the same value; a
-  route the middleware skips, or a second token beside the first, has no such
-  verifying parse. A verifying parse counts only with a key the token does not
-  supply. One fetched from the address in the token's own `iss`, compared with
-  no known issuer, is a key its writer chose: RFC 8725, section 3.8, requires
-  the keys to belong to the issuer and, where the token names a subject, says
-  that validating it may include confirming that the application trusts the
-  issuer, and section 3.10, for a `jku` or `x5u` address and against request
-  forgery, suggests matching it to a list of allowed locations. A key set kept
-  by `kid` alone lets one issuer's key verify another's token, so a key is not
-  kept where a token naming another address can pick it. The other ways a token
-  may bring its key are this module's own reasoning, each a case where a token's
-  writer gains nothing: a key equal to one already held is that key; one vouched
-  for by a statement a held key signed is as good as the statement; and where
-  the address is itself the identity taken from the token, as with a DID whose
+  A process manager's file, or a platform's file that names the code it runs, is
+  one as a Procfile is, while a Makefile target or a package script other than
+  `start` or one named for production is a developer's shortcut unless a
+  declared start runs it or there is no other, and one for development, such as
+  `dev`, counts only then, a README not being enough, and, where nothing runs
+  it, never for a setting that says it skips a verify, so that a bypass it sets
+  is not read as shipped. A Dockerfile a declared start builds is read as part
+  of it, since that start picks the stage and the command. A placeholder or a
+  loopback address read from configuration shows no deployment, so it is
+  unresolved, while a loopback `http://` address the code writes, with nothing
+  to replace it, is what runs, and fails. A start that gives only such an
+  address says nothing against another start's, which decides. Two declared
+  starts of one service that give different answers are unresolved too, since
+  neither says which is deployed, and a Helm chart or Kubernetes manifest is not
+  read as one, a limit kept rather than researched. A URL taken from a discovery
+  document at run time leaves the case unresolved, since the code read does not
+  show its scheme, and the address the document itself came from is not judged.
+  A switch or URL the code shows to fail ends the exemption even where another
+  of its conditions cannot be read, but not the case where a verify may sit in a
+  step whose source cannot be read. A tenant or realm in a URL's path is judged
+  as its host is, since where many tenants share a host, whoever runs the tenant
+  the request names writes its tokens' claims. One the request names still
+  passes where the code finds the account by that tenant together with the
+  subject, or by the issuer the token names, the pair OpenID Connect ties an
+  account to, and gives access only inside it. A host the request names has no
+  such pass, since whoever runs it writes the token's issuer too. A sign-in,
+  sign-up, challenge or refresh call the server sends to the provider's own API,
+  or to the login route of the application's own API, is read as the token
+  request is, since the server opened that channel too and no request writes its
+  answer. The sources are split. Google's guide asks for an ID token to be
+  validated unless it is known to have come directly from Google, while OpenID
+  Connect Core waives the signature for the token endpoint alone and Amazon
+  Cognito's guide has a token verified at each sign-in, so the finding is marked
+  directional, and for the application's own API no source says more than that
+  general rule. Such a call that exchanges a token the request supplies is
+  unresolved, as any exchange is, and a session read back from the request, as
+  Supabase's `getSession` does on a server, is the request's. An SDK that builds
+  its own `https://` address passes for the region or project the configuration
+  gives it, and not for one the request gives, which is a host by another name.
+  A token the code signs itself passes with the source its claims came from
+  where it is read back from a place only such tokens are written to, since no
+  one else can write there. A session whose data the client holds, such as
+  `gorilla/sessions`' `CookieStore`, is a cookie and not such a store. An
+  unverified read of a stored one that has since lapsed is reported by neither
+  JWT check, since the signature check asks only who wrote the token and the
+  claims check reads only a verify; a `go-jose` `Claims` call on it with no
+  later check of its time claims is still the claims check's, while the forms
+  that turn validation off read only a token traced to the request. An
+  unverified parse of a token a verifying parse on the same path has accepted
+  reads claims the key holder signed, so it is not reported, a middleware's
+  verifying parse included, as long as both read the same value; a route the
+  middleware skips, or a second token beside the first, has no such verifying
+  parse. A verifying parse counts only with a key the token does not supply. One
+  fetched from the address in the token's own `iss`, compared with no known
+  issuer, is a key its writer chose: RFC 8725, section 3.8, requires the keys to
+  belong to the issuer and, where the token names a subject, says that
+  validating it may include confirming that the application trusts the issuer,
+  and section 3.10, for a `jku` or `x5u` address and against request forgery,
+  suggests matching it to a list of allowed locations. A key set kept by `kid`
+  alone lets one issuer's key verify another's token, so a key is not kept where
+  a token naming another address can pick it. The other ways a token may bring
+  its key are this module's own reasoning, each a case where a token's writer
+  gains nothing: a key equal to one already held is that key; one vouched for by
+  a statement a held key signed is as good as the statement; and where the
+  address is itself the identity taken from the token, as with a DID whose
   document gives the key, or belongs to an issuer the account is found by
   together with the subject, whoever holds the key can only name themself, as
   long as no other claim finds an account or gives access. A tenant in the
@@ -2112,90 +2147,112 @@ repositories.
   with the key it carries, as RFC 9449 has it. A decode only a setting turns on,
   a verify a setting turns off and claims that decide only behind a setting are
   each judged by the value the repository runs with, as an insecure default is
-  the weakness CWE-1188 names. Where that value keeps the claims from every
-  decision, nothing is reported, and the check says nothing about the day the
-  setting changes. A switch nothing sets is read as the code reads an unset one,
-  while a key or a role name nothing sets leaves the case unresolved, since a
-  deployment has to give one. A start that leaves a whole feature off says
-  nothing of how the feature behaves where another start turns it on, so the
-  second decides, while two starts that treat the same token in two ways stay
-  unresolved. A record kept in a database, such as an identity provider an
-  operator adds, is data and not a setting, so a branch that waits for one is
-  traced. `golang-jwt/jwt` v3 and `dgrijalva/jwt-go` v3 are read with v4, since
-  the two share one parser that v4.0.0 took over and later v4 releases keep the
-  calls and refusals of; `dgrijalva/jwt-go`'s v4 preview was read only far
-  enough to see that it differs, so it stays unresolved. `go-oidc`'s
-  `IDTokenVerifier.Verify` counts as a verifying parse unless its `Config` turns
-  the signature check off. A call through any other library counts where its
-  source, read, shows it verifies, and its claims are unresolved otherwise. A
-  signed UserInfo response the server fetched itself is exempt by the same
-  reasoning, though it is no ID token: OpenID Connect requires TLS for every
-  call to the UserInfo endpoint, makes a certificate check of the responding
-  provider the first step in validating any UserInfo response, and asks for a
-  signed one's signature only as a recommended addition, while its default
-  response is plain JSON trusted on that check alone. A response traced to the
-  server's own request there is therefore tied to the issuer, and one traced to
-  the request, such as one a browser posts, is still reported. The `evidence`
-  names its conditions by reference to the token-endpoint case's, so one list
-  governs both channels. The response's `sub` is not required to match the ID
-  token's: that comparison guards against a response about another user, not a
-  forged one. The exemption also asks whose access token fetched the response,
-  since the channel shows who answered and not whom the token was issued to: a
-  backend that forwards a token the caller sent accepts one issued to any other
-  application of the provider. It holds where the token is the server's own, or
-  where one of five checks shows, before a session or access is granted, that
-  the provider issued it to this application, since requiring its own token
-  alone would report code that makes the check, and requiring the check alone
-  would report code that uses its own token, which OpenID Connect allows. The
-  five are the provider's own word on the token's client, the response's `aud`,
-  a call that answers only for this application's tokens, an ID token issued to
-  it and either tied to the response or the token or the only source of the
-  user, and a response encrypted under a key derived from its client secret. An
-  `aud` on the access token is not among them, because it names an API, and
-  Keycloak and ZITADEL put other clients' ids there; a match on it alone leaves
-  a sign-in unresolved, unless it names the provider's own API, which is no
-  match, or the provider documents that no other client's token carries that
-  value, which counts. It counts too for an API that identifies its own caller
-  and creates nothing. A response encrypted to a public key is not either, since
-  another client could register that key. A response the code also reads as
-  plain JSON is judged branch by branch, the plain one by the check of the
-  token's client, so one flaw is reported once. An API that identifies its
-  caller by a signed response, with none of the five and no `aud` match, is
-  reported, though the same API reading a plain response is read by none of the
-  three: the JWT checks start from a decode, and the check of the token's client
-  from a sign-in. A framework is judged by the path the code uses, not by what
-  else its package can do. A token whose origin, or whose check, cannot be read,
-  one a gateway supplies, or one got by exchanging the caller's, leaves the case
-  unresolved, since a check of the new token says nothing about the old one's
-  client. An exchange counts where the caller's own token passed a check, or the
-  provider documents that it refuses another client's. An unverified decode that
-  only refuses an access token, or only picks one of the providers the server
-  lists, passes whatever form the response takes, because the provider that is
-  then sent the same token refuses a forged one. An ID token the provider's own
-  endpoint checked has had its signature checked there, so its other claims pass
-  too once the code compares its audience. A role or group read from an access
-  token decoded that way is still reported, though the provider accepted the
-  token, since no source read says that such a claim may grant access
-  unverified. `go-oidc`'s `Provider.UserInfo` verifies a signed response itself,
-  so this check does not report it, and the check of the token's client asks
-  whose token it was given. The claims check states the same condition in the
-  same words, because each check is applied on its own; where a response to a
-  caller's token is decoded unverified, this check reports it at `critical`, and
-  where it is verified, the claims check reports it at `high`, a split accepted
-  as the price of leaving neither path unread. A function that splits a token on
-  `.` and base64-decodes its payload is the library-free form of the parses
-  named, since `golang-jwt/jwt`'s own unverified parse is that split and decode,
-  and CodeQL's model reads library calls and no hand-written form, so the check
-  reports it under the same trace. The trace, and the exemption for claims only
-  logged or displayed, keep an ordinary base64 decode quiet. Such a function
-  often checks the signature by hand first, an HMAC compared with `hmac.Equal`
-  or a public key's verify, refusing a mismatch; when the signed input holds the
-  segment the claims are decoded from, or the bytes decoded from it, that ties
-  the claims to the key holder as a library verify does, so it counts as the
-  verifying parse, except on a branch that skips it, while a check over input
-  without that segment ties nothing the decision reads. **Severity `critical`**,
-  the siblings' and `jwt-algorithm-not-pinned`'s: a token the attacker wrote is
-  accepted with any identity they chose.
+  the weakness CWE-1188 names. That covers a value that takes the branch, and
+  says nothing about a protection that ships off and fails once it is turned on.
+  CVSS 3.1's user guide, section 2.3.3, scores a flaw that needs a configuration
+  as if that configuration is set, so long as it is reasonable, and calls one
+  unreasonable that disables a security feature or that the vendor says never to
+  use. So a setting that turns on a sign-in, a kind of access, a check of the
+  caller, or a route that holds one of these or gives or takes away something
+  sold, a choice between modes included, is judged as if turned on, as Argo CD's
+  advisory for tokens trusted once anonymous access is enabled was rated 10.0
+  although that access ships off, and the entry says the service as shipped is
+  not exposed. A setting that says it skips verification, or is for development
+  or tests, by its name, a comment or the value that takes the branch, is the
+  other kind: Centrifugo's advisory for its named skip flag is rated 0.0, so
+  such a setting is judged by its value alone. Judging a setting as turned on
+  only adds a report, since a check nobody has turned on protects no one, though
+  it does protect a parse that runs only once it is on. A switch nothing sets is
+  read as the code reads an unset one, while a key nothing sets leaves the case
+  unresolved, unless it turns on a protection that then fails, or the code is
+  sound with it and without it, since a deployment has to give one. A role name
+  or a list of users nothing sets is judged as set, since anyone can write a
+  token that carries whatever name a deployment gives it. An empty string or a
+  null the code writes is its default, since a deployment that sets nothing runs
+  with it, though it shows no address. A start that leaves a whole feature off
+  says nothing of how the feature behaves where another start turns it on, so
+  the second decides, while two starts that treat the same token in two ways
+  stay unresolved, save where one of them turns on a sign-in or a kind of access
+  and the parse runs only then, since that start ships it. A record kept in a
+  database, such as an identity provider an operator adds, is data and not a
+  setting, so a branch that waits for one is traced. `golang-jwt/jwt` v3 and
+  `dgrijalva/jwt-go` v3 are read with v4, since the two share one parser that
+  v4.0.0 took over and later v4 releases keep the calls and refusals of;
+  `dgrijalva/jwt-go`'s v4 preview was read only far enough to see that it
+  differs, so it stays unresolved. `go-oidc`'s `IDTokenVerifier.Verify` counts
+  as a verifying parse unless its `Config` turns the signature check off. A call
+  through any other library counts where its source, read, shows it verifies,
+  and its claims are unresolved otherwise. A signed UserInfo response the server
+  fetched itself is exempt by the same reasoning, though it is no ID token:
+  OpenID Connect requires TLS for every call to the UserInfo endpoint, makes a
+  certificate check of the responding provider the first step in validating any
+  UserInfo response, and asks for a signed one's signature only as a recommended
+  addition, while its default response is plain JSON trusted on that check
+  alone. A response traced to the server's own request there is therefore tied
+  to the issuer, and one traced to the request, such as one a browser posts, is
+  still reported. The `evidence` names its conditions by reference to the
+  token-endpoint case's, so one list governs both channels. The response's `sub`
+  is not required to match the ID token's: that comparison guards against a
+  response about another user, not a forged one. The exemption also asks whose
+  access token fetched the response, since the channel shows who answered and
+  not whom the token was issued to: a backend that forwards a token the caller
+  sent accepts one issued to any other application of the provider. It holds
+  where the token is the server's own, or where one of five checks shows, before
+  a session or access is granted, that the provider issued it to this
+  application, since requiring its own token alone would report code that makes
+  the check, and requiring the check alone would report code that uses its own
+  token, which OpenID Connect allows. The five are the provider's own word on
+  the token's client, the response's `aud`, a call that answers only for this
+  application's tokens, an ID token issued to it and either tied to the response
+  or the token or the only source of the user, and a response encrypted under a
+  key derived from its client secret. An `aud` on the access token is not among
+  them, because it names an API, and Keycloak and ZITADEL put other clients' ids
+  there; a match on it alone leaves a sign-in unresolved, unless it names the
+  provider's own API, which is no match, or the provider documents that no other
+  client's token carries that value, which counts. It counts too for an API that
+  identifies its own caller and creates nothing. A response encrypted to a
+  public key is not either, since another client could register that key. A
+  response the code also reads as plain JSON is judged branch by branch, the
+  plain one by the check of the token's client, so one flaw is reported once. An
+  API that identifies its caller by a signed response, with none of the five and
+  no `aud` match, is reported, though the same API reading a plain response is
+  read by none of the three: the JWT checks start from a decode, and the check
+  of the token's client from a sign-in. A framework is judged by the path the
+  code uses, not by what else its package can do. A token whose origin, or whose
+  check, cannot be read, one a gateway supplies, or one got by exchanging the
+  caller's, leaves the case unresolved, since a check of the new token says
+  nothing about the old one's client. An exchange counts where the caller's own
+  token passed a check, or the provider documents that it refuses another
+  client's. An unverified decode that only refuses an access token, or only
+  picks one of the providers the server lists, passes whatever form the response
+  takes, because the provider that is then sent the same token refuses a forged
+  one. An ID token the provider's own endpoint checked has had its signature
+  checked there, so its other claims pass too once the code compares its
+  audience. A role or group read from an access token decoded that way is still
+  reported, though the provider accepted the token, since no source read says
+  that such a claim may grant access unverified. `go-oidc`'s `Provider.UserInfo`
+  verifies a signed response itself, so this check does not report it, and the
+  check of the token's client asks whose token it was given. The claims check
+  states the same condition in the same words, because each check is applied on
+  its own; where a response to a caller's token is decoded unverified, this
+  check reports it at `critical`, and where it is verified, the claims check
+  reports it at `high`, a split accepted as the price of leaving neither path
+  unread. A function that splits a token on `.` and base64-decodes its payload
+  is the library-free form of the parses named, since `golang-jwt/jwt`'s own
+  unverified parse is that split and decode, and CodeQL's model reads library
+  calls and no hand-written form, so the check reports it under the same trace.
+  The trace, and the exemption for claims only logged or displayed, or stored
+  only to say who did something where another check let the request in, which
+  grants nothing until code reads that name to give access, keep an ordinary
+  base64 decode quiet. Such a function often checks the signature by hand first,
+  an HMAC compared with `hmac.Equal` or a public key's verify, refusing a
+  mismatch; when the signed input holds the segment the claims are decoded from,
+  or the bytes decoded from it, that ties the claims to the key holder as a
+  library verify does, so it counts as the verifying parse, except on a branch
+  that skips it, while a check over input without that segment ties nothing the
+  decision reads. **Severity `critical`**, the siblings' and
+  `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted with any
+  identity they chose.
 - **A Go parse whose failure is ignored.** `golang-jwt/jwt` returns the decoded
   claims beside every error, so a parse with a `nil` key function, or one whose
   error is dropped, gives the code what `ParseUnverified` gives. It joins that

@@ -632,6 +632,18 @@ sources:
     title: "OpenID for Verifiable Credential Issuance 1.0 (8.2, Credential Request; Appendix F.1, the jwt proof type)"
     url: https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
     date: 2025-09-16
+  - id: cvss-3-1-user-guide
+    title: "FIRST: Common Vulnerability Scoring System v3.1 User Guide (2.3.3, Assume Vulnerable Configurations)"
+    url: https://www.first.org/cvss/v3-1/user-guide
+    date: 2026-12-31
+  - id: ghsa-r642-gv9p-2wjj
+    title: "GHSA-r642-gv9p-2wjj (CVE-2022-29165): Argo CD will trust invalid JWT claims if anonymous access is enabled"
+    url: https://github.com/argoproj/argo-cd/security/advisories/GHSA-r642-gv9p-2wjj
+    date: 2022-05-18
+  - id: ghsa-q926-c743-49qj
+    title: "GHSA-q926-c743-49qj: Centrifugo's InsecureSkipTokenSignatureVerify flag silently disables JWT verification"
+    url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
+    date: 2026-03-12
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -1595,6 +1607,17 @@ findings:
       id.
     confidence: evidenced
     sources: [openid4vci-1-0]
+  - id: a-flaw-behind-a-setting-is-scored-as-if-it-is-set
+    claim: >-
+      CVSS 3.1 scores a vulnerability that needs a specific configuration as
+      if the component is in it, provided the configuration is reasonable, and
+      counts one that disables a security feature, or that the vendor's
+      guidance says never to use, as unreasonable. Argo CD's advisory for
+      forged claims trusted once anonymous access is enabled, which is off by
+      default, is scored 10.0, and Centrifugo's for a flag named for skipping
+      signature verification is scored 0.0.
+    confidence: evidenced
+    sources: [cvss-3-1-user-guide, ghsa-r642-gv9p-2wjj, ghsa-q926-c743-49qj]
 ---
 
 # Research: Python security defaults
@@ -1653,9 +1676,13 @@ address a token is fetched from by the value the repository starts the service
 with, to pass a token from the server's own sign-in call to a provider's API or
 its own, one it signed itself and one already verified on the path, and to name
 more verifying calls, read in OpenID Connect Core, RFC 6749, the providers' and
-SDKs' own pages and the source of the libraries the `evidence` names. A provider
-page that shows when it was last updated is dated so, each library source and
-advisory as published, and the rest as read. How each was narrowed is below.
+SDKs' own pages and the source of the libraries the `evidence` names. The
+unverified-decode check was then corrected, approved the same way, to report a
+protection that ships off and fails once it is turned on, read in the CVSS 3.1
+user guide and the two advisories the finding on such a setting cites, and to
+say which files are a declared start. A provider page that shows when it was
+last updated is dated so, each library source and advisory as published, and the
+rest as read. How each was narrowed is below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
@@ -1725,249 +1752,279 @@ repositories.
   named, since each library's own unverified decode is that split and decode,
   and no published analyser's model reads it, so the check reports it under the
   same trace. The trace, and the exemption for claims only logged or displayed,
-  keep an ordinary base64 decode quiet. Such a function often checks the
-  signature by hand first, an HMAC compared with `hmac.compare_digest` or a
-  public key's `verify`, refusing a mismatch; that ties the claims to the
-  issuer, which is what the `rationale` says is missing, so it counts as the
-  verifying decode, except on a branch that skips it. What ties them is that the
-  signed input holds the segment the claims are decoded from, or the bytes
-  decoded from it, which are the ones the claims are then loaded from, whatever
-  the token's other segments, so a hand token with no header, or with a fixed
-  prefix left unsigned, is read the same way, and a check over input without
-  that segment ties nothing the decision reads. One source exempts a token
-  outright, as the Go module's check of the same name reads it: OpenID Connect
-  lets a validated TLS channel to the token endpoint stand in for the signature
-  of an ID token the client fetched there itself, and for no other ID token, so
-  a token traced to the server's own token request, through an OAuth client's
-  `fetch_token` or `refresh_token` or a POST to the token URL, is not reported,
-  while one a client posts after signing in elsewhere is. The channel is the
-  condition, so a request that turns certificate checks off undoes the
-  exemption, as does a token URL written `http://`: `verify=False`; `ssl=False`
-  or `verify_ssl=False` in `aiohttp`; a context with `CERT_NONE` or
-  `check_hostname` false given to `httpx`, `aiohttp` or `urllib.request`;
-  `HTTPSHandler(check_hostname=False)`; for `urllib.request`,
-  `ssl._create_default_https_context` reassigned to an unverified context; and,
-  below `requests` 2.32.0, an earlier `verify=False` through the same `Session`
-  to the token URL's origin. A context a `requests` transport adapter passes is
-  not one, since `requests` sets its verify mode from `verify`, but an
-  `assert_hostname=False` given to that adapter's pool manager is, as through an
-  `init_poolmanager` override, on the `Session` that sends the token request or
-  an Authlib or requests-oauthlib `OAuth2Session`, both of which subclass it:
-  urllib3 then skips the host name match while still checking the chain, in 2.x
-  and 1.26 alike, so no version gates it. An `assert_fingerprint` given the same
-  way, with `verify` on, pins the certificate's digest in place of the name
-  match, and an `assert_hostname` naming a host matches against that fixed name,
-  so neither is a switch. The access token in the same response is exempt with
-  it, by the module's reasoning rather than a sentence of the specification: the
-  defect is a token an attacker wrote, and the channel that vouches for one
-  field of the response vouches for the field beside it. Core makes `at_hash`
-  optional in a hybrid flow's token response for that reason, while its waiver
-  names the ID token alone and Amazon Cognito's guide asks for every access
-  token's signature to be checked, so the finding is marked directional. RFC
-  9068 tells a client not to read an access token at all, but because its format
-  may change, which breaks such code without letting anyone forge a token, so
-  the read is not reported as something milder either. A device or client
-  credentials grant is the server's own request like the others, so any grant
-  counts. The token may also reach the decode through a library that makes the
-  request, such as `python-keycloak` or `mozilla-django-oidc`, a field of a
-  server-side store or of a checked cookie, and is still the server's own as
-  long as nothing else is written to that field and, for a cookie, its key is
-  not in the code, where anyone who reads it could sign their own, and signs no
-  value the request supplies unless the signature covers the cookie's name,
-  since such a value could be sent back as the token, so the trace follows the
-  value and not the name of a field, a helper or a comment. Two things end it: a
-  token the request can supply, on that path alone, and a channel that is not
-  checked, a token URL whose host the request names, with no list to check it
-  against, included, since whoever names it writes the response. A token the
-  server fetched for a client the request named is another client's and not a
-  forged one, so this check passes it as it passes the ID token, while the
-  claims check asks for the client where the token's signature is verified.
-  Claims the server signs into a session token of its own are judged by their
-  source only where it verifies that token on reading it back, or anyone could
-  write them there. A token got by exchanging the caller's access token, ID
-  token or assertion is unresolved, as it is for a UserInfo response, while a
-  refresh is the server's own request whoever holds the refresh token. A token
-  of unchecked origin is exempt by one other route, a match with the `at_hash`
-  of an ID token whose signature the code verified, since the issuer's signature
-  then covers it; python-jose accepts a missing `at_hash` by default, so the
-  `evidence` names the option that refuses it. A switch or a token URL read from
-  configuration is judged as the module judges a configured allowance, by a
-  value the code read gives it, but first by the one the repository starts the
-  service with, a fallback written in its compose file included. An `http://`
-  address found that way is reported, one that names another container included:
-  OpenID Connect Core and RFC 6749 require TLS at the token endpoint and make no
-  exception for an internal network, on which whoever can answer the request
-  writes the token. Two things speak against it. A compose file is often for
-  development, and code whose own default is `https://` is now reported for the
-  address its compose file gives. The module takes the declared start because it
-  is the one deployment the code read shows. A placeholder or a loopback address
-  read from configuration shows no deployment, so it is unresolved, while a
-  loopback `http://` address the code writes, with nothing to replace it, is
-  what runs, and fails. A start that gives only such an address says nothing
-  against another start's, which decides. Two declared starts of one service
-  that give different answers are unresolved too, since neither says which is
-  deployed, and a Helm chart or Kubernetes manifest is not read as one, a limit
-  kept rather than researched. A URL taken from a discovery document at run time
-  leaves the case unresolved, since the code read does not show its scheme, and
-  the address the document itself came from is not judged. A switch or URL the
-  code shows to fail ends the exemption even where another of its conditions
-  cannot be read, but not the case where a verify may sit in a step whose source
-  cannot be read. A tenant or realm in a URL's path is judged as its host is,
-  since where many tenants share a host, whoever runs the tenant the request
-  names writes its tokens' claims. One the request names still passes where the
-  code finds the account by that tenant together with the subject, or by the
-  issuer the token names, the pair OpenID Connect ties an account to, and gives
-  access only inside it. A host the request names has no such pass, since
-  whoever runs it writes the token's issuer too. A sign-in, sign-up, challenge
-  or refresh call the server sends to the provider's own API, or to the login
-  route of the application's own API, is read as the token request is, since the
-  server opened that channel too and no request writes its answer. The sources
-  are split. Google's guide asks for an ID token to be validated unless it is
-  known to have come directly from Google, while OpenID Connect Core waives the
-  signature for the token endpoint alone and Amazon Cognito's guide has a token
-  verified at each sign-in, so the finding is marked directional, and for the
-  application's own API no source says more than that general rule. Such a call
-  that exchanges a token the request supplies is unresolved, as any exchange is,
-  and a session read back from the request, as Supabase's `getSession` does on a
-  server, is the request's. An SDK that builds its own `https://` address passes
-  for the region or project the configuration gives it, and not for one the
-  request gives, which is a host by another name. A token the code signs itself
-  passes with the source its claims came from where it is read back from a place
-  only such tokens are written to, since no one else can write there. A session
-  whose data the client holds, such as Flask's default one, is a cookie and not
-  such a store. An unverified read of a stored one that has since lapsed is
-  reported by neither JWT check, since the signature check asks only who wrote
-  the token and the claims check reads only a verify; a verify of it with its
-  expiry unchecked is still the claims check's. An unverified decode of a token
-  a verifying decode on the same path has accepted reads claims the key holder
-  signed, so it is not reported, a middleware's verifying decode included, as
-  long as both read the same value; a route the middleware skips, or a second
-  token beside the first, has no such verifying decode. A verifying decode
-  counts only with a key the token does not supply. One fetched from the address
-  in the token's own `iss`, compared with no known issuer, is a key its writer
-  chose: RFC 8725, section 3.8, requires the keys to belong to the issuer and,
-  where the token names a subject, says that validating it may include
-  confirming that the application trusts the issuer, and section 3.10, for a
-  `jku` or `x5u` address and against request forgery, suggests matching it to a
-  list of allowed locations. A key set kept by `kid` alone lets one issuer's key
-  verify another's token, so a key is not kept where a token naming another
-  address can pick it. The other ways a token may bring its key are this
-  module's own reasoning, each a case where a token's writer gains nothing: a
-  key equal to one already held is that key; one vouched for by a statement a
-  held key signed is as good as the statement; and where the address is itself
-  the identity taken from the token, as with a DID whose document gives the key,
-  or belongs to an issuer the account is found by together with the subject,
-  whoever holds the key can only name themself, as long as no other claim finds
-  an account or gives access. A tenant in the address of a host the code gives,
-  or a single label in front of a domain it gives, is judged as one in a token
-  URL is, since the provider there holds every tenant's keys. A key in the
-  token's own `x5c` header is trusted where its chain, which RFC 7515 has the
-  recipient validate, ends at a root the code holds, each signer a certificate
-  authority, or where the code holds that certificate itself, whole or by its
-  fingerprint, and a DPoP proof is verified with the key it carries, as RFC 9449
-  has it. The verifying decodes the `evidence` names are those of the four JWT
-  libraries and `google.oauth2.id_token`, read at their source; another
-  library's call counts where its source, read, shows the same. A decode of any
-  form reached only on a branch a configuration value selects is judged by that
-  value the same way: a deployment that sets nothing runs the default, so a
-  decode the default reaches is exposed, as an insecure default is the weakness
-  CWE-1188 names, and one the default never reaches is not, since no token an
-  attacker writes arrives there, which is what the `rationale` turns on. The
-  value is read in the code read, a shipped default configuration file included,
-  and in the environment the repository starts the service with, as the
-  exemption's switches are read below, so a start that sets it decides the
-  branch, and a value with no default that nothing the repository starts sets
-  leaves the case unresolved. A verify a setting turns off, and claims that
-  decide only behind a setting, are read the same way; where the value keeps the
-  claims from every decision nothing is reported, and the check says nothing
-  about the day the setting changes. A switch nothing sets is read as the code
-  reads an unset one, while a key or a role name nothing sets still leaves the
-  case unresolved, since a deployment has to give one. A record kept in a
-  database, such as an identity provider an operator adds, is data and not a
-  setting, so a branch that waits for one is traced. A start that leaves a whole
-  feature off says nothing of how the feature behaves where another start turns
-  it on, so the second decides, while two starts that treat the same token in
-  two ways stay unresolved. Each HTTP client named checks certificates unless
-  told not to, so a request that names no switch keeps the check on. Outside the
-  code, only `requests` below 2.28.0 has a switch that turns the check off, an
-  empty `CURL_CA_BUNDLE` with `REQUESTS_CA_BUNDLE` unset or empty, gated on the
-  lockfile as PyJWT's `verify=False` is; it counts where the code read or the
-  environment the repository starts the service with sets it, its declared
-  start, the Dockerfile that builds the image it runs or a `.env` file that
-  start or the code loads, and a variable the repository does not set is unset,
-  so the default holds. A widened or replaced trust store, such as
-  `REQUESTS_CA_BUNDLE` naming a bundle gives, still performs the certificate
-  check OpenID Connect asks for, so only a switch that turns the check off
-  undoes the exemption, and a switch only a test run sets is read as a decode in
-  a test is. A signed UserInfo response the server fetched itself is exempt by
-  the same reasoning, though it is no ID token: OpenID Connect requires TLS for
-  every call to the UserInfo endpoint, makes a certificate check of the
-  responding provider the first step in validating any UserInfo response, and
-  asks for a signed one's signature only as a recommended addition, while its
-  default response is plain JSON trusted on that check alone. A response traced
-  to the server's own request to the userinfo endpoint is therefore tied to the
-  issuer, which is what the `rationale` says is missing, and one traced to the
-  request, such as one a browser posts, is still reported. The `evidence` names
-  its conditions by reference to the token-endpoint case's, read with the
-  userinfo request and URL in their place, so one list governs both channels and
-  a later change to it reaches both. A userinfo URL taken from a discovery
-  document leaves the case unresolved, as a token URL does. The response's `sub`
-  is not required to match the ID token's: that comparison guards against a
-  response about another user, not a forged one, and the check of the token's
-  client reads it where it ties the answer to an ID token. The exemption also
-  asks whose access token fetched the response, since the channel shows who
-  answered and not whom the token was issued to: a backend that forwards a token
-  the caller sent accepts one issued to any other application of the provider.
-  It holds where the token is the server's own, or where one of five checks
-  shows, before a session or access is granted, that the provider issued it to
-  this application, since requiring its own token alone would report code that
-  makes the check, and requiring the check alone would report code that uses its
-  own token, which OpenID Connect allows. The five are the provider's own word
-  on the token's client, the response's `aud`, a call that answers only for this
-  application's tokens, an ID token issued to it and either tied to the response
-  or the token or the only source of the user, and a response encrypted under a
-  key derived from its client secret. An `aud` on the access token is not among
-  them, because it names an API, and Keycloak and ZITADEL put other clients' ids
-  there; a match on it alone leaves a sign-in unresolved, unless it names the
-  provider's own API, which is no match, or the provider documents that no other
-  client's token carries that value, which counts. It counts too for an API that
-  identifies its own caller and creates nothing. A response encrypted to a
-  public key is not either, since another client could register that key. A
-  response the code also reads as plain JSON is judged branch by branch, the
-  plain one by the check of the token's client, so one flaw is reported once. An
-  API that identifies its caller by a signed response, with none of the five and
-  no `aud` match, is reported, though the same API reading a plain response is
-  read by none of the three: the JWT checks start from a decode, and the check
-  of the token's client from a sign-in. A framework is judged by the path the
-  code uses, not by what else its package can do. A token whose origin, or whose
-  check, cannot be read, one a gateway supplies, or one got by exchanging the
-  caller's, leaves the case unresolved, since a check of the new token says
-  nothing about the old one's client. An exchange counts where the caller's own
-  token passed a check, or the provider documents that it refuses another
-  client's. An unverified decode that only refuses an access token, or only
-  picks one of the providers the server lists, passes whatever form the response
-  takes, because the provider that is then sent the same token refuses a forged
-  one. An ID token the provider's own endpoint checked has had its signature
-  checked there, so its other claims pass too once the code compares its
-  audience. A role or group read from an access token decoded that way is still
-  reported, though the provider accepted the token, since no source read says
-  that such a claim may grant access unverified. The claims check states the
-  same condition in the same words, because each check is applied on its own;
-  where a response to a caller's token is decoded unverified, this check reports
-  it at `critical`, and where it is verified, the claims check reports it at
-  `high`, a split accepted as the price of leaving neither path unread. Some
-  packages feed the request's token into a callback that looks like a
-  framework's own, `mozilla-django-oidc` through its Django REST framework
-  class, `dj-rest-auth` through a posted `access_token` and `drf-social-oauth2`
-  through a posted `token`, so the `evidence` names those read and says there
-  may be others, or a reader of the callback alone would take the token for the
-  server's. The first of them, from 5.0.0 on, takes a signed or a plain response
-  alike, so its own call is left to the check of the token's client, as
-  `go-oidc`'s is in the Go module, and a project's override that verifies a
-  signed one is reported. **Severity `critical`**, matching
-  `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules: the
-  consequence is the same, a token the attacker wrote accepted with any identity
-  they chose, and needs less of them, no algorithm trick at all.
+  or stored only to say who did something where another check let the request
+  in, which grants nothing until code reads that name to give access, keep an
+  ordinary base64 decode quiet. Such a function often checks the signature by
+  hand first, an HMAC compared with `hmac.compare_digest` or a public key's
+  `verify`, refusing a mismatch; that ties the claims to the issuer, which is
+  what the `rationale` says is missing, so it counts as the verifying decode,
+  except on a branch that skips it. What ties them is that the signed input
+  holds the segment the claims are decoded from, or the bytes decoded from it,
+  which are the ones the claims are then loaded from, whatever the token's other
+  segments, so a hand token with no header, or with a fixed prefix left
+  unsigned, is read the same way, and a check over input without that segment
+  ties nothing the decision reads. One source exempts a token outright, as the
+  Go module's check of the same name reads it: OpenID Connect lets a validated
+  TLS channel to the token endpoint stand in for the signature of an ID token
+  the client fetched there itself, and for no other ID token, so a token traced
+  to the server's own token request, through an OAuth client's `fetch_token` or
+  `refresh_token` or a POST to the token URL, is not reported, while one a
+  client posts after signing in elsewhere is. The channel is the condition, so a
+  request that turns certificate checks off undoes the exemption, as does a
+  token URL written `http://`: `verify=False`; `ssl=False` or `verify_ssl=False`
+  in `aiohttp`; a context with `CERT_NONE` or `check_hostname` false given to
+  `httpx`, `aiohttp` or `urllib.request`; `HTTPSHandler(check_hostname=False)`;
+  for `urllib.request`, `ssl._create_default_https_context` reassigned to an
+  unverified context; and, below `requests` 2.32.0, an earlier `verify=False`
+  through the same `Session` to the token URL's origin. A context a `requests`
+  transport adapter passes is not one, since `requests` sets its verify mode
+  from `verify`, but an `assert_hostname=False` given to that adapter's pool
+  manager is, as through an `init_poolmanager` override, on the `Session` that
+  sends the token request or an Authlib or requests-oauthlib `OAuth2Session`,
+  both of which subclass it: urllib3 then skips the host name match while still
+  checking the chain, in 2.x and 1.26 alike, so no version gates it. An
+  `assert_fingerprint` given the same way, with `verify` on, pins the
+  certificate's digest in place of the name match, and an `assert_hostname`
+  naming a host matches against that fixed name, so neither is a switch. The
+  access token in the same response is exempt with it, by the module's reasoning
+  rather than a sentence of the specification: the defect is a token an attacker
+  wrote, and the channel that vouches for one field of the response vouches for
+  the field beside it. Core makes `at_hash` optional in a hybrid flow's token
+  response for that reason, while its waiver names the ID token alone and Amazon
+  Cognito's guide asks for every access token's signature to be checked, so the
+  finding is marked directional. RFC 9068 tells a client not to read an access
+  token at all, but because its format may change, which breaks such code
+  without letting anyone forge a token, so the read is not reported as something
+  milder either. A device or client credentials grant is the server's own
+  request like the others, so any grant counts. The token may also reach the
+  decode through a library that makes the request, such as `python-keycloak` or
+  `mozilla-django-oidc`, a field of a server-side store or of a checked cookie,
+  and is still the server's own as long as nothing else is written to that field
+  and, for a cookie, its key is not in the code, where anyone who reads it could
+  sign their own, and signs no value the request supplies unless the signature
+  covers the cookie's name, since such a value could be sent back as the token,
+  so the trace follows the value and not the name of a field, a helper or a
+  comment. Two things end it: a token the request can supply, on that path
+  alone, and a channel that is not checked, a token URL whose host the request
+  names, with no list to check it against, included, since whoever names it
+  writes the response. A token the server fetched for a client the request named
+  is another client's and not a forged one, so this check passes it as it passes
+  the ID token, while the claims check asks for the client where the token's
+  signature is verified. Claims the server signs into a session token of its own
+  are judged by their source only where it verifies that token on reading it
+  back, or anyone could write them there. A token got by exchanging the caller's
+  access token, ID token or assertion is unresolved, as it is for a UserInfo
+  response, while a refresh is the server's own request whoever holds the
+  refresh token. A token of unchecked origin is exempt by one other route, a
+  match with the `at_hash` of an ID token whose signature the code verified,
+  since the issuer's signature then covers it; python-jose accepts a missing
+  `at_hash` by default, so the `evidence` names the option that refuses it. A
+  switch or a token URL read from configuration is judged as the module judges a
+  configured allowance, by a value the code read gives it, but first by the one
+  the repository starts the service with, a fallback written in its compose file
+  included. An `http://` address found that way is reported, one that names
+  another container included: OpenID Connect Core and RFC 6749 require TLS at
+  the token endpoint and make no exception for an internal network, on which
+  whoever can answer the request writes the token. Two things speak against it.
+  A compose file is often for development, and code whose own default is
+  `https://` is now reported for the address its compose file gives. The module
+  takes the declared start because it is the one deployment the code read shows.
+  A process manager's file, or a platform's file that names the code it runs, is
+  one as a Procfile is, while a Makefile target or a package script other than
+  `start` or one named for production is a developer's shortcut unless a
+  declared start runs it or there is no other, and one for development, such as
+  `dev`, counts only then, a README not being enough, and, where nothing runs
+  it, never for a setting that says it skips a verify, so that a bypass it sets
+  is not read as shipped. A Dockerfile a declared start builds is read as part
+  of it, since that start picks the stage and the command. A placeholder or a
+  loopback address read from configuration shows no deployment, so it is
+  unresolved, while a loopback `http://` address the code writes, with nothing
+  to replace it, is what runs, and fails. A start that gives only such an
+  address says nothing against another start's, which decides. Two declared
+  starts of one service that give different answers are unresolved too, since
+  neither says which is deployed, and a Helm chart or Kubernetes manifest is not
+  read as one, a limit kept rather than researched. A URL taken from a discovery
+  document at run time leaves the case unresolved, since the code read does not
+  show its scheme, and the address the document itself came from is not judged.
+  A switch or URL the code shows to fail ends the exemption even where another
+  of its conditions cannot be read, but not the case where a verify may sit in a
+  step whose source cannot be read. A tenant or realm in a URL's path is judged
+  as its host is, since where many tenants share a host, whoever runs the tenant
+  the request names writes its tokens' claims. One the request names still
+  passes where the code finds the account by that tenant together with the
+  subject, or by the issuer the token names, the pair OpenID Connect ties an
+  account to, and gives access only inside it. A host the request names has no
+  such pass, since whoever runs it writes the token's issuer too. A sign-in,
+  sign-up, challenge or refresh call the server sends to the provider's own API,
+  or to the login route of the application's own API, is read as the token
+  request is, since the server opened that channel too and no request writes its
+  answer. The sources are split. Google's guide asks for an ID token to be
+  validated unless it is known to have come directly from Google, while OpenID
+  Connect Core waives the signature for the token endpoint alone and Amazon
+  Cognito's guide has a token verified at each sign-in, so the finding is marked
+  directional, and for the application's own API no source says more than that
+  general rule. Such a call that exchanges a token the request supplies is
+  unresolved, as any exchange is, and a session read back from the request, as
+  Supabase's `getSession` does on a server, is the request's. An SDK that builds
+  its own `https://` address passes for the region or project the configuration
+  gives it, and not for one the request gives, which is a host by another name.
+  A token the code signs itself passes with the source its claims came from
+  where it is read back from a place only such tokens are written to, since no
+  one else can write there. A session whose data the client holds, such as
+  Flask's default one, is a cookie and not such a store. An unverified read of a
+  stored one that has since lapsed is reported by neither JWT check, since the
+  signature check asks only who wrote the token and the claims check reads only
+  a verify; a verify of it with its expiry unchecked is still the claims
+  check's. An unverified decode of a token a verifying decode on the same path
+  has accepted reads claims the key holder signed, so it is not reported, a
+  middleware's verifying decode included, as long as both read the same value; a
+  route the middleware skips, or a second token beside the first, has no such
+  verifying decode. A verifying decode counts only with a key the token does not
+  supply. One fetched from the address in the token's own `iss`, compared with
+  no known issuer, is a key its writer chose: RFC 8725, section 3.8, requires
+  the keys to belong to the issuer and, where the token names a subject, says
+  that validating it may include confirming that the application trusts the
+  issuer, and section 3.10, for a `jku` or `x5u` address and against request
+  forgery, suggests matching it to a list of allowed locations. A key set kept
+  by `kid` alone lets one issuer's key verify another's token, so a key is not
+  kept where a token naming another address can pick it. The other ways a token
+  may bring its key are this module's own reasoning, each a case where a token's
+  writer gains nothing: a key equal to one already held is that key; one vouched
+  for by a statement a held key signed is as good as the statement; and where
+  the address is itself the identity taken from the token, as with a DID whose
+  document gives the key, or belongs to an issuer the account is found by
+  together with the subject, whoever holds the key can only name themself, as
+  long as no other claim finds an account or gives access. A tenant in the
+  address of a host the code gives, or a single label in front of a domain it
+  gives, is judged as one in a token URL is, since the provider there holds
+  every tenant's keys. A key in the token's own `x5c` header is trusted where
+  its chain, which RFC 7515 has the recipient validate, ends at a root the code
+  holds, each signer a certificate authority, or where the code holds that
+  certificate itself, whole or by its fingerprint, and a DPoP proof is verified
+  with the key it carries, as RFC 9449 has it. The verifying decodes the
+  `evidence` names are those of the four JWT libraries and
+  `google.oauth2.id_token`, read at their source; another library's call counts
+  where its source, read, shows the same. A decode of any form reached only on a
+  branch a configuration value selects is judged by that value the same way: a
+  deployment that sets nothing runs the default, so a decode the default reaches
+  is exposed, as an insecure default is the weakness CWE-1188 names, and one the
+  default never reaches is not, since no token an attacker writes arrives there,
+  which is what the `rationale` turns on. The value is read in the code read, a
+  shipped default configuration file included, and in the environment the
+  repository starts the service with, as the exemption's switches are read
+  below, so a start that sets it decides the branch, and a value with no default
+  that nothing the repository starts sets leaves the case unresolved. A verify a
+  setting turns off, and claims that decide only behind a setting, are read the
+  same way; where the value keeps the claims from every decision, that value is
+  not exposed. That covers a value that takes the branch, and says nothing about
+  a protection that ships off and fails once it is turned on. CVSS 3.1's user
+  guide, section 2.3.3, scores a flaw that needs a configuration as if that
+  configuration is set, so long as it is reasonable, and calls one unreasonable
+  that disables a security feature or that the vendor says never to use. So a
+  setting that turns on a sign-in, a kind of access, a check of the caller, or a
+  route that holds one of these or gives or takes away something sold, a choice
+  between modes included, is judged as if turned on, as Argo CD's advisory for
+  tokens trusted once anonymous access is enabled was rated 10.0 although that
+  access ships off, and the entry says the service as shipped is not exposed. A
+  setting that says it skips verification, or is for development or tests, by
+  its name, a comment or the value that takes the branch, is the other kind:
+  Centrifugo's advisory for its named skip flag is rated 0.0, so such a setting
+  is judged by its value alone. Judging a setting as turned on only adds a
+  report, since a check nobody has turned on protects no one, though it does
+  protect a decode that runs only once it is on. A switch nothing sets is read
+  as the code reads an unset one, while a key nothing sets still leaves the case
+  unresolved, unless it turns on a protection that then fails, or the code is
+  sound with it and without it, since a deployment has to give one. A role name
+  or a list of users nothing sets is judged as set, since anyone can write a
+  token that carries whatever name a deployment gives it. An empty string or a
+  null the code writes is its default, since a deployment that sets nothing runs
+  with it, though it shows no address. A record kept in a database, such as an
+  identity provider an operator adds, is data and not a setting, so a branch
+  that waits for one is traced. A start that leaves a whole feature off says
+  nothing of how the feature behaves where another start turns it on, so the
+  second decides, while two starts that treat the same token in two ways stay
+  unresolved, save where one of them turns on a sign-in or a kind of access and
+  the decode runs only then, since that start ships it. Each HTTP client named
+  checks certificates unless told not to, so a request that names no switch
+  keeps the check on. Outside the code, only `requests` below 2.28.0 has a
+  switch that turns the check off, an empty `CURL_CA_BUNDLE` with
+  `REQUESTS_CA_BUNDLE` unset or empty, gated on the lockfile as PyJWT's
+  `verify=False` is; it counts where the code read or the environment the
+  repository starts the service with sets it, its declared start, the Dockerfile
+  that builds the image it runs or a `.env` file that start or the code loads,
+  and a variable the repository does not set is unset, so the default holds. A
+  widened or replaced trust store, such as `REQUESTS_CA_BUNDLE` naming a bundle
+  gives, still performs the certificate check OpenID Connect asks for, so only a
+  switch that turns the check off undoes the exemption, and a switch only a test
+  run sets is read as a decode in a test is. A signed UserInfo response the
+  server fetched itself is exempt by the same reasoning, though it is no ID
+  token: OpenID Connect requires TLS for every call to the UserInfo endpoint,
+  makes a certificate check of the responding provider the first step in
+  validating any UserInfo response, and asks for a signed one's signature only
+  as a recommended addition, while its default response is plain JSON trusted on
+  that check alone. A response traced to the server's own request to the
+  userinfo endpoint is therefore tied to the issuer, which is what the
+  `rationale` says is missing, and one traced to the request, such as one a
+  browser posts, is still reported. The `evidence` names its conditions by
+  reference to the token-endpoint case's, read with the userinfo request and URL
+  in their place, so one list governs both channels and a later change to it
+  reaches both. A userinfo URL taken from a discovery document leaves the case
+  unresolved, as a token URL does. The response's `sub` is not required to match
+  the ID token's: that comparison guards against a response about another user,
+  not a forged one, and the check of the token's client reads it where it ties
+  the answer to an ID token. The exemption also asks whose access token fetched
+  the response, since the channel shows who answered and not whom the token was
+  issued to: a backend that forwards a token the caller sent accepts one issued
+  to any other application of the provider. It holds where the token is the
+  server's own, or where one of five checks shows, before a session or access is
+  granted, that the provider issued it to this application, since requiring its
+  own token alone would report code that makes the check, and requiring the
+  check alone would report code that uses its own token, which OpenID Connect
+  allows. The five are the provider's own word on the token's client, the
+  response's `aud`, a call that answers only for this application's tokens, an
+  ID token issued to it and either tied to the response or the token or the only
+  source of the user, and a response encrypted under a key derived from its
+  client secret. An `aud` on the access token is not among them, because it
+  names an API, and Keycloak and ZITADEL put other clients' ids there; a match
+  on it alone leaves a sign-in unresolved, unless it names the provider's own
+  API, which is no match, or the provider documents that no other client's token
+  carries that value, which counts. It counts too for an API that identifies its
+  own caller and creates nothing. A response encrypted to a public key is not
+  either, since another client could register that key. A response the code also
+  reads as plain JSON is judged branch by branch, the plain one by the check of
+  the token's client, so one flaw is reported once. An API that identifies its
+  caller by a signed response, with none of the five and no `aud` match, is
+  reported, though the same API reading a plain response is read by none of the
+  three: the JWT checks start from a decode, and the check of the token's client
+  from a sign-in. A framework is judged by the path the code uses, not by what
+  else its package can do. A token whose origin, or whose check, cannot be read,
+  one a gateway supplies, or one got by exchanging the caller's, leaves the case
+  unresolved, since a check of the new token says nothing about the old one's
+  client. An exchange counts where the caller's own token passed a check, or the
+  provider documents that it refuses another client's. An unverified decode that
+  only refuses an access token, or only picks one of the providers the server
+  lists, passes whatever form the response takes, because the provider that is
+  then sent the same token refuses a forged one. An ID token the provider's own
+  endpoint checked has had its signature checked there, so its other claims pass
+  too once the code compares its audience. A role or group read from an access
+  token decoded that way is still reported, though the provider accepted the
+  token, since no source read says that such a claim may grant access
+  unverified. The claims check states the same condition in the same words,
+  because each check is applied on its own; where a response to a caller's token
+  is decoded unverified, this check reports it at `critical`, and where it is
+  verified, the claims check reports it at `high`, a split accepted as the price
+  of leaving neither path unread. Some packages feed the request's token into a
+  callback that looks like a framework's own, `mozilla-django-oidc` through its
+  Django REST framework class, `dj-rest-auth` through a posted `access_token`
+  and `drf-social-oauth2` through a posted `token`, so the `evidence` names
+  those read and says there may be others, or a reader of the callback alone
+  would take the token for the server's. The first of them, from 5.0.0 on, takes
+  a signed or a plain response alike, so its own call is left to the check of
+  the token's client, as `go-oidc`'s is in the Go module, and a project's
+  override that verifies a signed one is reported. **Severity `critical`**,
+  matching `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules:
+  the consequence is the same, a token the attacker wrote accepted with any
+  identity they chose, and needs less of them, no algorithm trick at all.
 - **A library that only decodes.** The named calls cannot be complete, so any
   other call counts where its source or documentation, read and quoted, shows it
   returns the claims with no signature check and no decryption with a symmetric

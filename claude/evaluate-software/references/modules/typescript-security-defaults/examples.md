@@ -602,6 +602,60 @@ async function grantPlan(userId: string, receipt: string) {
 }
 ```
 
+**Bad, a check of the caller that ships off.** `REQUIRE_AUTH` ships off, so the
+service as shipped asks nobody for a token. Once an operator turns it on, a
+token that fails the verify is let in on the role it claims, so the check can be
+passed with a token anyone wrote. The entry names the setting and says it ships
+off:
+
+```typescript
+const requireAuth = process.env.REQUIRE_AUTH === "true";
+
+function claimsOf(token: string): jwt.JwtPayload {
+  try {
+    return jwt.verify(token, issuerKey, { algorithms: ["RS256"] }) as jwt.JwtPayload;
+  } catch (error) {
+    logger.debug("token not verified", error);
+    return (jwt.decode(token) ?? {}) as jwt.JwtPayload;
+  }
+}
+
+app.post("/alerts", (req, res) => {
+  if (requireAuth) {
+    const token = (req.headers.authorization ?? "").replace("Bearer ", "");
+    if (claimsOf(token).role !== "alert-operator") return res.sendStatus(403);
+  }
+  notify(req.body);
+  return res.sendStatus(202);
+});
+```
+
+**Good, a check of the caller that ships off.** The same setting, but a token
+that fails the verify gives no claims, so turning it on protects the route:
+
+```typescript
+function claimsOf(token: string): jwt.JwtPayload {
+  try {
+    return jwt.verify(token, issuerKey, { algorithms: ["RS256"] }) as jwt.JwtPayload;
+  } catch {
+    return {};
+  }
+}
+```
+
+**Good, a setting named for what it skips.** `INSECURE_SKIP_TOKEN_VERIFY` ships
+off and says what it does, so the value it takes decides, and the unverified
+decode is not reported. Shipped on, it would be:
+
+```typescript
+const skipVerify = process.env.INSECURE_SKIP_TOKEN_VERIFY === "true";
+
+function claimsOf(token: string): jwt.JwtPayload {
+  if (skipVerify) return (jwt.decode(token) ?? {}) as jwt.JwtPayload;
+  return jwt.verify(token, issuerKey, { algorithms: ["RS256"] }) as jwt.JwtPayload;
+}
+```
+
 ## typescript-security-defaults/jwt-claims-not-validated
 
 **Bad, expiry.** The session cookie's token is verified with its expiry
