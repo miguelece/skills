@@ -1,0 +1,6 @@
+interface:
+  display_name: Polish UI
+  short_description: Raise a decided page's details, then a critic
+  default_prompt: Use $polish-ui to raise this page's details now that its design is decided.
+policy:
+  allow_implicit_invocation: true

@@ -140,15 +140,18 @@ changes the code.
 
 ### Interface design
 
-Decide what an interface should be, then build it to that decision. The two
-are separate jobs: **design-ui** frames the screen, sketches three directions
-for you to pick from, and hands over a specification and one mock-up, but
-never writes your project's code. **ui-build-reference** is what the agent
+Decide what an interface should be, raise its details, then build it to that
+decision. They are separate jobs: **design-ui** frames the screen, sketches
+three directions for you to pick from, and hands over a specification and one
+mock-up, but never writes your project's code. **polish-ui** takes a page whose
+design is decided, thinks through its details, and hands you the raised page
+with a list of the faults still on it. **ui-build-reference** is what the agent
 building it keeps at hand.
 
 | Skill | What it does |
 | --- | --- |
 | `design-ui` | Decide what a page or screen should be, from three directions to a specification |
+| `polish-ui` | Raise the details of a decided page, repair its faults, and have a new critic compare the two versions |
 | `ui-build-reference` | Patterns, an accessibility floor and page checks for building a decided design |
 
 ## Conventions these skills assume

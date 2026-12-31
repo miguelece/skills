@@ -243,6 +243,10 @@ it cost where the harness shows that.
   with their reason, for `DESIGN.md` or for the design language. Write it only
   on their yes.
 - **Offer the pointer below** once the project has a `DESIGN.md`.
+- **Offer `polish-ui`,** where it is installed, once the person has seen the
+  page and means to keep it: one more pass, by an agent that did not draw it,
+  that raises the page's details and repairs what is left. On their yes, load
+  it and follow its *Before starting*, which says what to give that agent.
 
 ## To critique an interface that exists
 

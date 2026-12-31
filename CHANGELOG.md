@@ -16,6 +16,29 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-31 — ui-design (polish-ui, a new skill for a page already decided)
+
+- **Added.** `polish-ui` takes a mock-up or a built page whose design is
+  decided. It lists every change on the screen, everything that reacts and
+  every part, raises the details a visitor would feel, then looks for faults in
+  nine separate ways. It never redesigns. On a built page it hands over decided
+  changes and edits no code.
+- **Added.** A new critic then compares the page with how it was, not told which
+  is newer. What the pass made worse or broke is repaired once, and what stays
+  broken is taken out or listed. You get a short list of the known faults to
+  choose from.
+- **Behaviour change.** `design-ui` offers `polish-ui`, where it is installed,
+  once you have seen the finished page and mean to keep it.
+- **Changed.** The notes on finish and the craft list are now shared with
+  `polish-ui`, and lines that were untrue for some of their readers are
+  reworded.
+- **Known limits.** On three finished pages compared blind, the owner preferred
+  the polished version of two. The third had a new fault, so the repair step was
+  rewritten and that page polished again: it was marked ready to ship, with
+  neither version preferred. One pass on a page took about two to five hours and
+  $20 to $50 at list price, critic included. No page has been polished from
+  start to end with the final text.
+
 ### 2026-12-30 — software-evaluation (whose token and whose key the JWT checks trust)
 
 - **Behaviour change.** Both JWT checks, `jwt-signature-not-verified` and

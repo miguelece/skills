@@ -1,7 +1,7 @@
 # Finish
 
 What separates a design that is correct from one that looks cared for. Do it
-once the arrangement and words are settled, and before the critic sees it.
+once the arrangement and words are settled.
 
 **Gist:** let the idea move, give each change on the screen the movement it
 needs, let every part answer the person, soften what meets without a reason, and
@@ -16,11 +16,11 @@ and motion beyond that only where it shows what changed.
 Find the verb in the idea: marks are *drawn*, a night *passes*, a list *sorts*.
 Animate that, and not the page around it.
 
-**The page's large movement is already designed.** Where the idea itself moves,
-or the page passes from one idea to the next, *Specify* settled it with
-`movement.md` before the layout. Here, make it work and refine it. A passage
-between two pictures plays both ways, as that file says. The rest of this
-section is for the smaller motions, and settles four things for each:
+**The page's large movement is not designed here.** Where the idea itself moves,
+or the page passes from one idea to the next, that is settled before the layout.
+Here, make it work and refine it. A passage between two pictures plays both
+ways. The rest of this section is for the smaller motions, and settles four
+things for each:
 
 - **What starts it.**
 
@@ -44,8 +44,8 @@ where every section fades in has no moment at all.
 **An effect that follows the pointer** is an answer to the person, so it has
 to show them something about the subject. Settle four things more:
 
-- **What it says beside the page's materials.** Read it in relation, as
-  `design-concepts.md` describes.
+- **What it says beside the page's materials.** Set them side by side, and ask
+  what they suggest together.
 - **Its three moments:** spreading, resting and clearing. Draw the clearing
   with the same care as the rest.
 - **How it looks close up.** Its edge and particles hold at twice the size,
@@ -68,7 +68,7 @@ them feels instant and still keeps the eye from losing its place.
 | **Feels instant** | What happens often, or is started from the keyboard | The result shows at once, and only its edge is softened | Over within 100 ms |
 | **A mark** | A small change the person could miss | The changed part alone shows that it changed | 100 to 200 ms |
 | **A move** | Something arrives, leaves or changes place | It travels or grows from where it came from, and the rest makes room | 200 to 300 ms |
-| **A moment** | What is rare and matters | A short designed sequence, worked out as in `movement.md` | As long as it earns |
+| **A moment** | What is rare and matters | A short sequence, designed as a few finished pictures and the passages between them | As long as it earns |
 
 **Choose for each instance, not for the page.** On one screen a title that
 changes may be a move while the text somebody types feels instant. A page may

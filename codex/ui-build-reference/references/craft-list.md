@@ -1,10 +1,10 @@
 # Craft list
 
-What to check by eye on a built screen that neither the floor nor the
-production bar covers: whether its colour, type, spacing and shape are carried
-out well. Judge each item against the project's settings and not against a
-taste of your own: a dense screen is right for a record set to `compact`, and
-a bold one for a record set to `experimental`.
+What to check by eye on a finished screen, a mock-up or the built page, that
+neither the floor nor the production bar covers: whether its colour, type,
+spacing and shape are carried out well. Judge each item against the project's
+settings and not against a taste of your own: a dense screen is right for a
+record set to `compact`, and a bold one for a record set to `experimental`.
 
 - **Look at every width and in every appearance** the product offers. An item
   holds only if it holds in each one it applies to.
@@ -12,8 +12,9 @@ a bold one for a record set to `experimental`.
   long run of yes does not make a design good.
 - **Repair from the top down.** The order puts an item before those its repair
   would move.
-- **Where a pattern backs an item,** it is in the module of the foundation its
-  `Source:` line names.
+- **Where a pattern backs an item,** it is in the `ui-build-reference` skill,
+  in the module of the foundation its `Source:` line names. Where that skill is
+  not installed, go by the item's own words, and say which you could not judge.
 
 ## Criteria
 
