@@ -868,46 +868,67 @@ checks:
       of `golang-jwt/jwt` v3, the version imported with no suffix, or v4, or of
       `github.com/dgrijalva/jwt-go` v3, whose `SkipClaimsValidation` field is
       set true, or a `jwx` v2 or v3 `jwt.Parse` given `jwt.WithValidate(false)`;
-      or a `jwx` v1 `jwt.Parse` given no `jwt.WithValidate(true)`, since v1
-      validates no claim unless asked. Widened is a `golang-jwt/jwt` v5 parser
-      given `jwt.WithLeeway`, or a `jwx` `jwt.Parse` or `jwt.Validate` given
-      `jwt.WithAcceptableSkew`, allowing more than 5 minutes, such as `24 *
-      time.Hour`; each takes a `time.Duration`, so a bare number is nanoseconds.
-      A fixed clock sets the time the time claims are compared with to a literal
-      time or a time traced to the request: a `golang-jwt/jwt` v5 parser given
-      `jwt.WithTimeFunc`, the package variable `jwt.TimeFunc` of
-      `golang-jwt/jwt` v3 or v4 or `dgrijalva/jwt-go` v3 assigned, a `jwx`
-      `jwt.Parse` or `jwt.Validate` given `jwt.WithClock`, or, under the first
-      form, a `go-jose` `Expected` whose `Time` holds one. An injected clock,
-      such as a function or a `jwt.Clock` passed in, leaves the case unresolved
-      unless its source is read and shows a literal time or the request. Each is
-      this form only where no later check of the token's time claims comes
-      before its other claims are used. A later check of the time claims, under
-      the first or second form, is a validation call on the claims, such as
-      `go-jose`'s `Claims.Validate` or `Claims.ValidateWithLeeway` or `jwx`'s
-      `jwt.Validate`, or the `exp` and `nbf` it carries compared, in the code
-      read, with the current time and a token outside them refused, either
-      allowing at most 5 minutes of clock skew and given no fixed clock. A
-      comparison counts when it is made whenever the token carries the claim, as
-      the libraries make theirs, and none is needed of a claim the code read
-      shows its issuer never sets. A check of its audience, issuer, `iat` or any
-      other claim alone is not one. An allowance read from configuration, a
+      a `jwx` v1 `jwt.Parse` given no `jwt.WithValidate(true)`, since v1
+      validates no claim unless asked; or a `go-oidc` verifier's `Verify` or
+      `VerifyLogout`, at any version, made with a `Config` whose
+      `SkipExpiryCheck` is true, which leaves `nbf` unchecked too. Widened is a
+      `golang-jwt/jwt` v5 parser given `jwt.WithLeeway`, or a `jwx` `jwt.Parse`
+      or `jwt.Validate` given `jwt.WithAcceptableSkew`, allowing more than 5
+      minutes, such as `24 * time.Hour`; each takes a `time.Duration`, so a bare
+      number is nanoseconds. A fixed clock sets the time the time claims are
+      compared with to a literal time or a time traced to the request: a
+      `golang-jwt/jwt` v5 parser given `jwt.WithTimeFunc`, the package variable
+      `jwt.TimeFunc` of `golang-jwt/jwt` v3 or v4 or `dgrijalva/jwt-go` v3
+      assigned, a `jwx` `jwt.Parse` or `jwt.Validate` given `jwt.WithClock`, a
+      `go-oidc` `Config` given a `Now`, or, under the first form, a `go-jose`
+      `Expected` whose `Time` holds one. An injected clock, such as a function
+      or a `jwt.Clock` passed in, leaves the case unresolved unless its source
+      is read: one that shows a literal time, the request, or the current time
+      moved by more than 5 minutes is this form, and one that shows the current
+      time, moved by no more, is not. Each is this form only where no later
+      check of the token's time claims comes before its other claims are used. A
+      later check of the time claims, under the first or second form, is a
+      validation call on the claims, such as `go-jose`'s `Claims.Validate` or
+      `Claims.ValidateWithLeeway` or `jwx`'s `jwt.Validate`, or the `exp` and
+      `nbf` it carries compared, in the code read, with the current time and a
+      token outside them refused, either allowing at most 5 minutes of clock
+      skew and given no fixed clock. A comparison counts when it is made
+      whenever the token carries the claim, as the libraries make theirs, and
+      none is needed of a claim the code read shows its issuer never sets. A
+      check of its audience, issuer, `iat` or any other claim alone is not one.
+      Under any of the three forms, what a call leaves unchecked counts as
+      checked where an earlier verify of the same token on the same path,
+      refused on failure, checks it. An allowance read from configuration, a
       leeway or skew given to a call under the first or second form included, is
       judged by the value the code read gives it when none is configured, and
-      leaves the case unresolved where the code read gives none. Third, a verify
-      whose key comes from a third-party identity provider's key set (JWKS),
-      with no expected audience: no `jwt.WithAudience` option for
+      leaves the case unresolved where the code read gives none. A setting that
+      turns a time or audience check off is judged as
+      `go-security-defaults/jwt-signature-not-verified` judges a TLS switch,
+      never as if turned on, with the starts that check counts: by the value a
+      start gives it, else by what the code does with it unset, and two starts
+      that lead to different results leave the case unresolved, both named.
+      Third, a verify whose key comes from a third-party identity provider's key
+      set (JWKS), with no expected audience: no `jwt.WithAudience` option for
       `golang-jwt/jwt` v5 or `jwx` v2 or v3, no `jwt.WithAudience` on a `jwx` v1
       validation, given with `jwt.WithValidate(true)` or to `jwt.Validate`,
       which a v1 parse with neither also lacks, no `VerifyAudience(aud, true)`
       call for `golang-jwt/jwt` v3 or v4 or `dgrijalva/jwt-go` v3, which have no
-      audience option, or, for `go-jose`, a `Validate` or `ValidateWithLeeway`
-      given an `Expected` whose `Audience` (v3) or `AnyAudience` (v4) is empty,
-      which a `Claims` call followed by neither also lacks. The key set is shown
-      by its URL in the code read, as passed to a `jwx` `jwk.Fetch` or key cache
-      or to a JWKS client, naming an identity provider the repository does not
-      run, such as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL read
-      from configuration whose value is not in the code read leaves the case
+      audience option, a `Config` whose `SkipClientIDCheck` is true for
+      `go-oidc`, whose `Verify` otherwise refuses a token that does not name its
+      `ClientID`, or, for `go-jose`, a `Validate` or `ValidateWithLeeway` given
+      an `Expected` whose `Audience` (v3) or `AnyAudience` (v4) is empty, which
+      a `Claims` call followed by neither also lacks. An expected audience read
+      from the token itself counts as none, unless the code checks it against a
+      list the service holds that no user can add to.
+      `google.golang.org/api/idtoken`'s `Validate` given an empty audience is
+      this form too, with no URL to show, since it fixes Google's keys itself,
+      and checks `exp`. The key set is shown by its URL in the code read, as
+      passed to a `jwx` `jwk.Fetch` or key cache or to a JWKS client, naming an
+      identity provider the repository does not run, such as Google, Microsoft,
+      Auth0, Okta or Amazon Cognito. An issuer URL given to `go-oidc`'s
+      `NewProvider`, which finds the key set by it, or to its `NewVerifier` with
+      `SkipIssuerCheck` not set, stands for that URL. A URL read from
+      configuration whose value is not in the code read leaves the case
       unresolved, and so does validation done in a helper whose source cannot be
       read. Not this defect: a verify whose key the token or the request
       supplies, as `go-security-defaults/jwt-signature-not-verified` judges it,
@@ -958,69 +979,78 @@ checks:
       its own `jwk` header, whose creation time, its `iat` or the time a nonce
       the server issued carries, is compared, in the code read, with the current
       time and a proof dated more than 5 minutes from it refused before its
-      other claims are used, a window read from configuration judged by the
-      value the code read gives it, since RFC 9449 bounds a proof's age that way
-      and the proof only shows, for one request, that the client holds its key,
-      while a proof allowed a longer window or none is still reported; under any
-      of the three forms, an `id_token` or `access_token` read from the response
-      of any token request the server itself sends to the identity provider's
-      token endpoint, such as a code exchange, refresh, password, device or
-      client credentials grant, made with a secret or key the request does not
-      supply or, where it uses neither, a client id the request does not supply
-      or one checked against a list the code holds, traced in the code read to
-      the `oauth2.Token` the `oauth2` package or its `clientcredentials` package
-      returns for it, read by `Extra("id_token")` or its `AccessToken` field, to
-      the body of a POST the code sends to the token URL, to what a framework
-      that makes such a request, such as `zitadel/oidc`'s `rp.CodeExchange`,
-      returns from it or hands to a callback, where neither the code nor a
-      package it uses has that call return, or hands that callback, a token the
-      request supplies, or, under the third form, to a field of a server-side
-      store, or of a cookie or token of the server's own whose signature or
-      authenticated encryption is checked when it is read with a key not written
-      in the code read, a key with a fallback there, or shown only in the
-      environment the repository starts the service with, leaving the case
-      unresolved, and, for a signature or encryption that does not cover the
-      cookie's name, with no value the request supplies signed or encrypted
-      under the same key in a form that could be sent back in its place, which a
-      value under another name in the same session is not, where only such a
-      token, one from a sign-in call as below, or one matched by `at_hash` that
-      way before it was stored, is written to that field, over an HTTP client,
-      `http.DefaultClient` where the `oauth2` context carries none, that does
-      not set `InsecureSkipVerify: true` on the transport it ends in,
-      `http.DefaultTransport` where nothing names one, and a token URL not
-      written `http://`, nor its host, or a tenant or realm in its path, taken
-      from the request unless it is compared, whole value against whole value,
-      with one listed in the code, in the service's configuration or in a store,
-      in a list only the service's own operators can add to, a comparison a
-      setting can skip counting as the skipped check described below does, or,
-      for a tenant or realm on a host the request does not name, unless the code
-      finds the account by it, or by the token's own issuer, where the provider
-      gives each tenant one of its own, or a tenant id that issuer is made from,
-      such as Entra's `tid`, together with the subject or the provider's own
-      user id, and gives access only inside it, since the server fetched it for
-      itself and no one presents it, while a TLS switch or a token URL read from
-      configuration is judged by the value the configuration file or environment
-      the repository starts the service with gives it, a fallback written in a
-      compose file, such as `${TOKEN_URL:-https://id.example.com/token}`,
-      included, else by the one the code read gives it when none is configured,
-      a Go `bool` that no struct tag or flag gives a default being false, that
-      environment being the start it declares, such as a compose file, a
-      Procfile or a README's start line, the Dockerfile that builds the image it
-      runs, and a `.env` file that start or the code loads, and not a test
-      run's, a variable it does not set being unset, so that a switch the code
-      tests has the result the code gives an unset one, and is unresolved where
-      neither gives one, where two starts the repository declares for one
-      service, a Helm chart or Kubernetes manifest not being one, give it
-      values, the code's default where a start sets none, that lead to different
-      results, both named, or where a URL read so is only a placeholder or a
-      loopback address, `http://` or `https://`, a start that gives only such an
-      address, itself or through the code's default, or no address where the
-      code and the library it calls have no default either, not disagreeing
-      about the address with one that gives another, which then decides the
-      address, while any other `http://` URL fails outright, one naming an
-      internal host, such as another compose service, included, and so does a
-      loopback one the code writes with no configuration that can replace it,
-      though a URL whose `https://` the code itself writes meets the URL
+      other claims are used for more than refusing it, a window read from
+      configuration judged by the value the code read gives it, since RFC 9449
+      bounds a proof's age that way and the proof only shows, for one request,
+      that the client holds its key, while a proof allowed a longer window or
+      none is still reported; under the same two forms, an OpenID Connect
+      back-channel logout token, with its expiry unchecked and its signature,
+      issuer and audience still checked, whose `iat` is compared, in the code
+      read, with the current time and a token with none, or more than 5 minutes
+      old, refused, and whose claims only choose the sessions to end, while one
+      allowed to be older, or whose age nothing bounds, is still reported; under
+      the same two forms, a Security Event Token other than a logout token, its
+      `events` claim read to learn what happened, with its expiry unchecked and
+      its signature, issuer and audience still checked, since RFC 8417 advises
+      its issuer to set no `exp`; under any of the three forms, an `id_token` or
+      `access_token` read from the response of any token request the server
+      itself sends to the identity provider's token endpoint, such as a code
+      exchange, refresh, password, device or client credentials grant, made with
+      a secret or key the request does not supply or, where it uses neither, a
+      client id the request does not supply or one checked against a list the
+      code holds, traced in the code read to the `oauth2.Token` the `oauth2`
+      package or its `clientcredentials` package returns for it, read by
+      `Extra("id_token")` or its `AccessToken` field, to the body of a POST the
+      code sends to the token URL, to what a framework that makes such a
+      request, such as `zitadel/oidc`'s `rp.CodeExchange`, returns from it or
+      hands to a callback, where neither the code nor a package it uses has that
+      call return, or hands that callback, a token the request supplies, or,
+      under the third form, to a field of a server-side store, or of a cookie or
+      token of the server's own whose signature or authenticated encryption is
+      checked when it is read with a key not written in the code read, a key
+      with a fallback there, or shown only in the environment the repository
+      starts the service with, leaving the case unresolved, and, for a signature
+      or encryption that does not cover the cookie's name, with no value the
+      request supplies signed or encrypted under the same key in a form that
+      could be sent back in its place, which a value under another name in the
+      same session is not, where only such a token, one from a sign-in call as
+      below, or one matched by `at_hash` that way before it was stored, is
+      written to that field, over an HTTP client, `http.DefaultClient` where the
+      `oauth2` context carries none, that does not set `InsecureSkipVerify:
+      true` on the transport it ends in, `http.DefaultTransport` where nothing
+      names one, and a token URL not written `http://`, nor its host, or a
+      tenant or realm in its path, taken from the request unless it is compared,
+      whole value against whole value, with one listed in the code, in the
+      service's configuration or in a store, in a list only the service's own
+      operators can add to, a comparison a setting can skip counting as the
+      skipped check described below does, or, for a tenant or realm on a host
+      the request does not name, unless the code finds the account by it, or by
+      the token's own issuer, where the provider gives each tenant one of its
+      own, or a tenant id that issuer is made from, such as Entra's `tid`,
+      together with the subject or the provider's own user id, and gives access
+      only inside it, since the server fetched it for itself and no one presents
+      it, while a TLS switch or a token URL read from configuration is judged by
+      the value the configuration file or environment the repository starts the
+      service with gives it, a fallback written in a compose file, such as
+      `${TOKEN_URL:-https://id.example.com/token}`, included, else by the one
+      the code read gives it when none is configured, a Go `bool` that no struct
+      tag or flag gives a default being false, that environment being the start
+      it declares, such as a compose file, a Procfile or a README's start line,
+      the Dockerfile that builds the image it runs, and a `.env` file that start
+      or the code loads, and not a test run's, a variable it does not set being
+      unset, so that a switch the code tests has the result the code gives an
+      unset one, and is unresolved where neither gives one, where two starts the
+      repository declares for one service, a Helm chart or Kubernetes manifest
+      not being one, give it values, the code's default where a start sets none,
+      that lead to different results, both named, or where a URL read so is only
+      a placeholder or a loopback address, `http://` or `https://`, a start that
+      gives only such an address, itself or through the code's default, or no
+      address where the code and the library it calls have no default either,
+      not disagreeing about the address with one that gives another, which then
+      decides the address, while any other `http://` URL fails outright, one
+      naming an internal host, such as another compose service, included, and so
+      does a loopback one the code writes with no configuration that can replace
+      it, though a URL whose `https://` the code itself writes meets the URL
       condition whatever host the configuration gives it, and one whose
       `http://` the code writes with a configured host is judged by that host's
       value and is unresolved where none is given, and a client, token URL,
@@ -1172,16 +1202,29 @@ checks:
       a step where a verify of the response may sit. The rules just given on a
       check skipped when a setting is unset, and on an `aud` naming the
       provider's own API, hold for a comparison of a token's own claims too, not
-      for an audience option a call is given. Otherwise this access-token
-      condition is only about a UserInfo response the code verifies in a form
-      above. Where the claims used are the access token's own, the form for a
-      missing audience is read instead, and its `aud`, or its client, compared
-      as the item above says, clears it. A call through any other JWT library,
-      the v4 preview of `dgrijalva/jwt-go` included, save one
-      `go-security-defaults/jwt-signature-not-verified` reports, is named as
-      unresolved. `go-oidc`'s `Provider.UserInfo` is not named here, whatever
-      access token it is given: it takes a signed or a plain response alike and
-      the code does not show which the provider sends, so
+      for an audience a call is given: a call given one from a setting is not
+      reported here though the setting may be empty, nor is a call that goes
+      without one, by its own option or by a branch of the code, only while that
+      setting is empty, whatever is said above of a setting that turns a check
+      off. Otherwise this access-token condition is only about a UserInfo
+      response the code verifies in a form above. Where the claims used are the
+      access token's own, the form for a missing audience is read instead, and
+      its `aud`, or its client, compared as the item above says, clears it. A
+      call through any other JWT library, the v4 preview of `dgrijalva/jwt-go`
+      included, save one `go-security-defaults/jwt-signature-not-verified`
+      reports, is named as unresolved unless its source, read here, shows which
+      of the time and audience claims the call as written checks, an expiry or
+      audience it does not check, or an expiry it checks with more than 5
+      minutes allowed or by a fixed clock, then read as the second or third
+      form, though not as the third where its source or documentation, read
+      here, shows that its key set signs tokens for this application alone, and
+      an unread `nbf` alone as neither. `go-oidc`'s `KeySet.VerifySignature`
+      checks no claim, and is read as a call whose source shows that, save one
+      made inside a `KeySet` the code gives a `go-oidc` verifier, which is
+      judged as part of that verifier's `Verify`. `go-oidc`'s
+      `Provider.UserInfo` is not named here, whatever access token it is given:
+      it takes a signed or a plain response alike and the code does not show
+      which the provider sends, so
       `go-security-defaults/access-token-client-not-checked` reads it where a
       user is signed in from the answer, and neither check reads an API that
       only identifies its caller by that call on each request.
@@ -1253,7 +1296,12 @@ checks:
       - https://github.com/golang-jwt/jwt/blob/v3.2.2/map_claims.go
       - https://github.com/golang-jwt/jwt/blob/v4.0.0/parser.go
       - https://github.com/advisories/GHSA-w73w-5m7g-f7qc
-    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oidc-userinfo-checks-no-audience, go-oauth2-sends-with-the-context-client-or-the-default, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, jwt-go-v3-reads-as-golang-jwt-v4-does, jwt-go-v3-reads-an-audience-list-as-none]
+      - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/verify.go
+      - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/logout.go
+      - https://github.com/coreos/go-oidc/blob/v2.2.1/verify.go
+      - https://github.com/googleapis/google-api-go-client/blob/v0.319.0/idtoken/validate.go
+      - https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oidc-userinfo-checks-no-audience, go-oauth2-sends-with-the-context-client-or-the-default, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, jwt-go-v3-reads-as-golang-jwt-v4-does, jwt-go-v3-reads-an-audience-list-as-none, go-id-token-verifiers-can-skip-the-client, go-oidc-verify-checks-issuer-and-time-unless-told-not-to, a-logout-token-carries-an-expiry-and-a-creation-time, a-security-event-token-is-advised-against-an-expiry]
   - id: go-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without

@@ -572,6 +572,14 @@ sources:
     title: "GHSA-q926-c743-49qj: Centrifugo's InsecureSkipTokenSignatureVerify flag silently disables JWT verification"
     url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
     date: 2026-03-12
+  - id: aws-jwt-verify-5-2-1-cognito
+    title: "aws-jwt-verify v5.2.1 source, src/cognito-verifier.ts (CognitoVerifyProperties.clientId)"
+    url: https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/cognito-verifier.ts
+    date: 2026-06-05
+  - id: aws-jwt-verify-4-0-1-jwt-rsa
+    title: "aws-jwt-verify v4.0.1 source, src/jwt-rsa.ts (JwtRsaVerifier)"
+    url: https://github.com/awslabs/aws-jwt-verify/blob/v4.0.1/src/jwt-rsa.ts
+    date: 2024-02-12
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -1499,6 +1507,17 @@ findings:
       signature verification is scored 0.0.
     confidence: evidenced
     sources: [cvss-3-1-user-guide, ghsa-r642-gv9p-2wjj, ghsa-q926-c743-49qj]
+  - id: aws-jwt-verify-compares-no-client-when-given-null
+    claim: >-
+      `aws-jwt-verify` requires the expected client or audience to be stated,
+      when the verifier is created or at the call, and compares none where it is
+      stated as `null`: `clientId` for `CognitoJwtVerifier`, which matches an ID
+      token's `aud` or an access token's `client_id` and builds the key-set
+      address from the user pool, and `audience` for `JwtVerifier`, exported as
+      `JwtRsaVerifier` before v5 and under both names since, whose key set comes
+      from the issuer it is given.
+    confidence: evidenced
+    sources: [aws-jwt-verify-5-2-1, aws-jwt-verify-5-2-1-cognito, aws-jwt-verify-4-0-1-jwt-rsa]
 ---
 
 # Research: TypeScript security defaults
@@ -2025,7 +2044,23 @@ public repositories.
   one's `aud` be or include the client's own id, so skipping that comparison
   departs from the specification's letter only where the server's own token
   leaves no attack in reach. The expiry forms need no such clause, since each
-  already needs a token traced to the request.
+  already needs a token traced to the request. `google-auth-library` and
+  `aws-jwt-verify` are named beside the audience form because their source
+  settles what they compare. The first compares no audience below 11.4.1 when
+  the call gives none, though the client was built with an id, and falls back to
+  that id from 11.4.1 on, so the version decides. The second makes the caller
+  write `null` to skip the comparison, and is reported even where every client
+  of the pool may be the application's own, as the same pool read through `jose`
+  is, since nothing in the code says so. An expected audience read from the
+  token itself compares the token with itself, so it counts as none. In both
+  Google's and the Cognito library the call's own value replaces the id the
+  client was built with. A setting that turns one of these checks off is read by
+  the start the repository declares and then by the code's default, as the
+  signature check reads a setting. An audience a setting may leave empty is
+  outside the check, an option or a branch of the code that skips the audience
+  only while it is empty included, though not a comparison the code writes
+  itself, which counts only where a value that makes it run is shown, since one
+  repository rarely shows what a deployment sets.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives

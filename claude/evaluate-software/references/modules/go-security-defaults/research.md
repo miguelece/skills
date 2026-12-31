@@ -740,6 +740,22 @@ sources:
     title: "GHSA-q926-c743-49qj: Centrifugo's InsecureSkipTokenSignatureVerify flag silently disables JWT verification"
     url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
     date: 2026-03-12
+  - id: go-oidc-v3-22-0-logout
+    title: "go-oidc v3.22.0 source, oidc/logout.go (VerifyLogout, LogoutToken)"
+    url: https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/logout.go
+    date: 2026-12-03
+  - id: go-oidc-v2-2-1-verify
+    title: "go-oidc v2.2.1 source, verify.go (Config, Verify)"
+    url: https://github.com/coreos/go-oidc/blob/v2.2.1/verify.go
+    date: 2020-01-27
+  - id: oidc-back-channel-logout
+    title: "OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1, sections 2.4 (Logout Token) and 2.6 (Logout Token Validation)"
+    url: https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
+    date: 2023-12-15
+  - id: rfc-8417-security-event-token
+    title: "RFC 8417, Security Event Token (SET), sections 2.2 (Core SET Claims) and 4.1 (Distinguishing SETs from ID Tokens)"
+    url: https://www.rfc-editor.org/rfc/rfc8417#section-2.2
+    date: 2018-07-01
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -1809,6 +1825,36 @@ findings:
       signature verification is scored 0.0.
     confidence: evidenced
     sources: [cvss-3-1-user-guide, ghsa-r642-gv9p-2wjj, ghsa-q926-c743-49qj]
+  - id: go-oidc-verify-checks-issuer-and-time-unless-told-not-to
+    claim: >-
+      `go-oidc`'s `IDTokenVerifier.Verify`, at v2.2.1 and v3.22.0, compares the
+      issuer unless its `Config` sets `SkipIssuerCheck`, and `exp`, and `nbf`
+      where the token carries it, with `Config.Now` or else the current time
+      unless it sets `SkipExpiryCheck`. v3.22.0's `VerifyLogout` reads the same
+      settings for a logout token and leaves its `iat` to the caller. A
+      `KeySet`'s `VerifySignature`, which `Verify` calls, checks the signature
+      and leaves every claim to the verifier. `NewProvider` fetches the key set
+      its issuer URL's discovery document names, while `NewVerifier` takes the
+      issuer and the key set apart.
+    confidence: evidenced
+    sources: [go-oidc-v3-22-0-verify, go-oidc-v3-22-0-oidc, go-oidc-v3-22-0-logout, go-oidc-v2-2-1-verify]
+  - id: a-logout-token-carries-an-expiry-and-a-creation-time
+    claim: >-
+      A back-channel logout token must carry `iss`, `aud`, `iat`, `exp`, `jti`
+      and `events`, and names the user or session to end. The provider is
+      encouraged to give it a short life, preferably at most two minutes, so
+      that a captured one cannot be sent again; checking that its `jti` was not
+      seen before is optional.
+    confidence: strong
+    sources: [oidc-back-channel-logout]
+  - id: a-security-event-token-is-advised-against-an-expiry
+    claim: >-
+      RFC 8417 does not recommend an `exp` in a Security Event Token, since the
+      token describes something that has already happened, and since leaving it
+      out keeps the token from passing for an ID token. What happened is named
+      in its `events` claim.
+    confidence: strong
+    sources: [rfc-8417-security-event-token]
 ---
 
 # Research: Go security defaults
@@ -2406,9 +2452,32 @@ repositories.
   issued and asks for no `exp`, and a proof is the client's demonstration, for
   one request, that it holds a key, not a bearer token kept working after it
   lapsed. The 5 minutes is the module's reading of the RFC's "seconds or
-  minutes", the same figure as the clock skew, not a number the RFC gives. No
-  scanner read covers the defect: `gosec` has no JWT rule, and no CodeQL Go
-  query reads claims.
+  minutes", the same figure as the clock skew, not a number the RFC gives. A
+  back-channel logout token with its expiry unchecked is exempt on the same
+  bound and no other: its specification requires an `exp`, so skipping it with
+  nothing in its place is reported, but its claims only end sessions, and an
+  `iat` held to 5 minutes leaves no old one working; the provider signs that
+  `iat`, so only its age needs a bound, where a DPoP proof's sender writes its
+  own. Any other Security Event Token is exempt with no bound, because RFC 8417
+  advises its issuer to set no `exp`, and `go-oidc` refuses a token without one
+  unless told to skip the check. `go-oidc` and `google.golang.org/api/idtoken`
+  are named because their source settles what they check: a `go-oidc` verifier
+  refuses a token for another client, a lapsed one and another issuer's unless
+  its `Config` says to skip that, so only the skipping settings are forms, while
+  `idtoken` compares an audience only when given one, and always takes Google's
+  keys. `go-oidc`'s issuer stands for the key-set URL where the library uses it
+  to find the keys or to refuse another issuer's token, and not where
+  `NewVerifier` is told to skip that check, since it is then a label. An
+  expected audience read from the token itself compares the token with itself,
+  so it counts as none. A setting that turns one of these checks off is read by
+  the start the repository declares and then by the code's default, as the
+  signature check reads a setting, since a check that is off only in development
+  reaches no one. An audience a setting may leave empty is outside the check, an
+  option or a branch of the code that skips the audience only while it is empty
+  included, though not a comparison the code writes itself, which counts only
+  where a value that makes it run is shown, since one repository rarely shows
+  what a deployment sets. No scanner read covers the defect: `gosec` has no JWT
+  rule, and no CodeQL Go query reads claims.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives
@@ -2624,7 +2693,9 @@ success path it rests on are read where they are.
   preview of `dgrijalva/jwt-go` and `jwx` v4 included. Each JWT check names a
   call through one as unresolved, except that the signature check passes one
   whose source, read, shows it verifies, and reports one whose source or
-  documentation shows it does not.
+  documentation shows it does not, and the claims check reads one by the claims
+  its source shows it checks, a missing audience aside where the key set signs
+  tokens for the one application, since no other's token verifies with it.
 - **A `GODEBUG` set in the environment at run time**, such as
   `GODEBUG=randautoseed=0` in a deployment file or a shell. It is not part
   of the program the static phase reads and may differ between

@@ -1078,6 +1078,74 @@ func sessionUser(r *http.Request) (string, error) {
 }
 ```
 
+**Bad, audience left empty.** Google's own package checks the signature and
+expiry, but an empty audience is compared with nothing, so a token Google
+issued to any other app is accepted:
+
+```go
+import "google.golang.org/api/idtoken"
+
+func googleUser(ctx context.Context, raw string) (string, error) {
+    payload, err := idtoken.Validate(ctx, raw, "")
+    if err != nil {
+        return "", err
+    }
+    return payload.Subject, nil
+}
+```
+
+**Good, audience left empty.** The call names this application's client id:
+
+```go
+func googleUser(ctx context.Context, raw string) (string, error) {
+    payload, err := idtoken.Validate(ctx, raw, googleClientID)
+    if err != nil {
+        return "", err
+    }
+    return payload.Subject, nil
+}
+```
+
+**Bad, a check go-oidc is told to skip.** The verifier checks the bearer
+token's signature, issuer and audience, but not its expiry:
+
+```go
+import "github.com/coreos/go-oidc/v3/oidc"
+
+func newVerifier(ctx context.Context) (*oidc.IDTokenVerifier, error) {
+    provider, err := oidc.NewProvider(ctx, "https://accounts.google.com")
+    if err != nil {
+        return nil, err
+    }
+    return provider.Verifier(&oidc.Config{
+        ClientID:        googleClientID,
+        SkipExpiryCheck: true,
+    }), nil
+}
+
+func bearerUser(ctx context.Context, v *oidc.IDTokenVerifier, r *http.Request) (string, error) {
+    raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+    tok, err := v.Verify(ctx, raw)
+    if err != nil {
+        return "", err
+    }
+    return tok.Subject, nil
+}
+```
+
+**Good, a check go-oidc is told to skip.** With only the client id set,
+`Verify` checks all four:
+
+```go
+func newVerifier(ctx context.Context) (*oidc.IDTokenVerifier, error) {
+    provider, err := oidc.NewProvider(ctx, "https://accounts.google.com")
+    if err != nil {
+        return nil, err
+    }
+    return provider.Verifier(&oidc.Config{ClientID: googleClientID}), nil
+}
+```
+
 ## go-security-defaults/access-token-client-not-checked
 
 **Bad.** The app posts its Google access token, and the server signs in

@@ -16,6 +16,25 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-31 — software-evaluation (tokens verified with no audience)
+
+- **Behaviour change.** `jwt-claims-not-validated`, in the Go, Python and
+  TypeScript security defaults modules, reports a Google ID token verified with
+  no expected audience, or with one read from the token itself.
+- **Behaviour change.** In TypeScript it reports an `aws-jwt-verify` verifier
+  whose client or audience is `null`. In Go it reports a `go-oidc` verifier told
+  to skip the expiry or the client, or given a fixed clock.
+- **Behaviour change.** A setting that turns a time or audience check off is
+  judged by the value the service ships with.
+- **Behaviour change.** Go's check reads a JWT library it does not name by its
+  source, where that can be read, so some calls it left unresolved are cleared
+  and others reported.
+- **Behaviour change.** No longer reported, in Go: a back-channel logout token
+  whose age is held to 5 minutes, and a Security Event Token, with the expiry
+  unchecked. In Python: a DPoP proof whose age is held to 5 minutes.
+- **Behaviour change.** Both Python JWT checks read `urllib3`, and Google's
+  `google_auth_oauthlib` sign-in flow, as clients that fetch a token.
+
 ### 2026-12-31 — ui-design (find-design-references, a new skill)
 
 - **Added.** `find-design-references` opens real designs and hands back a short

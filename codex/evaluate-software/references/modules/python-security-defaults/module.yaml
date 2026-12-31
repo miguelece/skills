@@ -285,16 +285,19 @@ checks:
       credentials grant, traced in the code read: the token an Authlib
       `OAuth2Session` or `AsyncOAuth2Client`, or a requests-oauthlib
       `OAuth2Session`, returns from `fetch_token` or `refresh_token`, read by
-      its `id_token` or `access_token` key; a field decoded from the body of a
-      POST the code sends to the token URL through `requests`, `httpx`,
-      `aiohttp` or `urllib.request`; the token a framework that makes such a
-      request returns from it or hands to a callback, such as the one
-      `python-keycloak`'s `KeycloakOpenID.token` returns or
-      `mozilla-django-oidc` hands `get_userinfo` from its own code exchange,
-      where neither the code nor a package it uses has that call return, or
-      hands that callback, a token the request supplies, unlike the packages
-      named below; or the token read back from a field of a server-side store,
-      or of a cookie or token of the server's own whose signature or
+      its `id_token` or `access_token` key; the `credentials` of a
+      `google_auth_oauthlib` `Flow`, the client file or mapping it is given,
+      which Google issues with its own `https://` token URL, meeting the URL
+      condition below where the repository does not hold it; a field decoded
+      from the body of a POST the code sends to the token URL through
+      `requests`, `httpx`, `aiohttp`, `urllib3` or `urllib.request`; the token a
+      framework that makes such a request returns from it or hands to a
+      callback, such as the one `python-keycloak`'s `KeycloakOpenID.token`
+      returns or `mozilla-django-oidc` hands `get_userinfo` from its own code
+      exchange, where neither the code nor a package it uses has that call
+      return, or hands that callback, a token the request supplies, unlike the
+      packages named below; or the token read back from a field of a server-side
+      store, or of a cookie or token of the server's own whose signature or
       authenticated encryption is checked when it is read with a key not written
       in the code read, a key with a fallback there, or shown only in the
       environment the repository starts the service with, leaving the case
@@ -355,12 +358,17 @@ checks:
       `ssl._create_unverified_context()` returns, given to `httpx`'s `verify`,
       `aiohttp`'s `ssl` or `ssl_context`, or `urllib.request`'s `context` or
       handler, while a context a `requests` transport adapter passes is not one,
-      since `requests` sets its verify mode from `verify`; no
-      `assert_hostname=False` given to the pool manager of a `requests`
-      transport adapter mounted on the `Session` that sends the token request,
-      or on an Authlib or requests-oauthlib `OAuth2Session`, as through an
-      `init_poolmanager` override, since urllib3 then skips the host name match
-      at every version `requests` admits; no
+      since `requests` sets its verify mode from `verify`; no `cert_reqs` of
+      `CERT_NONE`, `assert_hostname=False` or `ssl_context` with `CERT_NONE`
+      given to a `urllib3` pool, pool manager or request the code uses without
+      `requests`, nor one given no `cert_reqs`, CA bundle or context below
+      `urllib3` 1.25, which checks no certificate then, a manifest range that
+      admits no version below it being enough, that version otherwise read as
+      `requests`' is below; no `assert_hostname=False` given to the pool manager
+      of a `requests` transport adapter mounted on the `Session` that sends the
+      token request, or on an Authlib or requests-oauthlib `OAuth2Session`, as
+      through an `init_poolmanager` override, since urllib3 then skips the host
+      name match at every version `requests` admits; no
       `HTTPSHandler(check_hostname=False)`; for `urllib.request`, no assignment
       of `ssl._create_default_https_context` to an unverified context anywhere
       in the code read; and, where the lockfile resolves `requests` below
@@ -723,6 +731,10 @@ checks:
       - https://github.com/googleapis/google-cloud-python/blob/google-auth-v2.63.7/packages/google-auth/google/oauth2/id_token.py
       - https://github.com/pallets/flask/blob/3.1.2/docs/quickstart.rst
       - https://boto3.amazonaws.com/v1/documentation/api/latest/reference/core/session.html
+      - https://github.com/urllib3/urllib3/blob/2.8.0/CHANGES.rst
+      - https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connection.py
+      - https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connectionpool.py
+      - https://github.com/googleapis/google-cloud-python/blob/google-auth-oauthlib-v1.6.0/packages/google-auth-oauthlib/google_auth_oauthlib/flow.py
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -757,6 +769,7 @@ checks:
       - python-verifying-decodes-refuse-a-bad-signature
       - flask-keeps-its-default-session-on-the-client
       - boto3-checks-certificates-unless-turned-off
+      - urllib3-checks-certificates-by-default-from-1-25
   - id: python-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry or audience is not
@@ -798,29 +811,43 @@ checks:
       read from configuration, a leeway given to a call under the first or
       second form included, is judged by the value the code read gives it when
       none is configured, and leaves the case unresolved where the code read
-      gives none. A leeway or `now` passed in as a parameter of a function or a
-      constructor, an attribute it is stored in included, is judged by each
-      argument a caller in the code read passes for it, followed through any
-      further parameter to where the value is set, and by the parameter's
-      default only for a caller that omits it or where no caller is in the code
-      read; an argument read from configuration is judged as such an allowance
-      is. The case is reported where any caller's argument is over the bound or
-      a fixed clock, that caller quoted, and is unresolved where a caller's
-      argument cannot be read and none is over the bound. An Authlib or
-      `joserfc` decode whose key comes from a third-party identity provider's
-      key set (JWKS) is also reported, with or without a `validate()` call,
-      where its validation names no expected `aud` value: no `aud` entry giving
-      a `value` or `values` in Authlib's `claims_options` or among the
-      `JWTClaimsRegistry`'s claims, which a decode with no `validate()` call
-      also lacks, since `validate()` checks no audience unless one is named. The
-      key set is shown by its URL in the code read, as fetched and imported as
-      the key set, such as by Authlib's `JsonWebKey.import_key_set` or
-      `joserfc`'s `KeySet.import_key_set`, naming an identity provider the
-      repository does not run, such as Google, Microsoft, Auth0, Okta or Amazon
-      Cognito. A URL read from configuration whose value is not in the code read
-      leaves the case unresolved. Validation done in a helper whose source
-      cannot be read leaves the case unresolved. Not this defect: a verify whose
-      key the token or the request supplies, as
+      gives none. A setting that turns a time or audience check off is judged as
+      `python-security-defaults/jwt-signature-not-verified` judges a TLS switch,
+      never as if turned on, with the starts that check counts: by the value a
+      start gives it, else by what the code does with it unset, and two starts
+      that lead to different results leave the case unresolved, both named. A
+      leeway or `now` passed in as a parameter of a function or a constructor,
+      an attribute it is stored in included, is judged by each argument a caller
+      in the code read passes for it, followed through any further parameter to
+      where the value is set, and by the parameter's default only for a caller
+      that omits it or where no caller is in the code read; an argument read
+      from configuration is judged as such an allowance is. The case is reported
+      where any caller's argument is over the bound or a fixed clock, that
+      caller quoted, and is unresolved where a caller's argument cannot be read
+      and none is over the bound. An Authlib or `joserfc` decode whose key comes
+      from a third-party identity provider's key set (JWKS) is also reported,
+      with or without a `validate()` call, where its validation names no
+      expected `aud` value: no `aud` entry giving a `value` or `values` in
+      Authlib's `claims_options` or among the `JWTClaimsRegistry`'s claims,
+      which a decode with no `validate()` call also lacks, since `validate()`
+      checks no audience unless one is named. So is a `google.oauth2.id_token`
+      `verify_oauth2_token` or `verify_firebase_token` given no `audience`, or
+      `None`, or its `verify_token` given none where its `certs_url` is left out
+      or is one of Google's that serves PEM, such as
+      `https://www.googleapis.com/oauth2/v1/certs`, with no other key-set URL to
+      show: each checks `exp`, and compares `aud` only when given an audience,
+      while with a JWK set `verify_token` refuses a token that carries `aud`. An
+      expected audience read from the token itself counts as none in each of
+      these calls, and as `verify_aud` set false, unless the code checks it
+      against a list the service holds that no user can add to. The key set is
+      shown by its URL in the code read, as fetched and imported as the key set,
+      such as by Authlib's `JsonWebKey.import_key_set` or `joserfc`'s
+      `KeySet.import_key_set`, naming an identity provider the repository does
+      not run, such as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL
+      read from configuration whose value is not in the code read leaves the
+      case unresolved. Validation done in a helper whose source cannot be read
+      leaves the case unresolved. Not this defect: a verify whose key the token
+      or the request supplies, as
       `python-security-defaults/jwt-signature-not-verified` judges it, which
       that check reads, while one whose key that check accepts is still read
       here; a PyJWT call that only omits `require=["exp"]`, since PyJWT checks
@@ -845,13 +872,15 @@ checks:
       `id_token_hint`, while any other such token with `verify_exp` set false,
       its time claims widened, no `validate()` call or one widened or given a
       fixed clock is not exempt on this ground; `verify_aud` set false, or a
-      validation naming no expected `aud` value, with the `aud` of the token
-      whose claims are used, or, where that is an access token, its `azp`,
+      validation or verify naming no expected `aud` value, with the `aud` of the
+      token whose claims are used, or, where that is an access token, its `azp`,
       `client_id` or other claim the provider documents for the client, or the
       client an introspection or token-information answer about it names,
       compared, whole value against whole value, in the code read, with this
       application's own client id or audience or a client it lists as accepted,
-      in a list no user can add to, before the claims are used, a mismatch and a
+      in a list no user can add to, or, for a Firebase ID token, its `iss` so
+      compared with the issuer of this application's own project, which ends in
+      the id its `aud` names, before the claims are used, a mismatch and a
       missing value both refused, a UserInfo response counting here only by its
       own `aud`, or another claim of it the provider documents for the client,
       where the access token that fetched it came from no exchange of one the
@@ -872,24 +901,37 @@ checks:
       ID token's own verify still judged by this check; an OpenID Connect
       `id_token_hint` decoded at the provider's own logout endpoint with
       `verify_exp` false or its time claims widened, and its signature, issuer
-      and audience still checked, an `issuer` and an `audience` passed and
+      and audience still checked, an `issuer` and an `audience` passed, a client
+      registered with the provider that the hint names being one, and
       `verify_aud` left on, since RP-Initiated Logout lets the provider accept
       the hint after its `exp` and its claims only choose the session to end,
       while a hint decoded with its audience or issuer unchecked as well is
-      still reported; under any of the forms above, a leeway, a fixed clock and
-      an unnamed audience included, an `id_token` or `access_token` read from
-      the response of any token request the server itself sends to the identity
-      provider's token endpoint, such as a code exchange, refresh, password,
-      device or client credentials grant, made with a secret or key the request
-      does not supply or, where it uses neither, a client id the request does
-      not supply or one checked against a list the code holds, traced in the
-      code read to an Authlib `OAuth2Session` or `AsyncOAuth2Client`, or a
-      requests-oauthlib `OAuth2Session`, `fetch_token` or `refresh_token`, read
-      by its `id_token` or `access_token` key, other than one Authlib's
-      `fetch_token` reads from the `#` fragment of its `authorization_response`,
-      which is the request's own, to the body of a POST the code sends to the
-      token URL through `requests`, `httpx`, `aiohttp` or `urllib.request`, to
-      what a framework that makes such a request, such as `python-keycloak`'s
+      still reported; under any of the forms above, a DPoP proof, typed
+      `dpop+jwt` and verified with the key in its own `jwk` header, whose
+      creation time, its `iat` or the time a nonce the server issued carries, is
+      compared, in the code read, with the current time and a proof dated more
+      than 5 minutes from it refused before its other claims are used for more
+      than refusing it, a window read from configuration judged by the value the
+      code read gives it, since RFC 9449 bounds a proof's age that way and the
+      proof only shows, for one request, that the client holds its key, while a
+      proof allowed a longer window or none is still reported; under any of the
+      forms above, a leeway, a fixed clock and an unnamed audience included, an
+      `id_token` or `access_token` read from the response of any token request
+      the server itself sends to the identity provider's token endpoint, such as
+      a code exchange, refresh, password, device or client credentials grant,
+      made with a secret or key the request does not supply or, where it uses
+      neither, a client id the request does not supply or one checked against a
+      list the code holds, traced in the code read to an Authlib `OAuth2Session`
+      or `AsyncOAuth2Client`, or a requests-oauthlib `OAuth2Session`,
+      `fetch_token` or `refresh_token`, read by its `id_token` or `access_token`
+      key, other than one Authlib's `fetch_token` reads from the `#` fragment of
+      its `authorization_response`, which is the request's own, to a
+      `google_auth_oauthlib` `Flow`, read by its `credentials`, the client file
+      or mapping it is given, which Google issues with its own `https://` token
+      URL, meeting the URL condition where the repository does not hold it, to
+      the body of a POST the code sends to the token URL through `requests`,
+      `httpx`, `aiohttp`, `urllib3` or `urllib.request`, to what a framework
+      that makes such a request, such as `python-keycloak`'s
       `KeycloakOpenID.token`, returns from it or hands to a callback, where
       neither the code nor a package it uses has that call return, or hands that
       callback, a token the request supplies, or, where only the audience goes
@@ -911,10 +953,16 @@ checks:
       `OIDC_VERIFY_SSL` false for `mozilla-django-oidc`, no `ssl` context with
       `CERT_NONE` or `check_hostname` false given to the client or a
       `urllib.request` handler, other than one a `requests` transport adapter
-      passes, no `assert_hostname=False` given to the pool manager of a
-      `requests` transport adapter mounted on the `Session` that sends the token
-      request, or on an Authlib or requests-oauthlib `OAuth2Session`, at any
-      version, no `HTTPSHandler(check_hostname=False)` or reassigned
+      passes or, for `check_hostname`, one given to `urllib3`, which matches the
+      name itself, no `cert_reqs` of `CERT_NONE` or `assert_hostname=False`
+      given to a `urllib3` pool, pool manager or request the code uses without
+      `requests`, nor one given no `cert_reqs`, CA bundle or context below
+      `urllib3` 1.25, which checks no certificate then, a manifest range that
+      admits no version below it being enough, no `assert_hostname=False` given
+      to the pool manager of a `requests` transport adapter mounted on the
+      `Session` that sends the token request, or on an Authlib or
+      requests-oauthlib `OAuth2Session`, at any version, no
+      `HTTPSHandler(check_hostname=False)` or reassigned
       `ssl._create_default_https_context` for `urllib.request`, no earlier
       `verify=False` through the same `requests` `Session` to that origin below
       `requests` 2.32.0, no `CURL_CA_BUNDLE` set to an empty string, with
@@ -1112,14 +1160,17 @@ checks:
       a step where a verify of the response may sit. The rules just given on a
       check skipped when a setting is unset, and on an `aud` naming the
       provider's own API, hold for a comparison of a token's own claims too, not
-      for an audience option a call is given. Otherwise this access-token
-      condition is only about a UserInfo response the code verifies in a form
-      above. Where the claims used are the access token's own, the form for a
-      missing audience is read instead, and its `aud`, or its client, compared
-      as the item above says, clears it. `mozilla-django-oidc`'s own
-      `get_userinfo` is not named here, whatever access token it is given: from
-      5.0.0 on it takes a signed or a plain response alike, and earlier it reads
-      plain JSON alone, so
+      for an audience a call is given: a call given one from a setting is not
+      reported here though the setting may be empty, nor is a call that goes
+      without one, by its own option or by a branch of the code, only while that
+      setting is empty, whatever is said above of a setting that turns a check
+      off. Otherwise this access-token condition is only about a UserInfo
+      response the code verifies in a form above. Where the claims used are the
+      access token's own, the form for a missing audience is read instead, and
+      its `aud`, or its client, compared as the item above says, clears it.
+      `mozilla-django-oidc`'s own `get_userinfo` is not named here, whatever
+      access token it is given: from 5.0.0 on it takes a signed or a plain
+      response alike, and earlier it reads plain JSON alone, so
       `python-security-defaults/access-token-client-not-checked` reads it where
       a user is signed in from the answer, and neither check reads an API that
       only identifies its caller by that call on each request; a `verify_token`
@@ -1185,6 +1236,13 @@ checks:
       - https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html
       - https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
       - https://boto3.amazonaws.com/v1/documentation/api/latest/reference/core/session.html
+      - https://github.com/urllib3/urllib3/blob/2.8.0/CHANGES.rst
+      - https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connection.py
+      - https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connectionpool.py
+      - https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3
+      - https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1
+      - https://github.com/googleapis/google-cloud-python/blob/google-auth-v2.63.7/packages/google-auth/google/oauth2/id_token.py
+      - https://github.com/googleapis/google-cloud-python/blob/google-auth-oauthlib-v1.6.0/packages/google-auth-oauthlib/google_auth_oauthlib/flow.py
     findings:
       - jwt-audience-must-be-validated
       - jwt-time-claims-use-the-current-time
@@ -1217,6 +1275,9 @@ checks:
       - an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code
       - an-account-is-an-issuer-and-a-subject-together
       - boto3-checks-certificates-unless-turned-off
+      - google-auth-checks-an-id-tokens-audience-only-when-given
+      - dpop-proof-age-is-bounded-by-its-creation-time
+      - urllib3-checks-certificates-by-default-from-1-25
   - id: python-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without

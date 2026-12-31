@@ -787,6 +787,35 @@ async function signInWithGoogle(idToken: string): Promise<User> {
 }
 ```
 
+**Bad, client id given as null.** The Cognito verifier checks the signature,
+issuer and expiry, but `null` tells it to compare no client:
+
+```typescript
+import { CognitoJwtVerifier } from "aws-jwt-verify";
+
+const verifier = CognitoJwtVerifier.create({
+  userPoolId: "eu-west-1_example",
+  tokenUse: "access",
+  clientId: null,
+});
+
+async function caller(token: string): Promise<string> {
+  const claims = await verifier.verify(token);
+  return claims.sub;
+}
+```
+
+**Good, client id given as null.** The verifier names the client whose tokens
+it accepts:
+
+```typescript
+const verifier = CognitoJwtVerifier.create({
+  userPoolId: "eu-west-1_example",
+  tokenUse: "access",
+  clientId: COGNITO_CLIENT_ID,
+});
+```
+
 ## typescript-security-defaults/access-token-client-not-checked
 
 **Bad.** The page posts its Google access token, and the server signs in

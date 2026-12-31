@@ -710,6 +710,30 @@ def current_user(token: str) -> User:
     return users.get(claims["sub"])
 ```
 
+**Bad, audience.** Google's own library checks the signature and expiry, but
+compares no audience when given none, so a token Google issued to any other
+app signs in as the user it names:
+
+```python
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
+
+
+def google_user(token: str) -> User:
+    claims = id_token.verify_oauth2_token(token, google_requests.Request())
+    return users.get_by_google_id(claims["sub"])
+```
+
+**Good, audience.** The call names this application's own client id:
+
+```python
+def google_user(token: str) -> User:
+    claims = id_token.verify_oauth2_token(
+        token, google_requests.Request(), GOOGLE_CLIENT_ID
+    )
+    return users.get_by_google_id(claims["sub"])
+```
+
 ## python-security-defaults/access-token-client-not-checked
 
 **Bad.** The app posts its Facebook access token, and the server signs in

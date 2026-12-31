@@ -748,14 +748,34 @@ checks:
       injected or computed clock, such as a `now` passed in, leaves the case
       unresolved unless its source is read and shows a literal time or the
       request, and so does a tolerance or a comparison's skew read from a
-      constant or configuration whose value is not in the code read. The
-      audience form is a `jsonwebtoken` `verify`, or a `jose` `jwtVerify`, whose
-      key comes from a third-party identity provider's key set (JWKS), with no
-      `audience` option. The key set is shown by its URL in the code read, as
-      passed to `jose`'s `createRemoteJWKSet` or to a JWKS client such as
-      `jwks-rsa`, naming an identity provider the repository does not run, such
-      as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL read from
-      configuration whose value is not in the code read leaves the case
+      constant or configuration whose value is not in the code read. A setting
+      that turns a time or audience check off is judged as
+      `typescript-security-defaults/jwt-signature-not-verified` judges a TLS
+      switch, never as if turned on, with the starts that check counts: by the
+      value a start gives it, else by what the code does with it unset, and two
+      starts that lead to different results leave the case unresolved, both
+      named. The audience form is a `jsonwebtoken` `verify`, or a `jose`
+      `jwtVerify`, whose key comes from a third-party identity provider's key
+      set (JWKS), with no `audience` option. A `google-auth-library`
+      `verifyIdToken` given no `audience` is this form too: at any version where
+      its client was built with no id, and below 11.4.1 where it was built with
+      one, the version then read from the lockfile, or from the manifest where
+      its whole range falls on one side of 11.4.1, and the case unresolved where
+      neither shows it. So is a `verify` or `verifySync` of an `aws-jwt-verify`
+      `CognitoJwtVerifier` whose `clientId`, or of a `JwtVerifier`, or
+      `JwtRsaVerifier`, its older name, whose `audience`, is `null`, as the call
+      gives it or, where the call gives none, as it was created with. An
+      expected audience read from the token itself counts as none in each of
+      these calls, and makes the call this form whatever id its client or
+      verifier was built with, since the call's own value replaces that id,
+      unless the code checks it against a list the service holds that no user
+      can add to. `verifyIdToken` and a `CognitoJwtVerifier` fix their
+      provider's keys themselves and need no URL shown, while the issuer given
+      to a `JwtVerifier` stands for it. The key set is shown by its URL in the
+      code read, as passed to `jose`'s `createRemoteJWKSet` or to a JWKS client
+      such as `jwks-rsa`, naming an identity provider the repository does not
+      run, such as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL read
+      from configuration whose value is not in the code read leaves the case
       unresolved, and so does an audience checked in a helper whose source
       cannot be read. Not this defect: a verify whose key the token or the
       request supplies, as
@@ -796,7 +816,8 @@ checks:
       still judged by this check; an OpenID Connect `id_token_hint` verified at
       the provider's own logout endpoint with `ignoreExpiration: true`, or with
       a fixed `currentDate` or `clockTimestamp`, and its signature, issuer and
-      audience still checked, an `issuer` and an `audience` option given, since
+      audience still checked, an `issuer` and an `audience` option given, a
+      client registered with the provider that the hint names being one, since
       RP-Initiated Logout lets the provider accept the hint after its `exp` and
       its claims only choose the session to end, while a hint verified with its
       audience or issuer unchecked as well is still reported; under the audience
@@ -1028,11 +1049,14 @@ checks:
       a step where a verify of the response may sit. The rules just given on a
       check skipped when a setting is unset, and on an `aud` naming the
       provider's own API, hold for a comparison of a token's own claims too, not
-      for an audience option a call is given. Otherwise this access-token
-      condition is only about a UserInfo response the code verifies in a form
-      above. Where the claims used are the access token's own, the form for a
-      missing audience is read instead, and its `aud`, or its client, compared
-      as the item above says, clears it.
+      for an audience a call is given: a call given one from a setting is not
+      reported here though the setting may be empty, nor is a call that goes
+      without one, by its own option or by a branch of the code, only while that
+      setting is empty, whatever is said above of a setting that turns a check
+      off. Otherwise this access-token condition is only about a UserInfo
+      response the code verifies in a form above. Where the claims used are the
+      access token's own, the form for a missing audience is read instead, and
+      its `aud`, or its client, compared as the item above says, clears it.
     severity: high
     rationale: >-
       A token that leaked, expired or was issued for another application
@@ -1079,6 +1103,11 @@ checks:
       - https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
       - https://github.com/nodejs/node/blob/v24.24.0/lib/internal/tls/wrap.js
       - https://github.com/panva/node-openid-client/blob/v5.7.1/docs/README.md
+      - https://github.com/googleapis/google-cloud-node/blob/google-auth-library-v11.4.1/core/packages/google-auth-library-nodejs/src/auth/oauth2client.ts
+      - https://github.com/googleapis/google-cloud-node/blob/google-auth-library-v11.4.0/core/packages/google-auth-library-nodejs/src/auth/oauth2client.ts
+      - https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt-verifier.ts
+      - https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/cognito-verifier.ts
+      - https://github.com/awslabs/aws-jwt-verify/blob/v4.0.1/src/jwt-rsa.ts
     findings:
       - jwt-expiry-must-be-enforced
       - jwt-time-claims-use-the-current-time
@@ -1111,6 +1140,8 @@ checks:
       - an-account-is-an-issuer-and-a-subject-together
       - node-asks-check-server-identity-for-the-name-match
       - openid-client-5-ties-a-querys-access-token-to-its-id-token
+      - typescript-clients-send-a-given-token-and-compare-no-client
+      - aws-jwt-verify-compares-no-client-when-given-null
   - id: typescript-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without

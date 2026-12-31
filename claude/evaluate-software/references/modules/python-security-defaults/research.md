@@ -644,6 +644,22 @@ sources:
     title: "GHSA-q926-c743-49qj: Centrifugo's InsecureSkipTokenSignatureVerify flag silently disables JWT verification"
     url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
     date: 2026-03-12
+  - id: urllib3-2-8-0-changes
+    title: "urllib3 2.8.0 changelog, CHANGES.rst (1.25: require and validate certificates by default)"
+    url: https://github.com/urllib3/urllib3/blob/2.8.0/CHANGES.rst
+    date: 2026-09-15
+  - id: urllib3-1-24-3-connection-source
+    title: "urllib3 1.24.3 source, src/urllib3/connection.py (VerifiedHTTPSConnection.set_cert and connect)"
+    url: https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connection.py
+    date: 2019-05-02
+  - id: urllib3-1-24-3-connectionpool-source
+    title: "urllib3 1.24.3 source, src/urllib3/connectionpool.py (HTTPSConnectionPool sets CERT_REQUIRED when given ca_certs)"
+    url: https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connectionpool.py
+    date: 2019-05-02
+  - id: google-auth-oauthlib-1-6-0-flow
+    title: "google-auth-oauthlib 1.6.0 source, google_auth_oauthlib/flow.py (Flow.from_client_secrets_file, fetch_token, credentials)"
+    url: https://github.com/googleapis/google-cloud-python/blob/google-auth-oauthlib-v1.6.0/packages/google-auth-oauthlib/google_auth_oauthlib/flow.py
+    date: 2026-12-15
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -908,9 +924,12 @@ findings:
       Authlib's `fetch_token` sends a token request too, but given an
       `authorization_response` that holds a `#` it reads the token from that
       fragment, the implicit flow, whatever token URL it is given, and that
-      token is the request's own.
+      token is the request's own. `google-auth-oauthlib`'s `Flow` sends its code
+      exchange through a requests-oauthlib `OAuth2Session` to the `token_uri` of
+      the client file it was loaded from, and its `credentials` hold the tokens
+      of that response.
     confidence: evidenced
-    sources: [python-keycloak-7-1-1-openid, mozilla-django-oidc-5-0-2-auth, authlib-1-9-11-oauth2-client]
+    sources: [python-keycloak-7-1-1-openid, mozilla-django-oidc-5-0-2-auth, authlib-1-9-11-oauth2-client, google-auth-oauthlib-1-6-0-flow]
   - id: only-a-secret-derived-key-is-one-clients-own
     claim: >-
       OpenID Connect Core section 10.2 has a provider encrypt to a public key
@@ -1478,8 +1497,15 @@ findings:
     sources: [social-core-7-4-0-oauth, social-core-7-4-0-google, social-core-7-4-0-github, social-core-7-4-0-changelog]
   - id: google-auth-checks-an-id-tokens-audience-only-when-given
     claim: >-
-      `google-auth`'s `verify_oauth2_token` checks an ID token's audience only
-      where the caller passes one.
+      `google-auth`'s `verify_token`, `verify_oauth2_token` and
+      `verify_firebase_token` check an ID token's `exp`, and its audience only
+      where the caller passes one. The last two fix the address of Google's
+      keys, and 2.63.7's `verify_firebase_token` refuses a token whose `iss` is
+      not Firebase's issuer address followed by its own `aud`, a project's id,
+      so comparing that `iss` compares the project. `verify_token` takes a
+      `certs_url`, Google's by default, and where that serves a JWK set decodes
+      through PyJWT, which refuses a token carrying `aud` when no audience is
+      given.
     confidence: evidenced
     sources: [google-auth-2-63-7-id-token]
   - id: mozilla-django-oidc-creates-an-account-for-a-bearer-token
@@ -1618,6 +1644,27 @@ findings:
       signature verification is scored 0.0.
     confidence: evidenced
     sources: [cvss-3-1-user-guide, ghsa-r642-gv9p-2wjj, ghsa-q926-c743-49qj]
+  - id: urllib3-checks-certificates-by-default-from-1-25
+    claim: >-
+      `urllib3` requires and checks a server's certificate by default from 1.25
+      on. At 1.24.3 a request given no `cert_reqs`, CA bundle or `ssl_context`
+      checks none, while a CA bundle makes it required and a context's own
+      verify mode is used. At every release read a `cert_reqs` of `CERT_NONE` or
+      a context with `CERT_NONE` turns the check off, and
+      `assert_hostname=False` turns the host name match off; a context whose
+      `check_hostname` is false does not, since `urllib3` then matches the name
+      itself.
+    confidence: evidenced
+    sources: [urllib3-2-8-0-changes, urllib3-1-24-3-connection-source, urllib3-1-24-3-connectionpool-source, urllib3-1-26-20-connection-source, urllib3-2-8-0-connection-source]
+  - id: dpop-proof-age-is-bounded-by-its-creation-time
+    claim: >-
+      A DPoP proof must carry `jti`, `htm`, `htu` and `iat`, and need carry
+      neither `exp`, `nbf` nor `aud`; section 4.3 has the server check that its
+      creation time, by `iat` or a server-managed nonce, is within an acceptable
+      window, and section 11.1 has a proof accepted only for a brief period
+      after it was created, on the order of seconds or minutes.
+    confidence: strong
+    sources: [rfc-9449]
 ---
 
 # Research: Python security defaults
@@ -1785,19 +1832,26 @@ repositories.
   checking the chain, in 2.x and 1.26 alike, so no version gates it. An
   `assert_fingerprint` given the same way, with `verify` on, pins the
   certificate's digest in place of the name match, and an `assert_hostname`
-  naming a host matches against that fixed name, so neither is a switch. The
-  access token in the same response is exempt with it, by the module's reasoning
-  rather than a sentence of the specification: the defect is a token an attacker
-  wrote, and the channel that vouches for one field of the response vouches for
-  the field beside it. Core makes `at_hash` optional in a hybrid flow's token
-  response for that reason, while its waiver names the ID token alone and Amazon
-  Cognito's guide asks for every access token's signature to be checked, so the
-  finding is marked directional. RFC 9068 tells a client not to read an access
-  token at all, but because its format may change, which breaks such code
-  without letting anyone forge a token, so the read is not reported as something
-  milder either. A device or client credentials grant is the server's own
-  request like the others, so any grant counts. The token may also reach the
-  decode through a library that makes the request, such as `python-keycloak` or
+  naming a host matches against that fixed name, so neither is a switch.
+  `urllib3` called directly checks certificates by default from 1.25 on, so
+  below it a request given no `cert_reqs`, CA bundle or context fails the
+  condition, and a version nothing shows leaves the case unresolved, save that a
+  manifest range admitting no older one settles it. `google_auth_oauthlib`'s
+  `Flow` reads its token URL from the client file Google issues, or the same
+  mapping, a secret rightly kept out of the repository, so its absence does not
+  leave the case unresolved. The access token in the same response is exempt
+  with it, by the module's reasoning rather than a sentence of the
+  specification: the defect is a token an attacker wrote, and the channel that
+  vouches for one field of the response vouches for the field beside it. Core
+  makes `at_hash` optional in a hybrid flow's token response for that reason,
+  while its waiver names the ID token alone and Amazon Cognito's guide asks for
+  every access token's signature to be checked, so the finding is marked
+  directional. RFC 9068 tells a client not to read an access token at all, but
+  because its format may change, which breaks such code without letting anyone
+  forge a token, so the read is not reported as something milder either. A
+  device or client credentials grant is the server's own request like the
+  others, so any grant counts. The token may also reach the decode through a
+  library that makes the request, such as `python-keycloak` or
   `mozilla-django-oidc`, a field of a server-side store or of a checked cookie,
   and is still the server's own as long as nothing else is written to that field
   and, for a cookie, its key is not in the code, where anyone who reads it could
@@ -2173,11 +2227,26 @@ repositories.
   the audience off would be the disagreement the two checks avoid. A decode no
   path can reach, because every one before it in its function returns or raises,
   accepts no token, so nothing the `rationale` names can happen there and it is
-  not reported; dead code is a maintainability question, not this defect. The
-  line is what the function's own statements show: a function nothing in the
-  code read calls may be called from outside it, and a branch a configuration
-  value turns off runs once the value changes, so neither is unreachable in this
-  sense.
+  not reported; dead code is a maintainability question, not this defect.
+  `google.oauth2.id_token` is named beside the audience branch because its
+  source settles it: the verify fixes Google's keys, so no key-set URL has to be
+  shown, and compares an audience only when given one, except that
+  `verify_token` with a JWK set refuses a token that carries `aud`. An expected
+  audience read from the token itself compares the token with itself, so it
+  counts as none given. A DPoP proof whose creation time is held to 5 minutes is
+  exempt under every form, as in the Go module: RFC 9449 bounds a proof's age by
+  `iat` or a nonce the server issued, asks for neither `exp` nor `aud`, and a
+  proof shows, for one request, that the client holds a key. A setting that
+  turns one of these checks off is read by the start the repository declares and
+  then by the code's default, as the signature check reads a setting. An
+  audience a setting may leave empty is outside the check, an option or a branch
+  of the code that skips the audience only while it is empty included, though
+  not a comparison the code writes itself, which counts only where a value that
+  makes it run is shown, since one repository rarely shows what a deployment
+  sets. The line is what the function's own statements show: a function nothing
+  in the code read calls may be called from outside it, and a branch a
+  configuration value turns off runs once the value changes, so neither is
+  unreachable in this sense.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives
