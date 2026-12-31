@@ -540,6 +540,26 @@ sources:
     title: "AWS SDKs and Tools reference guide, Service-specific endpoints (AWS_ENDPOINT_URL, endpoint_url)"
     url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
     date: 2026-12-30
+  - id: openid-client-3-0-0-token-set
+    title: "openid-client v3.0.0 source, lib/token_set.js (TokenSet.claims)"
+    url: https://github.com/panva/openid-client/blob/v3.0.0/lib/token_set.js
+    date: 2019-05-11
+  - id: openid-client-2-5-0-token-set
+    title: "openid-client v2.5.0 source, lib/token_set.js (the claims getter)"
+    url: https://github.com/panva/openid-client/blob/v2.5.0/lib/token_set.js
+    date: 2019-04-29
+  - id: nestjs-jwt-11-0-0-service
+    title: "@nestjs/jwt 11.0.0 source, lib/jwt.service.ts (JwtService.decode)"
+    url: https://github.com/nestjs/jwt/blob/11.0.0/lib/jwt.service.ts
+    date: 2025-01-17
+  - id: jose-6-3-1-embedded-jwk
+    title: "jose v6.3.1 source, src/jwk/embedded.ts (EmbeddedJWK)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/jwk/embedded.ts
+    date: 2026-12-08
+  - id: openid4vci-1-0
+    title: "OpenID for Verifiable Credential Issuance 1.0 (8.2, Credential Request; Appendix F.1, the jwt proof type)"
+    url: https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
+    date: 2025-09-16
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -1414,6 +1434,48 @@ findings:
       id in the cookie.
     confidence: evidenced
     sources: [cookie-session-2-1-1, express-session-1-18-2]
+  - id: openid-client-token-set-claims-only-decodes
+    claim: >-
+      `openid-client`'s `TokenSet.claims()`, in 3.0.0 and 5.7.1, splits
+      the set's `id_token` on `.` and parses its payload, and the
+      `claims` getter of 2.5.0 does the same. The constructor copies
+      whatever values it is given, so a set the code builds holds a
+      token no one verified.
+    confidence: evidenced
+    sources: [openid-client-5-7-1, openid-client-3-0-0-token-set, openid-client-2-5-0-token-set]
+  - id: nestjs-jwt-decode-is-jsonwebtokens
+    claim: >-
+      `@nestjs/jwt`'s `JwtService.decode` returns what `jsonwebtoken`'s
+      `decode` returns, with no signature check.
+    confidence: evidenced
+    sources: [nestjs-jwt-11-0-0-service]
+  - id: jose-embedded-jwk-returns-the-tokens-own-key
+    claim: >-
+      `jose`'s `EmbeddedJWK`, passed as the key of a verify, returns the
+      public key the token's own `jwk` header holds, after checking only
+      that it is a public key for the algorithm the header names.
+    confidence: evidenced
+    sources: [jose-6-3-1-embedded-jwk]
+  - id: a-jws-header-can-carry-or-point-at-its-own-key
+    claim: >-
+      RFC 7515 defines header parameters that carry the signer's public
+      key (`jwk`, section 4.1.3) or its certificate chain (`x5c`,
+      section 4.1.6), or give the address of either (`jku`, section
+      4.1.2, and `x5u`, section 4.1.5). The signer writes the header, so
+      a signature that verifies under such a key shows only that the
+      signer holds it.
+    confidence: evidenced
+    sources: [rfc-7515]
+  - id: a-credential-key-proof-carries-the-key-it-proves
+    claim: >-
+      OpenID for Verifiable Credential Issuance 1.0 has a wallet send a
+      proof JWT whose own header carries, as `jwk` or `x5c`, the key the
+      new credential is to be bound to, or names it by `kid`. The proof
+      shows that its sender holds that key; its claims are the audience,
+      a nonce and a time, and an optional issuer that is the client's
+      id.
+    confidence: evidenced
+    sources: [openid4vci-1-0]
 ---
 
 # Research: TypeScript security defaults
@@ -1512,16 +1574,17 @@ public repositories.
   value to be followed to a use as a secret, and a variable's name alone
   does not decide it. A helper built on it counts only where its own source
   or documentation says so, as Nano ID's does for its non-secure variant.
-- **A JWT algorithm taken from the token.** The literal defect, an
-  `algorithms` list or a key chosen from the unverified header, is always
-  reported. An absent `algorithms` is reported only for `jsonwebtoken`
-  below 9.0.0: from 9.0.0 that library refuses `none` and binds the default
-  list to the key's type, and `jose` has always defaulted to the key, so in
-  both an absent list does not let the header choose. The version is read
-  from the lockfile, and an unreadable one leaves the case unresolved.
-  RFC 8725 still asks for each key to carry one algorithm; a module that
-  reported every absent list would report the current libraries' documented
-  safe default as a defect, so that is left to a reviewer.
+- **A JWT algorithm taken from the token.** The literal defect, an `algorithms`
+  list chosen from the unverified header or a key chosen by its `alg`, or by its
+  `kid` from keys that do not each carry one algorithm, is always reported. An
+  absent `algorithms` is reported only for `jsonwebtoken` below 9.0.0: from
+  9.0.0 that library refuses `none` and binds the default list to the key's
+  type, and `jose` has always defaulted to the key, so in both an absent list
+  does not let the header choose. The version is read from the lockfile, and an
+  unreadable one leaves the case unresolved. RFC 8725 still asks for each key to
+  carry one algorithm; a module that reported every absent list would report the
+  current libraries' documented safe default as a defect, so that is left to a
+  reviewer.
 - **A JWT decoded and never verified.** `jsonwebtoken`'s `decode` and `jose`'s
   `decodeJwt` are quotable calls, but reading any claim or header value to
   choose the key before a verify is legitimate, such as a user or client id
@@ -1534,17 +1597,16 @@ public repositories.
   reported. A claim that chooses among keys an attacker may hold, such as a
   tenant that holds its own signing key, is RFC 8725 section 3.8's binding of
   key to issuer, which this check reads only where the token supplies the key or
-  its address. A key the token's own header supplies is read by
-  `jwt-algorithm-not-pinned` as well. So the `evidence` follows the claims to an
-  identity or authorization decision and requires no verify of the same token on
-  the path. A service behind a gateway that verified the token is the common
-  legitimate case the code cannot confirm, so it is named unresolved, as the
-  Python module's check of the same name does. **Severity `critical`**, matching
-  that check and `jwt-algorithm-not-pinned`: a token the attacker wrote is
-  accepted with any identity they chose, with no algorithm trick needed. The
-  TypeScript type-safety module's check on untrusted data reads a type given to
-  unchecked data, not whether a signature was checked, so the two may both
-  report the same decode, each for its own defect.
+  its address. So the `evidence` follows the claims to an identity or
+  authorization decision and requires no verify of the same token on the path. A
+  service behind a gateway that verified the token is the common legitimate case
+  the code cannot confirm, so it is named unresolved, as the Python module's
+  check of the same name does. **Severity `critical`**, matching that check and
+  `jwt-algorithm-not-pinned`: a token the attacker wrote is accepted with any
+  identity they chose, with no algorithm trick needed. The TypeScript
+  type-safety module's check on untrusted data reads a type given to unchecked
+  data, not whether a signature was checked, so the two may both report the same
+  decode, each for its own defect.
 - **Which JWT libraries the two forged-token checks name.** CodeQL's JWT
   model, the basis of the query the signature check already cites, lists
   four libraries, and the checks name the same four: `jsonwebtoken` and
@@ -1558,6 +1620,51 @@ public repositories.
   library is not named as unresolved, as the Go module's checks name one:
   that would make every safe call through a library outside the four an
   entry a reader must settle.
+- **A library that only decodes.** The named calls cannot be complete, so any
+  other call counts where its source or documentation, read and quoted, shows it
+  returns the claims with no signature check and no decryption with a symmetric
+  key the server holds. A call that has the issuer check the token, or that
+  returns the claims of a token it fetched itself from the issuer, is no such
+  form, while one that takes the token from the request is. A private key's
+  decryption is no proof of who wrote a token, since anyone may encrypt to its
+  public half. `@nestjs/jwt` and `openid-client`'s `TokenSet` are named because
+  real code reads identities through both. A library no one read is still not
+  named as unresolved.
+- **What the claims decide.** Something sold, such as paid access, a plan or
+  credits, is named as a decision, given or taken away, since a signed store
+  receipt is a JWT whose claims grant it: a forged one takes what is sold, and a
+  forged refund notice ends another customer's plan. A statement kept only as a
+  record grants nothing, but a stored row that another route reads to unlock
+  access is the grant. Two reads of a genuine statement are left out because
+  nobody else can write it: one the server fetches from its signer's own API, on
+  the reasoning the token endpoint already has, and one inside a statement of
+  the same signer that was verified. Telling an app that a plan is held gives
+  it, whether or not a record was kept first, since the app unlocks what is sold
+  on that answer; a page that shows a person their orders unlocks nothing. A
+  posted statement read only to refuse it, to handle it once, or for the
+  transaction to ask that API about, is left out too, since a forged one gives
+  its sender no more than sending the id would. That holds of a transaction and
+  never of a user, since letting the caller name the user is the defect, so the
+  record the answer updates is found by that same id or by a value the answer
+  repeats.
+- **A verify whose key came from the token.** Such a verify was once only
+  refused as a clearing verify, so where no decode stood beside it, as in a key
+  function or a library's own option, no form named it. RFC 7515 defines four
+  header parameters that carry the signer's key or its address, and requires the
+  chain in `x5c` to be validated; a signature that matches a key its own sender
+  chose shows only that the sender holds it. The form asks the key rule already
+  written here, so a pinned fingerprint, a chain to a held root and a key that
+  is itself the identity stay quiet, and the certificate whose key is used has
+  to be the one the chain check read. The signature check owns the case, since
+  pinning the algorithm repairs nothing where the key is the caller's, and
+  `jwt-algorithm-not-pinned` keeps an `algorithms` list, or a key, that the
+  header's `alg` chooses; the claims check leaves such a verify to it too, and
+  still reads one whose key passes the rule. A proof of possession, whether of
+  DPoP or of a credential request, carries its key by design and stays out where
+  its claims only refuse, or are a nonce or an id marked used, and something
+  other than the proof shows that the request may be granted. A client assertion
+  verified with its own key is no such proof, since it is read to say which
+  client is calling.
 - **A hand-written decode.** A function that splits a token on `.` and
   parses its payload is the library-free form of `jwtDecode`, and the
   signature check reports it under the same trace: its claims must reach

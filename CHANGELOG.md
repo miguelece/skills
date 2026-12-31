@@ -16,6 +16,35 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-31 — software-evaluation (tokens and receipts nobody verified)
+
+- **Behaviour change.** `jwt-signature-not-verified`, in the Go, Python and
+  TypeScript security defaults modules, reports a verify whose key the token or
+  the request supplied, as in a header's `x5c`, `jwk`, `jku` or `x5u`, unless
+  the code ties that key to one it trusts. A proof that its sender holds a key,
+  such as a DPoP proof, passes where something else shows that the request may
+  be granted.
+- **Behaviour change.** It reports a call of any library whose source or
+  documentation, read and quoted, shows that it returns a token's claims without
+  checking the signature. `openid-client`'s `TokenSet.claims()`,
+  `@nestjs/jwt`'s `JwtService.decode` and python-jose's
+  `jws.get_unverified_claims` are now named.
+- **Behaviour change.** It counts something sold as a decision, given or taken
+  away: paid access, a plan, credits or an enrolment. An app that unlocks a plan
+  on a store receipt nobody verified is reported. A receipt kept only as a
+  record, or read only to ask the store about it, is not.
+- **Behaviour change.** In Go it also reports claims used after a parse that
+  failed, as with a `nil` key function or a dropped error, and a key function
+  that accepts unsigned tokens.
+- **Changed.** `jwt-claims-not-validated` and `jwt-algorithm-not-pinned` leave
+  those verifies to the signature check, so each is reported once. A key and an
+  algorithm list both taken from the token are still two findings.
+- **Known limits.** Broken signature checking behind a setting that ships off is
+  still judged by that setting. Whether a sign-in read from Supabase's
+  `getSession` on a server is covered may be read either way. The changed text
+  was tried by reading source alone, against no running login service, and one
+  sentence was put back to its earlier wording after the last reading.
+
 ### 2026-12-31 — ui-design (polish-ui, a new skill for a page already decided)
 
 - **Added.** `polish-ui` takes a mock-up or a built page whose design is

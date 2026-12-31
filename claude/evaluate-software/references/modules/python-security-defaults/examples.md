@@ -455,6 +455,45 @@ async def mobile_session(authorization: str = Header()) -> Response:
     return start_session(response.json()["sub"])
 ```
 
+**Bad, a key the token carries.** The key comes from the certificate in the
+token's own `x5c` header and is compared with nothing, so a sender who signs
+with a key of their own is granted the plan the claims name:
+
+```python
+import base64
+
+import jwt
+from cryptography import x509
+
+
+def leaf_of(token: str) -> x509.Certificate:
+    chain = jwt.get_unverified_header(token)["x5c"]
+    return x509.load_der_x509_certificate(base64.b64decode(chain[0]))
+
+
+def grant_plan(user: User, receipt: str) -> None:
+    key = leaf_of(receipt).public_key()
+    claims = jwt.decode(receipt, key, algorithms=["ES256"])
+    plans.grant(user, claims["product_id"])
+```
+
+**Good, a key the token carries.** The certificate is used only when its
+fingerprint is the one the service holds for the store:
+
+```python
+import hmac
+
+from cryptography.hazmat.primitives import hashes
+
+
+def grant_plan(user: User, receipt: str) -> None:
+    leaf = leaf_of(receipt)
+    if not hmac.compare_digest(leaf.fingerprint(hashes.SHA256()), STORE_FINGERPRINT):
+        raise PermissionError("unknown receipt signer")
+    claims = jwt.decode(receipt, leaf.public_key(), algorithms=["ES256"])
+    plans.grant(user, claims["product_id"])
+```
+
 ## python-security-defaults/jwt-claims-not-validated
 
 **Bad.** Authlib verifies the signature, but the claims are used without

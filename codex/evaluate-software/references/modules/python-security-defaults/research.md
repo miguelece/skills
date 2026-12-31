@@ -628,6 +628,10 @@ sources:
     title: "AWS SDKs and Tools reference guide, Service-specific endpoints (AWS_ENDPOINT_URL, endpoint_url)"
     url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
     date: 2026-12-30
+  - id: openid4vci-1-0
+    title: "OpenID for Verifiable Credential Issuance 1.0 (8.2, Credential Request; Appendix F.1, the jwt proof type)"
+    url: https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
+    date: 2025-09-16
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -736,10 +740,11 @@ findings:
     claim: >-
       python-jose's `jwt.decode` passes its `verify_signature` option to
       `jws.verify` as the switch for signature checking, and
-      `jwt.get_unverified_claims` returns a token's claims without
-      verification of any kind.
+      `jwt.get_unverified_claims` and `jws.get_unverified_claims` return
+      a token's claims without verification of any kind, the second as
+      the payload's bytes.
     confidence: evidenced
-    sources: [python-jose-jwt-source]
+    sources: [python-jose-jwt-source, python-jose-jws-source]
   - id: python-jwt-unverified-decode-is-a-split-and-base64-decode
     claim: >-
       PyJWT's `PyJWS._load` and python-jose's `jws._load`, which serve each
@@ -1570,6 +1575,26 @@ findings:
       and an `endpoint_url` replaces the address, its scheme included.
     confidence: evidenced
     sources: [boto3-1-45-10-session]
+  - id: a-jws-header-can-carry-or-point-at-its-own-key
+    claim: >-
+      RFC 7515 defines header parameters that carry the signer's public
+      key (`jwk`, section 4.1.3) or its certificate chain (`x5c`,
+      section 4.1.6), or give the address of either (`jku`, section
+      4.1.2, and `x5u`, section 4.1.5). The signer writes the header, so
+      a signature that verifies under such a key shows only that the
+      signer holds it.
+    confidence: evidenced
+    sources: [rfc-7515]
+  - id: a-credential-key-proof-carries-the-key-it-proves
+    claim: >-
+      OpenID for Verifiable Credential Issuance 1.0 has a wallet send a
+      proof JWT whose own header carries, as `jwk` or `x5c`, the key the
+      new credential is to be bound to, or names it by `kid`. The proof
+      shows that its sender holds that key; its claims are the audience,
+      a nonce and a time, and an optional issuer that is the client's
+      id.
+    confidence: evidenced
+    sources: [openid4vci-1-0]
 ---
 
 # Research: Python security defaults
@@ -1655,29 +1680,29 @@ repositories.
   requires the value to be followed to a use as a secret, and a variable's
   name alone does not decide it. `random.SystemRandom` draws from the
   operating system's source, the one `secrets` uses, so it is excluded.
-- **A JWT algorithm taken from the token.** The literal defect, an
-  `algorithms` list or a key chosen from the unverified header, is always
-  reported, as is a list that admits `none` or every algorithm. An absent
-  `algorithms` turns on the library. python-jose's source skips the
-  allow-list when none is given, in the latest release, so it is reported
-  in any version. PyJWT refuses such a call from 2.0.0, so it is reported
-  only below that version, read from the lockfile; an unreadable version
-  leaves the case unresolved. A PyJWT 2 key read as a `PyJWK`, a
-  `cryptography` key object or a `PyJWK`'s loaded `key` is exempt even
-  when the header picks the algorithm: the library's own key preparation
-  leaves the header only algorithms that key already allows, so neither
-  `none` nor a public key used as an HMAC secret can occur. A key passed
-  as text is still read, since that is the form the confusion needs. A
-  decode that turns signature verification off is a different defect, an
-  unverified token, read by its own check.
-  Authlib's default `jwt` instance accepts every algorithm it supports and
-  takes the header's `alg`, so a decode by it, or by an instance whose list
-  mixes HMAC with an asymmetric algorithm, given one static key, is the
-  same defect; it is reported only below 1.3.1, where the advisory shows a
-  public key verifying as an HMAC secret, read from the lockfile. Whether
-  a mixed list is still exploitable from 1.3.1 no source read states, so
-  that case is not reported. `joserfc`, which replaces `authlib.jose`,
-  allows only its recommended algorithms by default, and is not read.
+- **A JWT algorithm taken from the token.** The literal defect, an `algorithms`
+  list chosen from the unverified header or a key chosen by its `alg`, or by its
+  `kid` from keys that do not each carry one algorithm, is always reported, as
+  is a list that admits `none` or every algorithm. An absent `algorithms` turns
+  on the library. python-jose's source skips the allow-list when none is given,
+  in the latest release, so it is reported in any version. PyJWT refuses such a
+  call from 2.0.0, so it is reported only below that version, read from the
+  lockfile; an unreadable version leaves the case unresolved. A PyJWT 2 key read
+  as a `PyJWK`, a `cryptography` key object or a `PyJWK`'s loaded `key` is
+  exempt even when the header picks the algorithm: the library's own key
+  preparation leaves the header only algorithms that key already allows, so
+  neither `none` nor a public key used as an HMAC secret can occur. A key passed
+  as text is still read, since that is the form the confusion needs. A decode
+  that turns signature verification off is a different defect, an unverified
+  token, read by its own check. Authlib's default `jwt` instance accepts every
+  algorithm it supports and takes the header's `alg`, so a decode by it, or by
+  an instance whose list mixes HMAC with an asymmetric algorithm, given one
+  static key, is the same defect; it is reported only below 1.3.1, where the
+  advisory shows a public key verifying as an HMAC secret, read from the
+  lockfile. Whether a mixed list is still exploitable from 1.3.1 no source read
+  states, so that case is not reported. `joserfc`, which replaces
+  `authlib.jose`, allows only its recommended algorithms by default, and is not
+  read.
 - **A JWT decoded unverified.** A decode with signature verification off is a
   quotable option or call, but reading any claim or header value to choose the
   key before a verifying decode is legitimate, such as a user or client id whose
@@ -1690,13 +1715,12 @@ repositories.
   reported. A claim that chooses among keys an attacker may hold, such as a
   tenant that holds its own signing key, is RFC 8725 section 3.8's binding of
   key to issuer, which this check reads only where the token supplies the key or
-  its address. A key the token's own header supplies is read by
-  `jwt-algorithm-not-pinned` as well. So the `evidence` follows the claims to an
-  identity or authorization decision. A service behind a gateway that verified
-  the token is the common legitimate case the code cannot confirm, since whether
-  every route passes the gateway is deployment, so it is named unresolved rather
-  than reported or excused. PyJWT's `verify=False` did something only in 1.x, so
-  that form is gated on the lockfile. A function that splits a token on `.` and
+  its address. So the `evidence` follows the claims to an identity or
+  authorization decision. A service behind a gateway that verified the token is
+  the common legitimate case the code cannot confirm, since whether every route
+  passes the gateway is deployment, so it is named unresolved rather than
+  reported or excused. PyJWT's `verify=False` did something only in 1.x, so that
+  form is gated on the lockfile. A function that splits a token on `.` and
   base64-decodes its payload is the library-free form of the decodes already
   named, since each library's own unverified decode is that split and decode,
   and no published analyser's model reads it, so the check reports it under the
@@ -1944,6 +1968,50 @@ repositories.
   `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules: the
   consequence is the same, a token the attacker wrote accepted with any identity
   they chose, and needs less of them, no algorithm trick at all.
+- **A library that only decodes.** The named calls cannot be complete, so any
+  other call counts where its source or documentation, read and quoted, shows it
+  returns the claims with no signature check and no decryption with a symmetric
+  key the server holds. A call that has the issuer check the token, or that
+  returns the claims of a token it fetched itself from the issuer, is no such
+  form, while one that takes the token from the request is. A private key's
+  decryption is no proof of who wrote a token, since anyone may encrypt to its
+  public half. A library no one read is not named as unresolved, since that
+  would list every safe call through one.
+- **What the claims decide.** Something sold, such as paid access, a plan or
+  credits, is named as a decision, given or taken away, since a signed store
+  receipt is a JWT whose claims grant it: a forged one takes what is sold, and a
+  forged refund notice ends another customer's plan. A statement kept only as a
+  record grants nothing, but a stored row that another route reads to unlock
+  access is the grant. Two reads of a genuine statement are left out because
+  nobody else can write it: one the server fetches from its signer's own API, on
+  the reasoning the token endpoint already has, and one inside a statement of
+  the same signer that was verified. Telling an app that a plan is held gives
+  it, whether or not a record was kept first, since the app unlocks what is sold
+  on that answer; a page that shows a person their orders unlocks nothing. A
+  posted statement read only to refuse it, to handle it once, or for the
+  transaction to ask that API about, is left out too, since a forged one gives
+  its sender no more than sending the id would. That holds of a transaction and
+  never of a user, since letting the caller name the user is the defect, so the
+  record the answer updates is found by that same id or by a value the answer
+  repeats.
+- **A verify whose key came from the token.** Such a verify was once only
+  refused as a clearing verify, so where no decode stood beside it, as in a key
+  function or a library's own option, no form named it. RFC 7515 defines four
+  header parameters that carry the signer's key or its address, and requires the
+  chain in `x5c` to be validated; a signature that matches a key its own sender
+  chose shows only that the sender holds it. The form asks the key rule already
+  written here, so a pinned fingerprint, a chain to a held root and a key that
+  is itself the identity stay quiet, and the certificate whose key is used has
+  to be the one the chain check read. The signature check owns the case, since
+  pinning the algorithm repairs nothing where the key is the caller's, and
+  `jwt-algorithm-not-pinned` keeps an `algorithms` list, or a key, that the
+  header's `alg` chooses; the claims check leaves such a verify to it too, and
+  still reads one whose key passes the rule. A proof of possession, whether of
+  DPoP or of a credential request, carries its key by design and stays out where
+  its claims only refuse, or are a nonce or an id marked used, and something
+  other than the proof shows that the request may be granted. A client assertion
+  verified with its own key is no such proof, since it is read to say which
+  client is calling.
 - **A JWT's claims left unvalidated.** Narrowed to forms the code states:
   Authlib and `joserfc` leave claim validation to a separate call, so its
   absence before the claims are used is quotable, and PyJWT and python-jose

@@ -178,20 +178,24 @@ checks:
       `go-jose` v3, no check of the parsed token's `Headers[i].Algorithm`. A key
       function of either that returns one key of one Go type, such as an
       `*rsa.PublicKey`, and not public key material as a `[]byte`, is not this
-      defect, since each method's `Verify` refuses a key of another type. A
-      `go-jose/v4` `ParseSigned`, which takes a non-empty list of allowed
-      algorithms, and a `lestrrat-go/jwx` v2 or v3 call, whose `WithKey(alg,
-      key)` names the algorithm with each key, are not this defect. Nor is a
-      `jwx` v1 `jwt.Parse` given `jwt.WithVerify(alg, key)`, whose verifier is
-      built from the caller's algorithm, or given `jwt.WithKeySet`, whose
-      algorithm comes from the matched key's own `alg` or, under
-      `jwt.InferAlgorithmFromKey(true)`, from the algorithms of that key's type,
-      so the header cannot turn a public key into an HMAC secret. A call through
-      any other JWT library, `gopkg.in/square/go-jose.v2` and the v4 preview of
-      `dgrijalva/jwt-go` included, is named as unresolved, as is a key function
-      whose source cannot be read. A call that turns signature verification off,
-      such as `ParseUnverified`, is not read by this check;
-      `go-security-defaults/jwt-signature-not-verified` reads it.
+      defect, since each method's `Verify` refuses a key of another type.
+      `jwt.UnsafeAllowNoneSignatureType`, which accepts an unsigned token, is no
+      such key: the branch of a key function that returns it is read by
+      `go-security-defaults/jwt-signature-not-verified`, and only its other keys
+      are read here. A `go-jose/v4` `ParseSigned`, which takes a non-empty list
+      of allowed algorithms, and a `lestrrat-go/jwx` v2 or v3 call, whose
+      `WithKey(alg, key)` names the algorithm with each key, are not this
+      defect. Nor is a `jwx` v1 `jwt.Parse` given `jwt.WithVerify(alg, key)`,
+      whose verifier is built from the caller's algorithm, or given
+      `jwt.WithKeySet`, whose algorithm comes from the matched key's own `alg`
+      or, under `jwt.InferAlgorithmFromKey(true)`, from the algorithms of that
+      key's type, so the header cannot turn a public key into an HMAC secret. A
+      call through any other JWT library, `gopkg.in/square/go-jose.v2` and the
+      v4 preview of `dgrijalva/jwt-go` included, save one
+      `go-security-defaults/jwt-signature-not-verified` reports, is named as
+      unresolved, as is a key function whose source cannot be read. A call that
+      turns signature verification off, such as `ParseUnverified`, is not read
+      by this check; `go-security-defaults/jwt-signature-not-verified` reads it.
     severity: critical
     rationale: >-
       An attacker who picks the algorithm can sign a token with HMAC under
@@ -217,14 +221,26 @@ checks:
     findings: [jwt-header-names-its-own-algorithm, golang-jwt-header-chooses-unless-restricted, golang-jwt-binds-each-method-to-a-key-type, go-jose-v3-chooses-the-verifier-by-key-type, go-jose-v4-requires-an-algorithm-list, jwx-names-the-algorithm-with-the-key, jwx-v1-takes-the-algorithm-from-the-caller-or-the-key, jwt-go-v3-reads-as-golang-jwt-v4-does]
   - id: go-security-defaults/jwt-signature-not-verified
     statement: >-
-      A JWT's claims are read from a parse that skips signature verification
-      and then decide who the caller is or what they may do, so a token
-      anyone wrote is accepted.
+      A JWT's claims are read from a parse that skips signature verification,
+      whose failure is ignored, or whose key the token or its sender supplied,
+      and then decide who the caller is or what they may do, so a token anyone
+      wrote is accepted.
     evidence: >-
-      The parse call quoted with its file and line, showing one of five forms: a
-      `Parser.ParseUnverified` of `github.com/golang-jwt/jwt` v3, the version
+      The parse call quoted with its file and line, showing one of these forms:
+      a `Parser.ParseUnverified` of `github.com/golang-jwt/jwt` v3, the version
       imported with no suffix, v4 or v5, or of `github.com/dgrijalva/jwt-go` v3;
-      a `github.com/go-jose/go-jose` v3 or v4
+      a `Parse` or `ParseWithClaims` of either, or a parse of its `request`
+      package, whose claims, in the token or in the value passed in, the code
+      goes on to use although the parse failed, since each returns the claims of
+      a token that decodes beside its error: one given a `nil` key function or
+      one that always returns an error, or one whose error is dropped, only
+      logged, or tested only for some failures, unless every failure the code
+      goes on after is one given only once the signature has matched, as below;
+      such a parse whose key function returns
+      `jwt.UnsafeAllowNoneSignatureType`, or a value that is it, for every token
+      or for one whose header names `none`, unless the parse's list of accepted
+      methods, as in `jwt.WithValidMethods` or `ValidMethods`, leaves `none`
+      out; a `github.com/go-jose/go-jose` v3 or v4
       `JSONWebToken.UnsafeClaimsWithoutVerification`, or a
       `JSONWebSignature.UnsafePayloadWithoutVerification` whose payload is then
       decoded as claims; a `github.com/lestrrat-go/jwx` v2 or v3
@@ -232,16 +248,36 @@ checks:
       v1 `jwt.Parse`, or another v1 `jwt.Parse*` function such as
       `jwt.ParseString` or `jwt.ParseReader`, given none of `jwt.WithVerify`,
       `jwt.WithKeySet`, `jwt.WithKeySetProvider` or `jwt.WithVerifyAuto(true)`,
-      since v1 then skips verification and returns the claims with no error; or
-      a function in the code read that splits a token on `.` and decodes its
+      since v1 then skips verification and returns the claims with no error; a
+      function in the code read that splits a token on `.` and decodes its
       payload, as with `strings.Split` and `base64.RawURLEncoding.DecodeString`
-      and `json.Unmarshal`, quoted with the call that returns its claims. And
-      the claims followed, in the code read, to an identity or authorization
-      decision on that path: a user looked up or logged in by `sub`, a role,
-      scope or tenant checked, or a session or permission granted. And no
-      verifying parse of the same token on the path before that decision: a
-      `golang-jwt/jwt` or `dgrijalva/jwt-go` `Parse` or `ParseWithClaims` with a
-      key function, a `go-jose` `Claims` call given a key, a `jwx` v2 or v3
+      and `json.Unmarshal`, quoted with the call that returns its claims;
+      another call, of a library named here or not, whose source or
+      documentation, read here and quoted, shows that, called as it is, it
+      returns the claims of a token the code hands it, or that it takes from the
+      request, and does none of these: check the signature, have the token's
+      issuer check it, as an introspection does, or decrypt the token with a
+      symmetric key the server holds, a private key not being enough, since
+      anyone may encrypt to its public half, such as a `go-oidc` `Verify` whose
+      `Config` sets `InsecureSkipSignatureCheck: true`; or a verifying parse, of
+      a library named here or not, whose key the token or the request supplies,
+      as judged below, such as one a key function takes from the header's `x5c`,
+      `jwk`, `jku` or `x5u`, or a `jwx` automatic verify whose whitelist admits
+      an address the rule below does not, as one that admits any URL does,
+      quoted with the line that takes the key. And the claims followed, in the
+      code read, to an identity or authorization decision on that path: a user
+      looked up or logged in by `sub`, a role, scope or tenant checked, a
+      session or permission granted, or something sold given or taken away, such
+      as paid access, a plan, credits or an enrolment, a plan, balance or end
+      date written to an account included, while a signed statement, such as a
+      store's receipt, kept only as a record grants nothing, unless something in
+      the code read consults that record for one of these. Telling an app or
+      another program, from the claims or from such a record, that a purchase or
+      plan is held gives it, while a page that only shows it to a person
+      displays it. And no verifying parse of the same token on the path before
+      that decision: a `golang-jwt/jwt` or `dgrijalva/jwt-go` `Parse` or
+      `ParseWithClaims` with a key function that is none of those above, a
+      `go-jose` `Claims` call of a signed token given a key, a `jwx` v2 or v3
       `jwt.Parse` with a `jwt.WithKey` or key set option, a `jwx` v1 one given
       one of the four v1 options named above, a `github.com/coreos/go-oidc`
       `IDTokenVerifier.Verify` whose `Config` does not set
@@ -249,25 +285,44 @@ checks:
       here or not, whose source, read here, shows it checks the signature and
       throws, returns an error, or answers false or nothing on a mismatch. Each
       of these counts only where the code waits for it, where, when it fails,
-      the code refuses the request or goes on using no claim of the token, and
-      where neither the token nor the request supplies its key. A failure the
+      the code refuses the request or goes on using no claim of the token, where
+      neither the token nor the request supplies its key, and where it reads the
+      same string the claims were decoded from, one that no claim can replace,
+      and, where that string is empty, refuses it or reads no claim from it. A
+      token read whole from a claim of another token of the same issuer that
+      such a verifying parse accepted is verified with it. A failure the
       library's source, read here, shows it gives only once the signature has
       matched, such as `golang-jwt/jwt` v5's `ErrTokenExpired`, leaves the
-      verify counting where the code goes on only for failures of that kind. The
-      token or the request supplies the key where it carries the key or its
-      certificate, or names the address the key is fetched from, unless the
-      code, before the claims are used, takes as that key or address only one of
-      these: a key, a certificate or the value the address is made from that
-      equals, whole or for a key or certificate by its fingerprint, one the
-      code, its configuration or a store holds, any other refused; a certificate
-      linked, each signature on the way verified and each signer shown to be a
-      certificate authority, to a root held that way; a key, or its address,
-      read from another token or statement whose own signature was verified
-      first with a key that passes by this rule; an address that takes from the
-      token or the request no more than a tenant or realm, in the path of a host
-      the code or its configuration gives or, checked to be a single label, in
-      front of a domain the code or its configuration gives, judged as a tenant
-      in the token URL's path is below; or, where no claim of the token but the
+      verify counting where the code goes on only for failures of that kind. In
+      `golang-jwt/jwt` before 4.5.1, v3 included, and in `dgrijalva/jwt-go` v3,
+      an error that says a token expired or is not yet valid can also hold a
+      signature that did not match, so going on after it counts so only where
+      the code first refuses an error that holds a signature failure, as with
+      `Errors&jwt.ValidationErrorSignatureInvalid != 0`, or tests that the error
+      holds nothing else, as with `Errors == jwt.ValidationErrorExpired`, or
+      tests the error's message, which a signature that did not match replaces,
+      where the key function puts no value of the token but its `alg`, by then
+      one the library knows, in an error of its own. A parse whose error is
+      dropped, only logged or tested only for some failures still counts where
+      no claim is used until the token's own `Valid` field is found true, which
+      the claims' `Valid()` or a comparison of `exp` does not show, and one with
+      a `nil` key function whose error the code refuses uses no claim and is not
+      this defect. The token or the request supplies the key where it carries
+      the key or its certificate, or names the address the key is fetched from,
+      unless the code, before the claims are used for more than finding what it
+      compares that key or address with, takes as that key or address only one
+      of these: a key, the certificate whose key is used, or the value the
+      address is made from that equals, whole or for a key or certificate by its
+      fingerprint, one the code, its configuration or a store holds, any other
+      refused; a certificate, the same one whose key is used, linked, each
+      signature on the way verified and each signer shown to be a certificate
+      authority, to a root held that way; a key, or its address, read from
+      another token or statement whose own signature was verified first with a
+      key that passes by this rule; an address that takes from the token or the
+      request no more than a tenant or realm, in the path of a host the code or
+      its configuration gives or, checked to be a single label, in front of a
+      domain the code or its configuration gives, judged as a tenant in the
+      token URL's path is below; or, where no claim of the token but the
       identity, or the issuer and subject that make it up, finds an account or
       gives it access, though another may be compared to refuse the token, a key
       or an address that is itself the identity the code takes, as a DID is, or
@@ -282,75 +337,97 @@ checks:
       request names is kept and a token naming another address can pick it by
       its `kid`. A `kid` that only picks a key, from a set or as the last part
       of an address, at an issuer or host that passes by this rule, or that the
-      code, its configuration or a store gives, supplies none, nor does the
-      `jwk` of a DPoP proof whose claims only refuse the request. Under any of
-      these forms, a signature the code checks itself on that path before the
-      decision is a verifying parse of the same token when it is an HMAC over
-      input that holds the segment the claims are decoded from, or the bytes
-      decoded from it, such as a JWT's first two segments, compared with the
-      token's signature segment, as with `hmac.Equal` or
-      `subtle.ConstantTimeCompare`, or a public key's verify over that input, as
-      with `rsa.VerifyPKCS1v15`, `ecdsa.VerifyASN1`, `ed25519.Verify` or the
-      `Verify` of a `golang-jwt/jwt` `SigningMethod`, with a key judged as above
-      and the token refused on a mismatch; an HMAC or verify over input that
-      leaves that segment out does not count. A check that a branch skips, such
-      as for a header naming `none`, does not count for that branch. A path
-      through code whose source cannot be read, where the verify may sit, is
-      named as unresolved. An unverified parse of a token that a verifying parse
-      has already accepted on that path, in a middleware the route runs through
-      included, is not this defect where the code read shows that both read the
-      same value, that the verifying parse took a key neither the token nor the
-      request supplies, and that the request is refused when it fails, unless
-      for a failure that leaves the verify counting, as above. A second token,
-      such as one in the body beside a verified header, is judged on its own,
-      and so is a route registered without that middleware, or a request the
-      middleware lets through unverified. A claim or header value read from the
-      unverified parse, such as a header's `kid`, the `iss` claim or a user or
-      client id, and whatever is looked up by it, is not this defect when,
-      before a verifying parse of the same token that counts as above, it is
-      used only to choose that parse's key or to refuse the token, and every
-      identity or authorization decision is made only after that parse succeeds,
-      on what it verified: a record found by a claim, whose own key verifies the
-      token and which is returned only once that parse succeeds, is that case.
-      Where the token supplied that parse's key, the parse that chose it is this
-      defect. A looked-up user or record that is returned, logged in, granted or
-      written to, such as a session, a counter or a last-seen time, before the
-      verify succeeds or on its failure path is still this defect, as is a user
-      looked up by `sub` with no verifying parse. Claims only logged or
-      displayed are not this defect either. Nor is an unverified decode of an
-      access token, or of an ID token sent to the provider's own endpoint for
-      checking one, whose claims are used only to choose a provider whose whole
-      issuer or URL the configuration, or a server-side store no user can add
-      to, lists, or to set a session or a stored answer to end no later than the
-      token's own expiry, or to refuse the token, or a profile answer fetched
-      beside it, on a claim that says who issued it, for whom, when or how, such
-      as its client, audience, issuer, tenant, type, nonce, expiry, issue time,
-      subject, verified email, `at_hash`, token or session id, or authentication
-      level, and not on a role, group, scope or other permission it carries,
-      even where that comparison does not show the token's client as a UserInfo
-      response needs below. Such an ID token's other claims may be used too,
-      once that endpoint has accepted it and its `aud` has been compared, whole
-      value against whole value, with this application's own client id or one it
-      lists as accepted, in a list no user can add to, a mismatch and a missing
-      one refused, and so may a claim of the access token that names the user,
-      such as its subject, email or Microsoft Entra's `oid`, once it is shown
-      equal to the same value in that provider's answer about it. All of this
-      holds only where the code sends that same token to that provider, over a
-      client and URL that do not fail outright as below, and grants nothing
-      unless the provider accepts it: a userinfo or profile request that
-      succeeds, a token-information answer that says the token is valid, an
-      introspection answer whose `active` is true, or an exchange of that token
-      that succeeds. A 200 status alone is not acceptance from an endpoint that
-      gives one for an invalid token. Nor are claims read from an `id_token` or
-      `access_token` in the response of any token request the server itself
-      sends to the identity provider's token endpoint, such as a code exchange,
-      refresh, password, device or client credentials grant, traced in the code
-      read: the `oauth2.Token` the `oauth2` package or its `clientcredentials`
-      package returns for it, read by `Extra("id_token")` or its `AccessToken`
-      field, though a token source built from a token the code gives it can
-      return that same one, and is then judged by it; a field decoded from the
-      body of a POST the code sends to the token URL; the token a framework that
-      makes such a request returns from it or hands to a callback, such as
+      code, its configuration or a store gives, supplies none, nor does the key
+      carried by a DPoP proof, or by another proof that its sender holds that
+      key, such as a credential request's key proof, where the proof's claims
+      only refuse the request, or are a nonce the server issued or the proof's
+      own id, such as `jti`, looked up or marked used, and something other than
+      the proof, such as an access token or a code, shows that the request may
+      be granted, though a token or credential may then be bound to the key. A
+      proof the code takes as showing which client or user sent it, as it does a
+      client assertion, is not one of these. Under any of these forms, a
+      signature the code checks itself on that path before the decision is a
+      verifying parse of the same token when it is an HMAC over input that holds
+      the segment the claims are decoded from, or the bytes decoded from it,
+      such as a JWT's first two segments, compared with the token's signature
+      segment, as with `hmac.Equal` or `subtle.ConstantTimeCompare`, or a public
+      key's verify over that input, as with `rsa.VerifyPKCS1v15`,
+      `ecdsa.VerifyASN1`, `ed25519.Verify` or the `Verify` of a `golang-jwt/jwt`
+      `SigningMethod`, with a key judged as above and the token refused on a
+      mismatch; an HMAC or verify over input that leaves that segment out does
+      not count. A check that a branch skips, such as for a header naming
+      `none`, does not count for that branch. A path through code whose source
+      cannot be read, where the verify may sit, is named as unresolved. An
+      unverified parse of a token that a verifying parse has already accepted on
+      that path, in a middleware the route runs through included, is not this
+      defect where the code read shows that both read the same value, that the
+      verifying parse took a key neither the token nor the request supplies, and
+      that the request is refused when it fails, unless for a failure that
+      leaves the verify counting, as above. A second token, such as one in the
+      body beside a verified header, is judged on its own, and so is a route
+      registered without that middleware, or a request the middleware lets
+      through unverified. A claim or header value read from the unverified
+      parse, such as a header's `kid`, the `iss` claim or a user or client id,
+      and whatever is looked up by it, is not this defect when, before a
+      verifying parse of the same token that counts as above, it is used only to
+      choose that parse's key or to refuse the token, and every identity or
+      authorization decision is made only after that parse succeeds, on what it
+      verified: a record found by a claim, whose own key verifies the token and
+      which is returned only once that parse succeeds, is that case. Where, by
+      the rule above, the token or the request supplies the key of a verifying
+      parse whose claims reach such a decision, and nothing else here clears
+      those claims, that verifying parse is this defect, and the unverified read
+      that chose the key is reported with it, once. A looked-up user or record
+      that is returned, logged in, granted or written to, such as a session, a
+      counter or a last-seen time, before the verify succeeds or on its failure
+      path is still this defect, save one written only to keep a signed
+      statement as a record, as above, as is a user looked up by `sub` with no
+      verifying parse. Claims only logged or displayed are not this defect
+      either, nor are the values of an unsigned request object that only fill
+      the parameters of the request it came in. Nor is an unverified read of a
+      signed statement about a purchase, a subscription or another transaction,
+      never of a token that names a user to sign in, whose claims the code uses
+      only to refuse it, to look up or mark as handled the statement's own id,
+      to choose by the kind of event it names what to ask, to ask the API of the
+      party that signs it about that transaction, at an address neither the
+      statement nor the request gives, though a claim may pick among the
+      signer's own addresses that the code or its configuration lists, or to
+      find, by the transaction id it asks about or by a value the answer is
+      shown to repeat, the record the answer updates, where every such decision
+      is made on the answer. Nor is an unverified decode of an access token, or
+      of an ID token sent to the provider's own endpoint for checking one, whose
+      claims are used only to choose a provider whose whole issuer or URL the
+      configuration, or a server-side store no user can add to, lists, or to set
+      a session or a stored answer to end no later than the token's own expiry,
+      or to refuse the token, or a profile answer fetched beside it, on a claim
+      that says who issued it, for whom, when or how, such as its client,
+      audience, issuer, tenant, type, nonce, expiry, issue time, subject,
+      verified email, `at_hash`, token or session id, or authentication level,
+      and not on a role, group, scope or other permission it carries, even where
+      that comparison does not show the token's client as a UserInfo response
+      needs below. Such an ID token's other claims may be used too, once that
+      endpoint has accepted it and its `aud` has been compared, whole value
+      against whole value, with this application's own client id or one it lists
+      as accepted, in a list no user can add to, a mismatch and a missing one
+      refused, and so may a claim of the access token that names the user, such
+      as its subject, email or Microsoft Entra's `oid`, once it is shown equal
+      to the same value in that provider's answer about it. All of this holds
+      only where the code sends that same token to that provider, over a client
+      and URL that do not fail outright as below, and grants nothing unless the
+      provider accepts it: a userinfo or profile request that succeeds, a
+      token-information answer that says the token is valid, an introspection
+      answer whose `active` is true, or an exchange of that token that succeeds.
+      A 200 status alone is not acceptance from an endpoint that gives one for
+      an invalid token. Nor are claims read from an `id_token` or `access_token`
+      in the response of any token request the server itself sends to the
+      identity provider's token endpoint, such as a code exchange, refresh,
+      password, device or client credentials grant, traced in the code read: the
+      `oauth2.Token` the `oauth2` package or its `clientcredentials` package
+      returns for it, read by `Extra("id_token")` or its `AccessToken` field,
+      though a token source built from a token the code gives it can return that
+      same one, and is then judged by it; a field decoded from the body of a
+      POST the code sends to the token URL; the token a framework that makes
+      such a request returns from it or hands to a callback, such as
       `zitadel/oidc`'s `rp.CodeExchange` or `rp.CodeExchangeHandler`, where
       neither the code nor a package it uses has that call return, or hands that
       callback, a token the request supplies; or the token read back from a
@@ -362,17 +439,20 @@ checks:
       not cover the cookie's name, with no value the request supplies signed or
       encrypted under the same key in a form that could be sent back in its
       place, which a value under another name in the same session is not, where
-      only such a token, one from a sign-in call as below, or one verified or
-      matched by `at_hash` before it was stored, is written to that field. Nor
-      are claims read from an `id_token` or `access_token` in the answer to a
-      sign-in, sign-up, challenge or refresh call the server itself sends to the
-      identity provider's own API, such as Amazon Cognito's `InitiateAuth`,
-      `AdminInitiateAuth` or `RespondToAuthChallenge`, Firebase's
-      `accounts:signInWithPassword` or Supabase's `signInWithPassword`, or to
-      the login, registration, challenge or refresh route of the application's
-      own API, or read back from a field as above, under the conditions below,
-      each read with that call's client and URL in place of the token request's,
-      a call sent without TLS over another protocol, such as gRPC with
+      only such a token, one from a sign-in call or a signer's own API as below,
+      or one verified or matched by `at_hash` before it was stored, is written
+      to that field. Nor are claims read from an `id_token` or `access_token` in
+      the answer to a sign-in, sign-up, challenge or refresh call the server
+      itself sends to the identity provider's own API, such as Amazon Cognito's
+      `InitiateAuth`, `AdminInitiateAuth` or `RespondToAuthChallenge`,
+      Firebase's `accounts:signInWithPassword` or Supabase's
+      `signInWithPassword`, or to the login, registration, challenge or refresh
+      route of the application's own API, or from a signed statement other than
+      a UserInfo response, such as a store's transaction, in the answer to a
+      request the server sends to the API of the party that signs it, or read
+      back from a field as above, under the conditions below, each read with
+      that call's client and URL in place of the token request's, a call sent
+      without TLS over another protocol, such as gRPC with
       `insecure.NewCredentials()`, judged as one to an `http://` URL is unless
       it goes over a Unix socket. An SDK that builds an `https://` address
       itself meets the URL condition whatever region or project the
@@ -489,10 +569,10 @@ checks:
       `go-oidc`'s `IDToken.VerifyAccessToken` compares the two that way, and
       `zitadel/oidc`'s `rp.VerifyAccessToken` accepts a missing one, so it
       counts only where the code refuses that itself. Nor are the claims of a
-      signed UserInfo response the server itself fetches from the identity
-      provider's userinfo endpoint, traced in the code read to a request it
-      sends there, under the token-endpoint case's client, switch and URL
-      conditions above, each read with that request and the userinfo URL in
+      signed or encrypted UserInfo response the server itself fetches from the
+      identity provider's userinfo endpoint, traced in the code read to a
+      request it sends there, under the token-endpoint case's client, switch and
+      URL conditions above, each read with that request and the userinfo URL in
       place of the token request and token URL, since OpenID Connect makes a
       certificate check of the responding provider the first step in validating
       any UserInfo response and its signature only a recommended one; no `sub`
@@ -603,8 +683,10 @@ checks:
       `gopkg.in/square/go-jose.v2`, the v4 preview of
       `github.com/dgrijalva/jwt-go` and `jwx` v4 included, are named as
       unresolved unless its source, read here, shows the call verifies them as
-      above, but `go-oidc`'s `Provider.UserInfo` is not reported, since it
-      verifies a signed response itself.
+      above, or its source or documentation, read here, shows it does not, or
+      the code read shows that the token or the request supplies its key, which
+      are forms above, but `go-oidc`'s `Provider.UserInfo` is not reported,
+      since it verifies a signed response itself.
     severity: critical
     rationale: >-
       Nothing ties the claims to the issuer, so an attacker writes a token
@@ -674,7 +756,14 @@ checks:
       - https://github.com/golang-jwt/jwt/blob/v4.0.0/parser.go
       - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/verify.go
       - https://github.com/gorilla/sessions/blob/v1.4.0/store.go
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, a-client-is-told-not-to-read-an-access-token, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, a-resource-server-must-validate-the-access-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oauth2-sends-with-the-context-client-or-the-default, hand-split-is-the-unverified-parse-no-model-reads, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, a-key-a-token-carries-needs-its-own-proof, jwt-go-v3-reads-as-golang-jwt-v4-does, go-oidc-verify-checks-the-signature-unless-told-not-to, gorilla-cookie-store-keeps-the-session-on-the-client]
+      - https://github.com/golang-jwt/jwt/blob/v5.3.1/parser.go
+      - https://github.com/golang-jwt/jwt/blob/v5.3.1/none.go
+      - https://github.com/golang-jwt/jwt/blob/v4.5.0/parser.go
+      - https://github.com/golang-jwt/jwt/blob/v4.5.1/parser.go
+      - https://github.com/golang-jwt/jwt/security/advisories/GHSA-29wx-vh33-7x7r
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jws/jws.go
+      - https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, a-client-is-told-not-to-read-an-access-token, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, a-resource-server-must-validate-the-access-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oauth2-sends-with-the-context-client-or-the-default, hand-split-is-the-unverified-parse-no-model-reads, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, a-key-a-token-carries-needs-its-own-proof, jwt-go-v3-reads-as-golang-jwt-v4-does, go-oidc-verify-checks-the-signature-unless-told-not-to, gorilla-cookie-store-keeps-the-session-on-the-client, golang-jwt-parse-returns-claims-beside-its-error, golang-jwt-before-4-5-1-joins-expiry-and-signature-errors, golang-jwt-none-key-accepts-an-unsigned-token, jwx-automatic-verify-fetches-the-key-the-token-names, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves]
   - id: go-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -736,7 +825,10 @@ checks:
       run, such as Google, Microsoft, Auth0, Okta or Amazon Cognito. A URL read
       from configuration whose value is not in the code read leaves the case
       unresolved, and so does validation done in a helper whose source cannot be
-      read. Not this defect: a `golang-jwt/jwt` call that only omits
+      read. Not this defect: a verify whose key the token or the request
+      supplies, as `go-security-defaults/jwt-signature-not-verified` judges it,
+      which that check reads, while one whose key that check accepts is still
+      read here; a `golang-jwt/jwt` call that only omits
       `jwt.WithExpirationRequired`, since `exp` is checked whenever the token
       carries one, and whether the issuer always sets it is not in the code; a
       refresh flow that reads an expired token only to reissue one after a
@@ -890,68 +982,71 @@ checks:
       userinfo URL in place of the token request and token URL, and under the
       access-token condition below, with no `sub` comparison required, while a
       UserInfo response not traced to such a request is still reported; and a
-      call with signature verification off, which
-      `go-security-defaults/jwt-signature-not-verified` reads. A UserInfo
-      response is exempt only where the access token that fetched it is the
-      server's own, or the code read shows it was issued for this application.
-      It is the server's own where the code read traces it to the response of
-      the server's own code exchange, refresh, password or device grant, or of a
-      sign-in, sign-up, challenge or refresh call it sends to the provider's own
-      API, such as Amazon Cognito's `InitiateAuth`, or to the login,
-      registration, challenge or refresh route of the application's own API,
-      made with a secret or key the request does not supply or, where it uses
-      neither, a client id the request does not supply or one checked against a
-      list the code holds, a call to the application's own API needing none of
-      these, though the code, verifier, user's password or refresh token may
-      come from the request; to a framework that makes such a grant and returns
-      the token or hands it to a callback, unless the code read itself hands
-      that callback a token the request supplies, or uses, enables or leaves on
-      by default a path of that framework, or of another package, that returns
-      such a token or hands the callback one, a package whose source cannot be
-      read leaving the case unresolved; or to a field of a server-side store, or
-      of a cookie or token of the server's own whose signature or authenticated
-      encryption is checked when it is read with a key not written in the code
-      read, a key with a fallback there, or shown only in the environment the
-      repository starts the service with, leaving the case unresolved, where
-      only such a token, or one that passed a check named below, the fourth by
-      its `sub`, email or `at_hash` comparison, is written to that field and,
-      for a cookie or token, no value the request supplies is signed or
-      encrypted under its key in a form that could be sent back in its place. A
-      token the server obtained, handed to the browser or app unsealed and got
-      back is the request's, and so is one a redirect brings in its query or
-      fragment, whatever `state` came with it. It is shown to be issued for this
-      application where, on every path that brings any other token and before an
-      account, a session or access is created or granted on the claims, the
-      server's own code, or a library it calls, makes one of these checks and
-      refuses a mismatch and a missing value. The first is the client the
-      provider names for that same access token, in the token's own `azp`,
-      `client_id` or other claim the provider documents for the client, or in
-      the field an introspection or token-information answer about it gives the
-      client, compared, whole value against whole value, with this application's
-      own client id at that provider or one it lists as accepted, in a list no
-      user can add to. The second is the `aud` of the response, or another claim
-      of it the provider documents for the client, compared the same way. The
-      third is a call that sends that same access token, made with this
-      application's own client id, and its secret where the endpoint takes one,
-      to an endpoint the provider documents as answering only for a token issued
-      to that client, with a failure refused, an answer that the token is not
-      active included. The fourth is an ID token from the same provider, as its
-      keys, its compared `iss`, or the endpoint that checked or returned it
-      shows, which the code verifies with a key neither that token nor the
-      request supplies, nor one fetched over a client or URL that fails outright
-      above, or which the provider's own endpoint checks, or which came in the
-      response of the server's own token request, and whose audience is compared
-      the same way: the response's `sub`, or an email the ID token marks
-      verified, equals the ID token's, or the access token matches its
-      `at_hash`, or every value that finds or creates the account, or decides
-      its access, is taken from it and none from the response. The fifth is an
-      encrypted response, a JWE whose key the code derives from this
-      application's own client secret, where the request does not supply that
-      secret and the code read does not contain it, a secret with a fallback
-      there, or shown only in the environment the repository starts the service
-      with, leaving the case unresolved. The second and the fifth need a
-      response of any other form refused, or read on a branch judged on its own,
-      a plain JSON one by
+      call with signature verification off, or that only decrypts the token with
+      a private key, or a parse that
+      `go-security-defaults/jwt-signature-not-verified` reports for going on
+      after its failure or accepting an unsigned token, which that check reads,
+      while one it accepts, as where the code tests the token's `Valid` field,
+      is still read here. A UserInfo response is exempt only where the access
+      token that fetched it is the server's own, or the code read shows it was
+      issued for this application. It is the server's own where the code read
+      traces it to the response of the server's own code exchange, refresh,
+      password or device grant, or of a sign-in, sign-up, challenge or refresh
+      call it sends to the provider's own API, such as Amazon Cognito's
+      `InitiateAuth`, or to the login, registration, challenge or refresh route
+      of the application's own API, made with a secret or key the request does
+      not supply or, where it uses neither, a client id the request does not
+      supply or one checked against a list the code holds, a call to the
+      application's own API needing none of these, though the code, verifier,
+      user's password or refresh token may come from the request; to a framework
+      that makes such a grant and returns the token or hands it to a callback,
+      unless the code read itself hands that callback a token the request
+      supplies, or uses, enables or leaves on by default a path of that
+      framework, or of another package, that returns such a token or hands the
+      callback one, a package whose source cannot be read leaving the case
+      unresolved; or to a field of a server-side store, or of a cookie or token
+      of the server's own whose signature or authenticated encryption is checked
+      when it is read with a key not written in the code read, a key with a
+      fallback there, or shown only in the environment the repository starts the
+      service with, leaving the case unresolved, where only such a token, or one
+      that passed a check named below, the fourth by its `sub`, email or
+      `at_hash` comparison, is written to that field and, for a cookie or token,
+      no value the request supplies is signed or encrypted under its key in a
+      form that could be sent back in its place. A token the server obtained,
+      handed to the browser or app unsealed and got back is the request's, and
+      so is one a redirect brings in its query or fragment, whatever `state`
+      came with it. It is shown to be issued for this application where, on
+      every path that brings any other token and before an account, a session or
+      access is created or granted on the claims, the server's own code, or a
+      library it calls, makes one of these checks and refuses a mismatch and a
+      missing value. The first is the client the provider names for that same
+      access token, in the token's own `azp`, `client_id` or other claim the
+      provider documents for the client, or in the field an introspection or
+      token-information answer about it gives the client, compared, whole value
+      against whole value, with this application's own client id at that
+      provider or one it lists as accepted, in a list no user can add to. The
+      second is the `aud` of the response, or another claim of it the provider
+      documents for the client, compared the same way. The third is a call that
+      sends that same access token, made with this application's own client id,
+      and its secret where the endpoint takes one, to an endpoint the provider
+      documents as answering only for a token issued to that client, with a
+      failure refused, an answer that the token is not active included. The
+      fourth is an ID token from the same provider, as its keys, its compared
+      `iss`, or the endpoint that checked or returned it shows, which the code
+      verifies with a key neither that token nor the request supplies, nor one
+      fetched over a client or URL that fails outright above, or which the
+      provider's own endpoint checks, or which came in the response of the
+      server's own token request, and whose audience is compared the same way:
+      the response's `sub`, or an email the ID token marks verified, equals the
+      ID token's, or the access token matches its `at_hash`, or every value that
+      finds or creates the account, or decides its access, is taken from it and
+      none from the response. The fifth is an encrypted response, a JWE whose
+      key the code derives from this application's own client secret, where the
+      request does not supply that secret and the code read does not contain it,
+      a secret with a fallback there, or shown only in the environment the
+      repository starts the service with, leaving the case unresolved. The
+      second and the fifth need a response of any other form refused, or read on
+      a branch judged on its own, a plain JSON one by
       `go-security-defaults/access-token-client-not-checked`. A response
       decrypted with a private key is not the fifth, since another client can
       register the same public key, and is judged by the other four, the `aud`
@@ -998,10 +1093,11 @@ checks:
       above. Where the claims used are the access token's own, the form for a
       missing audience is read instead, and its `aud`, or its client, compared
       as the item above says, clears it. A call through any other JWT library,
-      the v4 preview of `dgrijalva/jwt-go` included, is named as unresolved.
-      `go-oidc`'s `Provider.UserInfo` is not named here, whatever access token
-      it is given: it takes a signed or a plain response alike and the code does
-      not show which the provider sends, so
+      the v4 preview of `dgrijalva/jwt-go` included, save one
+      `go-security-defaults/jwt-signature-not-verified` reports, is named as
+      unresolved. `go-oidc`'s `Provider.UserInfo` is not named here, whatever
+      access token it is given: it takes a signed or a plain response alike and
+      the code does not show which the provider sends, so
       `go-security-defaults/access-token-client-not-checked` reads it where a
       user is signed in from the answer, and neither check reads an API that
       only identifies its caller by that call on each request.

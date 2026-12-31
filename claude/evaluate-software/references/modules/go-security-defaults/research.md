@@ -649,7 +649,7 @@ sources:
     url: https://github.com/google/go-github/blob/v94.0.0/github/users.go
     date: 2026-12-23
   - id: jwt-go-v3-2-0-parser
-    title: "dgrijalva/jwt-go v3.2.0 source, parser.go (Parser.ValidMethods, SkipClaimsValidation, ParseWithClaims, ParseUnverified)"
+    title: "dgrijalva/jwt-go v3.2.0 source, parser.go (Parser.ValidMethods, SkipClaimsValidation, ParseWithClaims, ParseUnverified); errors.go read beside it"
     url: https://github.com/dgrijalva/jwt-go/blob/v3.2.0/parser.go
     date: 2018-03-08
   - id: jwt-go-v3-2-0-map-claims
@@ -661,7 +661,7 @@ sources:
     url: https://github.com/dgrijalva/jwt-go/blob/v3.2.0/hmac.go
     date: 2018-03-08
   - id: golang-jwt-v3-2-2-parser
-    title: "golang-jwt/jwt v3.2.2 source, parser.go (Parser.ValidMethods, SkipClaimsValidation, ParseWithClaims, ParseUnverified)"
+    title: "golang-jwt/jwt v3.2.2 source, parser.go (Parser.ValidMethods, SkipClaimsValidation, ParseWithClaims, ParseUnverified); errors.go read beside it"
     url: https://github.com/golang-jwt/jwt/blob/v3.2.2/parser.go
     date: 2021-07-30
   - id: golang-jwt-v3-2-2-map-claims
@@ -700,6 +700,34 @@ sources:
     title: "AWS SDKs and Tools reference guide, Service-specific endpoints (AWS_ENDPOINT_URL, endpoint_url)"
     url: https://docs.aws.amazon.com/sdkref/latest/guide/feature-ss-endpoints.html
     date: 2026-12-30
+  - id: golang-jwt-v4-5-0-parser
+    title: "golang-jwt/jwt v4.5.0 source, parser.go (ParseWithClaims); errors.go (ValidationError.Is) read beside it"
+    url: https://github.com/golang-jwt/jwt/blob/v4.5.0/parser.go
+    date: 2022-12-09
+  - id: golang-jwt-v4-5-1-parser
+    title: "golang-jwt/jwt v4.5.1 source, parser.go (ParseWithClaims)"
+    url: https://github.com/golang-jwt/jwt/blob/v4.5.1/parser.go
+    date: 2024-11-03
+  - id: golang-jwt-v5-3-1-parser
+    title: "golang-jwt/jwt v5.3.1 source, parser.go (ParseWithClaims); request/request.go (ParseFromRequest) read beside it"
+    url: https://github.com/golang-jwt/jwt/blob/v5.3.1/parser.go
+    date: 2026-01-28
+  - id: golang-jwt-v5-3-1-none
+    title: "golang-jwt/jwt v5.3.1 source, none.go (UnsafeAllowNoneSignatureType, signingMethodNone.Verify); none.go at v3.2.2 read beside it"
+    url: https://github.com/golang-jwt/jwt/blob/v5.3.1/none.go
+    date: 2026-01-28
+  - id: ghsa-29wx-vh33-7x7r
+    title: "GHSA-29wx-vh33-7x7r (CVE-2024-51744): unclear documentation of the errors of ParseWithClaims"
+    url: https://github.com/golang-jwt/jwt/security/advisories/GHSA-29wx-vh33-7x7r
+    date: 2024-11-04
+  - id: jwx-v1-jws-source
+    title: "lestrrat-go/jwx source at v1.2.29 (1025f8e), jws/jws.go (VerifyAuto)"
+    url: https://github.com/lestrrat-go/jwx/blob/v1.2.29/jws/jws.go
+    date: 2024-03-07
+  - id: openid4vci-1-0
+    title: "OpenID for Verifiable Credential Issuance 1.0 (8.2, Credential Request; Appendix F.1, the jwt proof type)"
+    url: https://openid.net/specs/openid-4-verifiable-credential-issuance-1_0.html
+    date: 2025-09-16
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -1698,6 +1726,66 @@ findings:
       only an id in the cookie.
     confidence: evidenced
     sources: [gorilla-sessions-v1-4-0-store]
+  - id: golang-jwt-parse-returns-claims-beside-its-error
+    claim: >-
+      `ParseWithClaims` of `golang-jwt/jwt` v3 to v5 and
+      `dgrijalva/jwt-go` v3 first decodes the token through
+      `ParseUnverified`, then returns it, with its claims filled in,
+      beside the error of every later step: a `nil` key function, a key
+      function that fails, a method not listed or a signature that does
+      not match. The `request` package's `ParseFromRequest` returns what
+      it returns. `Valid` is set true only once every step has passed.
+    confidence: evidenced
+    sources: [golang-jwt-v5-3-1-parser, golang-jwt-v4-5-1-parser, golang-jwt-v4-5-0-parser, golang-jwt-v3-2-2-parser, jwt-go-v3-2-0-parser]
+  - id: golang-jwt-before-4-5-1-joins-expiry-and-signature-errors
+    claim: >-
+      Before 4.5.1, `golang-jwt/jwt` v4 checks the claims before the
+      signature and joins both failures in one error, which `errors.Is`
+      matches as `ErrTokenExpired` even where the signature did not
+      match; CVE-2024-51744 names it. The error's text is then the signature's,
+      since the mismatch replaces the inner error `Error()` prints. v3.2.2 and
+      `dgrijalva/jwt-go` v3.2.0 hold the same code. From 4.5.1, and in v5, a
+      signature that does not match returns alone, before any claim is checked.
+    confidence: evidenced
+    sources: [ghsa-29wx-vh33-7x7r, golang-jwt-v4-5-0-parser, golang-jwt-v4-5-1-parser, golang-jwt-v5-3-1-parser, golang-jwt-v3-2-2-parser, jwt-go-v3-2-0-parser]
+  - id: golang-jwt-none-key-accepts-an-unsigned-token
+    claim: >-
+      The `none` method of `golang-jwt/jwt` accepts a token with an
+      empty signature when the key function returns
+      `UnsafeAllowNoneSignatureType`, and refuses every other key. The
+      method is registered by default, so the header alone selects it
+      unless a list of accepted methods leaves it out.
+    confidence: evidenced
+    sources: [golang-jwt-v5-3-1-none, golang-jwt-v5-3-1-parser]
+  - id: jwx-automatic-verify-fetches-the-key-the-token-names
+    claim: >-
+      `jwx`'s automatic verify fetches its key set from the token's own
+      `jku` header. Its default whitelist refuses every URL, so it
+      verifies nothing until the caller gives one, and
+      `jwk.InsecureWhitelist`, or a fetcher of the caller's own with no
+      whitelist, admits any.
+    confidence: evidenced
+    sources: [jwx-v1-jws-source]
+  - id: a-jws-header-can-carry-or-point-at-its-own-key
+    claim: >-
+      RFC 7515 defines header parameters that carry the signer's public
+      key (`jwk`, section 4.1.3) or its certificate chain (`x5c`,
+      section 4.1.6), or give the address of either (`jku`, section
+      4.1.2, and `x5u`, section 4.1.5). The signer writes the header, so
+      a signature that verifies under such a key shows only that the
+      signer holds it.
+    confidence: evidenced
+    sources: [rfc-7515]
+  - id: a-credential-key-proof-carries-the-key-it-proves
+    claim: >-
+      OpenID for Verifiable Credential Issuance 1.0 has a wallet send a
+      proof JWT whose own header carries, as `jwk` or `x5c`, the key the
+      new credential is to be bound to, or names it by `kid`. The proof
+      shows that its sender holds that key; its claims are the audience,
+      a nonce and a time, and an optional issuer that is the client's
+      id.
+    confidence: evidenced
+    sources: [openid4vci-1-0]
 ---
 
 # Research: Go security defaults
@@ -1851,27 +1939,27 @@ repositories.
   though that `Seed` does nothing and the call draws from ChaCha8; such a
   program is now read here, and the high check's form for `rand.Seed`
   needs the opposite condition, so no call is reported by both.
-- **A JWT algorithm the header chooses.** RFC 8725 requires the verifier to
-  pin the algorithm, and in `golang-jwt/jwt` the header chooses it unless
-  `WithValidMethods` is set. But each Go library read binds the algorithm
-  family to the key's Go type: `golang-jwt/jwt`'s methods refuse a key of
-  another type, and `go-jose` v3 picks its verifier by the key's type. So a
-  call without `WithValidMethods` is safe when its key function returns one
-  key of one type, and a check on every such call would report sound code.
-  The classic forgery, a public key used as an HMAC secret, needs the key
-  function to hand back public material as a `[]byte` or to pick the key
-  from the header, and the check reads exactly those two forms. `none` needs
-  the explicit `UnsafeAllowNoneSignatureType`, a choice no reading mistakes
-  for a default, so it is not a form of its own. `go-jose` v4 and `jwx` v2
-  and v3 make the caller name the algorithm, so their calls are not this
-  defect. `jwx` v1 has no `WithKey`, but its `WithVerify(alg, key)` takes
-  the algorithm from the caller, and its `WithKeySet` takes it from the
-  matched key, letting the header choose only within that key's type, so
-  those calls are not this defect either, and
-  `gopkg.in/square/go-jose.v2` and any other library were not read, so a
-  call through one is unresolved. No source read reports the Go form in real
-  code, and `gosec` has no JWT rule; the severity is the sibling modules',
-  since the defect, where it occurs, forges any token.
+- **A JWT algorithm the header chooses.** RFC 8725 requires the verifier to pin
+  the algorithm, and in `golang-jwt/jwt` the header chooses it unless
+  `WithValidMethods` is set. But each Go library read binds the algorithm family
+  to the key's Go type: `golang-jwt/jwt`'s methods refuse a key of another type,
+  and `go-jose` v3 picks its verifier by the key's type. So a call without
+  `WithValidMethods` is safe when its key function returns one key of one type,
+  and a check on every such call would report sound code. The classic forgery, a
+  public key used as an HMAC secret, needs the key function to hand back public
+  material as a `[]byte` or to pick the key from the header, and the check reads
+  exactly those two forms. `none` needs the explicit
+  `UnsafeAllowNoneSignatureType`, which no library returns by default, and which
+  accepts a token nobody signed rather than one signed by another method, so the
+  signature check reads it and this one does not. `go-jose` v4 and `jwx` v2 and
+  v3 make the caller name the algorithm, so their calls are not this defect.
+  `jwx` v1 has no `WithKey`, but its `WithVerify(alg, key)` takes the algorithm
+  from the caller, and its `WithKeySet` takes it from the matched key, letting
+  the header choose only within that key's type, so those calls are not this
+  defect either, and `gopkg.in/square/go-jose.v2` and any other library were not
+  read, so a call through one is unresolved. No source read reports the Go form
+  in real code, and `gosec` has no JWT rule; the severity is the sibling
+  modules', since the defect, where it occurs, forges any token.
 - **A JWT parsed without verification.** Each library read documents its
   unverified call as such: `golang-jwt/jwt`'s `ParseUnverified`, in v4 and v5,
   `go-jose`'s `UnsafeClaimsWithoutVerification` and
@@ -2108,6 +2196,58 @@ repositories.
   without that segment ties nothing the decision reads. **Severity `critical`**,
   the siblings' and `jwt-algorithm-not-pinned`'s: a token the attacker wrote is
   accepted with any identity they chose.
+- **A Go parse whose failure is ignored.** `golang-jwt/jwt` returns the decoded
+  claims beside every error, so a parse with a `nil` key function, or one whose
+  error is dropped, gives the code what `ParseUnverified` gives. It joins that
+  form, and only where a claim is then used, since a refused error uses none.
+  The token's `Valid` field is a sound test in place of the error, being set
+  last. An error that says only that the token expired is sound from 4.5.1,
+  where the signature is checked first; before it the same test can match a
+  token whose signature failed too, which its advisory names. The `none` key is
+  a form of its own, for the parse then succeeds.
+- **A library that only decodes.** The named calls cannot be complete, so any
+  other call counts where its source or documentation, read and quoted, shows it
+  returns the claims with no signature check and no decryption with a symmetric
+  key the server holds. A call that has the issuer check the token, or that
+  returns the claims of a token it fetched itself from the issuer, is no such
+  form, while one that takes the token from the request is. A private key's
+  decryption is no proof of who wrote a token, since anyone may encrypt to its
+  public half. The sentence that leaves other libraries unresolved then holds
+  only where neither was read or neither settles it.
+- **What the claims decide.** Something sold, such as paid access, a plan or
+  credits, is named as a decision, given or taken away, since a signed store
+  receipt is a JWT whose claims grant it: a forged one takes what is sold, and a
+  forged refund notice ends another customer's plan. A statement kept only as a
+  record grants nothing, but a stored row that another route reads to unlock
+  access is the grant. Two reads of a genuine statement are left out because
+  nobody else can write it: one the server fetches from its signer's own API, on
+  the reasoning the token endpoint already has, and one inside a statement of
+  the same signer that was verified. Telling an app that a plan is held gives
+  it, whether or not a record was kept first, since the app unlocks what is sold
+  on that answer; a page that shows a person their orders unlocks nothing. A
+  posted statement read only to refuse it, to handle it once, or for the
+  transaction to ask that API about, is left out too, since a forged one gives
+  its sender no more than sending the id would. That holds of a transaction and
+  never of a user, since letting the caller name the user is the defect, so the
+  record the answer updates is found by that same id or by a value the answer
+  repeats.
+- **A verify whose key came from the token.** Such a verify was once only
+  refused as a clearing verify, so where no decode stood beside it, as in a key
+  function or a library's own option, no form named it. RFC 7515 defines four
+  header parameters that carry the signer's key or its address, and requires the
+  chain in `x5c` to be validated; a signature that matches a key its own sender
+  chose shows only that the sender holds it. The form asks the key rule already
+  written here, so a pinned fingerprint, a chain to a held root and a key that
+  is itself the identity stay quiet, and the certificate whose key is used has
+  to be the one the chain check read. The signature check owns the case, since
+  pinning the algorithm repairs nothing where the key is the caller's, and
+  `jwt-algorithm-not-pinned` keeps the key function that switches on `alg`; the
+  claims check leaves such a verify to it too, and still reads one whose key
+  passes the rule. A proof of possession, whether of DPoP or of a credential
+  request, carries its key by design and stays out where its claims only refuse,
+  or are a nonce or an id marked used, and something other than the proof shows
+  that the request may be granted. A client assertion verified with its own key
+  is no such proof, since it is read to say which client is calling.
 - **A JWT's expiry or audience left unchecked.** Named as the siblings' claims
   check is, and at their severity, **`high`**, one below the forged-token
   checks, since the attacker needs a token once validly issued. The forms follow
@@ -2426,7 +2566,8 @@ success path it rests on are read where they are.
 - **A JWT library other than those read**, `gopkg.in/square/go-jose.v2`, the v4
   preview of `dgrijalva/jwt-go` and `jwx` v4 included. Each JWT check names a
   call through one as unresolved, except that the signature check passes one
-  whose source, read, shows it verifies.
+  whose source, read, shows it verifies, and reports one whose source or
+  documentation shows it does not.
 - **A `GODEBUG` set in the environment at run time**, such as
   `GODEBUG=randautoseed=0` in a deployment file or a shell. It is not part
   of the program the static phase reads and may differ between

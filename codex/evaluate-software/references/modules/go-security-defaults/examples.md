@@ -662,6 +662,146 @@ func requireAdmin(r *http.Request) error {
 }
 ```
 
+**Bad, an ignored parse error.** The parse is given the issuer's key, but its
+error is dropped. `golang-jwt/jwt` returns the claims of a token that decodes
+beside the error, so the plan a forged token names is the one applied:
+
+```go
+import "github.com/golang-jwt/jwt/v5"
+
+func planOf(raw string) string {
+    claims := jwt.MapClaims{}
+    token, _ := jwt.ParseWithClaims(raw, claims, func(*jwt.Token) (any, error) {
+        return issuerKey, nil
+    })
+    if token == nil {
+        return "free"
+    }
+    plan, _ := claims["plan"].(string)
+    return plan
+}
+```
+
+**Good, an ignored parse error.** The error is still dropped, but the token's
+`Valid` field, which the library sets only once every step has passed, is
+tested before a claim is read:
+
+```go
+func planOf(raw string) string {
+    claims := jwt.MapClaims{}
+    token, _ := jwt.ParseWithClaims(raw, claims, func(*jwt.Token) (any, error) {
+        return issuerKey, nil
+    })
+    if token == nil || !token.Valid {
+        return "free"
+    }
+    plan, _ := claims["plan"].(string)
+    return plan
+}
+```
+
+**Bad, unsigned tokens accepted.** The key function hands back the library's
+`none` key when the header names that method, so a token with no signature
+parses without an error:
+
+```go
+func sessionKey(t *jwt.Token) (any, error) {
+    if t.Method == jwt.SigningMethodNone {
+        return jwt.UnsafeAllowNoneSignatureType, nil
+    }
+    return publicKey, nil // *rsa.PublicKey
+}
+
+func sessionUser(raw string) (string, error) {
+    token, err := jwt.Parse(raw, sessionKey)
+    if err != nil {
+        return "", err
+    }
+    return token.Claims.GetSubject()
+}
+```
+
+**Good, unsigned tokens accepted.** The list of accepted methods leaves `none`
+out, so the parse refuses an unsigned token before any key is asked for:
+
+```go
+func sessionUser(raw string) (string, error) {
+    token, err := jwt.Parse(raw, sessionKey, jwt.WithValidMethods([]string{"RS256"}))
+    if err != nil {
+        return "", err
+    }
+    return token.Claims.GetSubject()
+}
+```
+
+**Bad, a key the token carries.** The key function takes the certificate from
+the token's own `x5c` header and compares it with nothing, so a sender who
+signs with a key of their own is granted the plan the claims name:
+
+```go
+import (
+    "crypto/x509"
+    "encoding/base64"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+func leafOf(t *jwt.Token) (*x509.Certificate, error) {
+    chain, _ := t.Header["x5c"].([]any)
+    if len(chain) == 0 {
+        return nil, errNoCertificate
+    }
+    encoded, _ := chain[0].(string)
+    der, err := base64.StdEncoding.DecodeString(encoded)
+    if err != nil {
+        return nil, err
+    }
+    return x509.ParseCertificate(der)
+}
+
+func grantPlan(user, raw string) error {
+    claims := jwt.MapClaims{}
+    _, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+        leaf, err := leafOf(t)
+        if err != nil {
+            return nil, err
+        }
+        return leaf.PublicKey, nil
+    }, jwt.WithValidMethods([]string{"ES256"}))
+    if err != nil {
+        return err
+    }
+    return plans.Grant(user, claims["productId"])
+}
+```
+
+**Good, a key the token carries.** The same certificate has to chain to the
+store's root, which the service holds, before its key is used:
+
+```go
+func grantPlan(user, raw string) error {
+    claims := jwt.MapClaims{}
+    _, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
+        leaf, err := leafOf(t)
+        if err != nil {
+            return nil, err
+        }
+        if _, err := leaf.Verify(x509.VerifyOptions{
+            Roots:         storeRoots,
+            Intermediates: storeIntermediates,
+            KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
+        }); err != nil {
+            return nil, err
+        }
+        return leaf.PublicKey, nil
+    }, jwt.WithValidMethods([]string{"ES256"}))
+    if err != nil {
+        return err
+    }
+    return plans.Grant(user, claims["productId"])
+}
+```
+
 ## go-security-defaults/jwt-claims-not-validated
 
 **Bad, unvalidated claims.** `go-jose`'s `Claims` verifies the signature and

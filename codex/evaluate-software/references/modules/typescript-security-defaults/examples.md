@@ -532,6 +532,76 @@ app.post("/mobile-session", async (req, res) => {
 });
 ```
 
+**Bad, a token set the code builds.** The app posts an ID token, and the route
+wraps it in a `TokenSet` to read its claims. `claims()` only decodes, so the
+session belongs to whoever a forged token names:
+
+```typescript
+import { TokenSet } from "openid-client"; // 5.x
+
+app.post("/mobile-session", async (req, res) => {
+  const claims = new TokenSet({ id_token: req.body.idToken }).claims();
+  startSession(req, claims.sub);
+  res.sendStatus(204);
+});
+```
+
+**Good, a token set the code builds.** The posted token is verified against the
+provider's key set first, for this application's client id, and its claims are
+read from that verify:
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const providerKeys = createRemoteJWKSet(new URL("https://id.example.com/jwks"));
+
+app.post("/mobile-session", async (req, res) => {
+  const { payload } = await jwtVerify(req.body.idToken, providerKeys, {
+    issuer: "https://id.example.com",
+    audience: CLIENT_ID,
+  });
+  startSession(req, payload.sub);
+  res.sendStatus(204);
+});
+```
+
+**Bad, a key the token carries.** The key comes from the certificate in the
+token's own `x5c` header and is compared with nothing, so a sender who signs
+with a key of their own is granted the plan the claims name:
+
+```typescript
+import { X509Certificate } from "node:crypto";
+import { decodeProtectedHeader, jwtVerify } from "jose";
+
+function leafOf(token: string): X509Certificate {
+  const [leaf] = decodeProtectedHeader(token).x5c ?? [];
+  return new X509Certificate(Buffer.from(leaf ?? "", "base64"));
+}
+
+async function grantPlan(userId: string, receipt: string) {
+  const { payload } = await jwtVerify(receipt, leafOf(receipt).publicKey, {
+    algorithms: ["ES256"],
+  });
+  await plans.grant(userId, payload.productId);
+}
+```
+
+**Good, a key the token carries.** The certificate is used only when its
+fingerprint is the one the service holds for the store:
+
+```typescript
+async function grantPlan(userId: string, receipt: string) {
+  const leaf = leafOf(receipt);
+  if (leaf.fingerprint256 !== STORE_FINGERPRINT) {
+    throw new Error("unknown receipt signer");
+  }
+  const { payload } = await jwtVerify(receipt, leaf.publicKey, {
+    algorithms: ["ES256"],
+  });
+  await plans.grant(userId, payload.productId);
+}
+```
+
 ## typescript-security-defaults/jwt-claims-not-validated
 
 **Bad, expiry.** The session cookie's token is verified with its expiry
