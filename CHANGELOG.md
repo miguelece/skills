@@ -16,6 +16,20 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-31 — ui-design (find-design-references, a new skill)
+
+- **Added.** `find-design-references` opens real designs and hands back a short
+  record of what to take from each, why it fits, what it depends on and what to
+  leave. It serves four kinds of question: a named style and what it is made of,
+  a range of looks for a page, one detail, and how whole sites divide and join
+  their pages. For a look, it brings you four to six links and asks for your
+  reaction. It never designs, and it copies no pictures or code.
+- **Unchanged.** `design-ui`, `polish-ui` and `ui-build-reference`. None of them
+  calls it by itself yet: ask for it by name, or name a style in your request.
+- **Known limits.** Agents that did not write it used it on seven questions, and
+  the text was corrected after each round; the last corrections have not been
+  run. No design has been made from one of its records yet.
+
 ### 2026-12-31 — software-evaluation (sign-ins that ship off and trust any token)
 
 - **Behaviour change.** `jwt-signature-not-verified`, in the Go, Python and

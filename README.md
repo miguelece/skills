@@ -145,12 +145,14 @@ decision. They are separate jobs: **design-ui** frames the screen, sketches
 three directions for you to pick from, and hands over a specification and one
 mock-up, but never writes your project's code. **polish-ui** takes a page whose
 design is decided, thinks through its details, and hands you the raised page
-with a list of the faults still on it. **ui-build-reference** is what the agent
-building it keeps at hand.
+with a list of the faults still on it. **find-design-references** looks at real
+designs for a style, a page, one detail or a whole site, and says what to take
+from each. **ui-build-reference** is what the agent building it keeps at hand.
 
 | Skill | What it does |
 | --- | --- |
 | `design-ui` | Decide what a page or screen should be, from three directions to a specification |
+| `find-design-references` | Find real designs that answer a design question, and record what to take from each and why it fits |
 | `polish-ui` | Raise the details of a decided page, repair its faults, and have a new critic compare the two versions |
 | `ui-build-reference` | Patterns, an accessibility floor and page checks for building a decided design |
 

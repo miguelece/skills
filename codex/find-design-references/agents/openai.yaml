@@ -1,0 +1,6 @@
+interface:
+  display_name: Find Design References
+  short_description: Study real designs that answer a design question
+  default_prompt: Use $find-design-references to find and study references for this design question.
+policy:
+  allow_implicit_invocation: true
