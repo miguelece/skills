@@ -73,6 +73,8 @@ parts name too:
 - `sign-in-client-check`: does a check show the token was issued to this app?
 - `per-app-account-id`: is the account found by an id unique to each app?
 - `own-login-service`: does the endpoint belong to the app's own login service?
+- `hand-made-token`: does the sign-in take only tokens no application is given?
+- `token-carrying-session`: does the session give more than the caller's token?
 
 ## key-supplier
 
@@ -1505,7 +1507,8 @@ switched off is judged by `#skipped-check`.
 - an id or email the request also sends, compared with the answer's;
 - Facebook's `appsecret_proof`.
 
-Where the provider offers no way to name the client the case is still reported.
+Where the provider offers no way to name the client the case is still reported,
+unless another part clears it or leaves it unresolved.
 
 The case is unresolved where the source of a step that may make such a check
 cannot be read.
@@ -1549,5 +1552,101 @@ It is not this defect where all of these hold:
 - Another application can register no client there. This product's own clients
   and those the service builds in are not counted.
 
+An API of this product's own that the repository does not contain leaves the
+case unresolved, unless another part clears it. The finding names the API. Once
+its source is read, it is judged as if the repository contained it. Both of
+these must be shown:
+
+- The API is this product's own. A document or a comment says so, its host is
+  under the product's own domain, or the product's own sign-in sends the user's
+  password to it, from the page or through its server. A separate program that
+  other makers' applications sign in to as well, such as a media or chat server
+  the operator installs, is not the product's own.
+- It issues the caller's token itself. The code calls its login, registration or
+  refresh route or sends the browser there, or a document says so.
+
+The name of a setting, a localhost address, a host the request can name, or a
+configured host that nothing ties to the product shows neither. The case is
+still reported where anything read shows one of these:
+
+- The API is another company's, or people sign in to other products through it
+  too.
+- The token was issued by another provider, other than a hosted project the list
+  above clears.
+
 An issuer a general OAuth or OpenID Connect client reaches by a configured URL
-is any other provider, and is not cleared here.
+is any other provider, even under the product's own domain. It is neither
+cleared nor left unresolved here.
+
+## hand-made-token
+
+Decides whether a sign-in takes only tokens that no application is given.
+
+Judge each path or branch that takes a token from the caller by itself. One is
+not this defect, whatever other check is missing, where both of these hold:
+
+- Before it signs a user in on the answer, the server refuses every token except
+  a kind the provider documents as made by the user in the provider's own
+  settings. A value it sends down another path or branch is judged there.
+- It tells that kind by a prefix the provider documents for it, such as `ghp_`
+  and `github_pat_` on GitHub.com. The provider documents no kind starting that
+  way that an application is given, or can create or renew.
+
+A refusal a setting can turn off counts only as `#skipped-check` says. A token
+read back from a server-side store, or from a cookie or token sealed as
+`#sign-in-token-source` asks, has passed the refusal where every token written
+there passed it or is the server's own.
+
+None of these is such a refusal:
+
+- a list, pattern or prefix that also lets in a kind the user does not make,
+  such as:
+  - GitHub's `gho_` or `ghu_`, or its older tokens of 40 hex digits;
+  - Hugging Face's `hf_oauth_`, by `hf_`;
+  - the impersonation tokens a GitLab administrator creates, by `glpat-`;
+- refusing only the prefixes of applications' tokens;
+- a test that runs only in the browser, that only warns, or that only picks the
+  provider to ask;
+- calling the value a personal access token.
+
+Whoever the user handed the token to can still sign in with it, which this check
+does not read.
+
+## token-carrying-session
+
+Decides whether a session gives anything the caller's own token does not.
+
+Follow everything that reads the session this sign-in issues. A job started from
+it, a token or key issued from it, and another service that accepts it are read
+as the session is. It is not this defect, whatever other check is missing, where
+all of these hold:
+
+- The session holds the token the caller sent. One kept on the server is found
+  only by this session's own id, never by the user. A refresh token sent with it
+  may be held too, and goes only to the same provider. A token it brings back
+  counts as the one the caller sent.
+- Each thing the session lets the caller read, change or run is one of these:
+  - a request that sends that token to the provider that answered, with nothing
+    beside it that could open more, such as a key of the server's own or a
+    header that names the user;
+  - something kept only in this session, or fetched with that token and kept
+    under it;
+  - one open to everyone, or alike to everyone who signs in where anyone can
+    open an account and sign in, and which saves nothing in the user's name and
+    sends or shows nothing in that name to anyone else. A read or change the
+    server makes with its own access can only be this one, whatever role,
+    membership or permission it asked the provider about first.
+- Nothing kept here, such as an account, a role, a preference or a cached
+  answer, is found, opened or given by a user, email, group, role or tenant that
+  an answer to that token names.
+
+These do not count against it:
+
+- a value from the answer, or a label worked out from it, that is only shown to
+  the caller or logged;
+- a count that only limits calls;
+- a comparison that only turns a caller away. One that lets the caller through
+  to something kept here gives it.
+
+Where something that reads the session cannot be read, the case is unresolved,
+unless what was read already breaks one of these conditions.

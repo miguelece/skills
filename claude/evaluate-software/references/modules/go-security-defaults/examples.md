@@ -1412,6 +1412,83 @@ func (s *server) appLogin(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Bad, a hand-made token by name alone.** The form asks for a personal access
+token, but the server takes any GitHub token. That includes one GitHub gave
+another application, and whoever runs that application can sign in here as its
+user:
+
+```go
+func (s *server) tokenLogin(w http.ResponseWriter, r *http.Request) {
+    token := r.FormValue("personal_access_token")
+    // githubUser sends the token to https://api.github.com/user, returns an
+    // error for any status but 200, and checks nothing else.
+    user, err := s.githubUser(r.Context(), token)
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    s.startSession(w, user.ID)
+}
+```
+
+**Good, a hand-made token.** The same sign-in, but the server first refuses
+every token that does not start with a prefix GitHub.com documents for the
+tokens its users make:
+
+```go
+    token := r.FormValue("personal_access_token")
+    if !strings.HasPrefix(token, "ghp_") && !strings.HasPrefix(token, "github_pat_") {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+```
+
+**Good, a session that only carries the token.** The sign-in takes any GitHub
+token, but the session holds only that token and the user's GitHub name. All it
+opens is a request that sends the token back to GitHub, so nobody gets more here
+than the token already gives them. The name is only shown to the caller:
+
+```go
+func (s *server) tokenLogin(w http.ResponseWriter, r *http.Request) {
+    token := r.FormValue("token")
+    // githubUser sends the token to https://api.github.com/user, returns an
+    // error for any status but 200, and checks and stores nothing.
+    user, err := s.githubUser(r.Context(), token)
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    // setSession puts both values in an encrypted cookie.
+    s.setSession(w, session{Token: token, ShownName: user.Login})
+}
+
+// Only two things read the session: this route, and the page header, which
+// shows ShownName to the caller.
+func (s *server) listRepos(w http.ResponseWriter, r *http.Request) {
+    current, err := s.readSession(r)
+    if err != nil {
+        http.Error(w, "sign in first", http.StatusUnauthorized)
+        return
+    }
+    req, err := http.NewRequestWithContext(r.Context(), http.MethodGet,
+        "https://api.github.com/user/repos", nil)
+    if err != nil {
+        http.Error(w, "request failed", http.StatusInternalServerError)
+        return
+    }
+    req.Header.Set("Authorization", "Bearer "+current.Token)
+    resp, err := s.client.Do(req)
+    if err != nil {
+        http.Error(w, "GitHub did not answer", http.StatusBadGateway)
+        return
+    }
+    defer resp.Body.Close()
+    w.Header().Set("Content-Type", "application/json")
+    w.WriteHeader(resp.StatusCode)
+    io.Copy(w, resp.Body)
+}
+```
+
 ## go-security-defaults/bcrypt-input-past-72-bytes
 
 **Bad.** The email is joined before the password, and `go.mod` requires a

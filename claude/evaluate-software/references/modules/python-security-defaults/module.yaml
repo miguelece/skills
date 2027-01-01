@@ -933,6 +933,10 @@ checks:
         application: `token-rules.md#per-app-account-id`.
       - The endpoint is the application's own login service:
         `token-rules.md#own-login-service`.
+      - The sign-in takes only a kind of token no application is given:
+        `token-rules.md#hand-made-token`.
+      - The session gives nothing the caller's own token does not:
+        `token-rules.md#token-carrying-session`.
       - An API only identifies its caller, a question of that API's audience
         this check does not read. All of these hold:
         - it asks the endpoint on each request, or reads its answer from a cache
@@ -1035,7 +1039,17 @@ checks:
       - https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api#about-the-response-code-and-headers
       - https://github.com/mozilla/mozilla-django-oidc/blob/5.0.2/mozilla_django_oidc/auth.py
       - https://github.com/CZ-NIC/pyoidc/blob/8ff605671318be44e2c9d78efe32b5cb50651746/src/oic/oic/__init__.py
-    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, python-clients-return-the-token-their-own-request-fetched, python-packages-hand-a-login-callback-the-requests-token, mozilla-django-oidc-verifies-userinfo-with-no-audience, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, python-clients-send-a-given-token-and-compare-no-client, social-core-compares-the-client-for-google-and-github, google-auth-checks-an-id-tokens-audience-only-when-given, mozilla-django-oidc-creates-an-account-for-a-bearer-token, sign-in-apis-return-tokens-to-the-server-that-calls-them, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves, a-flaw-behind-a-setting-is-scored-as-if-it-is-set, a-client-secret-signs-an-answer-to-one-clients-token, only-a-secret-derived-key-is-one-clients-own, microsoft-graph-lists-the-signed-in-users-groups, zitadel-project-roles-belong-to-the-tokens-client, github-shows-a-client-id-header-it-does-not-describe, python-userinfo-helpers-also-take-a-plain-answer]
+      - https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats
+      - https://blog.github.com/engineering/platform-security/behind-githubs-new-authentication-token-formats/
+      - https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
+      - https://developer.github.com/changes/2020-02-14-deprecating-oauth-auth-endpoint/
+      - https://docs.github.com/en/enterprise-server@3.23/rest/oauth-authorizations/oauth-authorizations
+      - https://huggingface.co/docs/hub/security-tokens
+      - https://docs.gitlab.com/security/tokens/
+      - https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate?view=azure-devops
+      - https://docs.gitea.com/development/api-usage
+      - https://www.rfc-editor.org/rfc/rfc6750.html#section-1.2
+    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, python-clients-return-the-token-their-own-request-fetched, python-packages-hand-a-login-callback-the-requests-token, mozilla-django-oidc-verifies-userinfo-with-no-audience, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, python-clients-send-a-given-token-and-compare-no-client, social-core-compares-the-client-for-google-and-github, google-auth-checks-an-id-tokens-audience-only-when-given, mozilla-django-oidc-creates-an-account-for-a-bearer-token, sign-in-apis-return-tokens-to-the-server-that-calls-them, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves, a-flaw-behind-a-setting-is-scored-as-if-it-is-set, a-client-secret-signs-an-answer-to-one-clients-token, only-a-secret-derived-key-is-one-clients-own, microsoft-graph-lists-the-signed-in-users-groups, zitadel-project-roles-belong-to-the-tokens-client, github-shows-a-client-id-header-it-does-not-describe, python-userinfo-helpers-also-take-a-plain-answer, github-tells-hand-made-tokens-by-their-prefix, some-hand-made-prefixes-start-other-tokens-too, an-application-can-create-some-personal-tokens, a-bearer-token-works-for-whoever-holds-it]
   - id: python-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by

@@ -812,6 +812,46 @@ sources:
     title: "GitHub Docs, Getting started with the REST API (About the response code and headers, sample response)"
     url: https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api#about-the-response-code-and-headers
     date: 2026-11-26
+  - id: github-token-prefixes
+    title: "GitHub Docs, About authentication to GitHub (GitHub's token formats)"
+    url: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats
+    date: 2027-01-01
+  - id: github-token-formats-post
+    title: "The GitHub Blog, Behind GitHub's new authentication token formats"
+    url: https://blog.github.com/engineering/platform-security/behind-githubs-new-authentication-token-formats/
+    date: 2021-04-05
+  - id: github-personal-access-tokens
+    title: "GitHub Docs, Managing your personal access tokens"
+    url: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
+    date: 2027-01-01
+  - id: github-authorizations-removal
+    title: "GitHub Developer, Deprecating OAuth Authorization API (removal on November 13, 2020)"
+    url: https://developer.github.com/changes/2020-02-14-deprecating-oauth-auth-endpoint/
+    date: 2020-02-14
+  - id: github-enterprise-server-authorizations
+    title: "GitHub Enterprise Server 3.23 Docs, REST API endpoints for OAuth app authorizations (Create a new authorization)"
+    url: https://docs.github.com/en/enterprise-server@3.23/rest/oauth-authorizations/oauth-authorizations
+    date: 2027-01-01
+  - id: hugging-face-user-access-tokens
+    title: "Hugging Face Hub documentation, User access tokens (hf_ and hf_oauth_ tokens)"
+    url: https://huggingface.co/docs/hub/security-tokens
+    date: 2027-01-01
+  - id: gitlab-token-prefixes
+    title: "GitLab documentation, GitLab token overview (Impersonation tokens; Token prefixes)"
+    url: https://docs.gitlab.com/security/tokens/
+    date: 2027-01-01
+  - id: azure-devops-personal-access-tokens
+    title: "Azure DevOps documentation, Use personal access tokens (the PAT lifecycle management API)"
+    url: https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate?view=azure-devops
+    date: 2026-09-21
+  - id: gitea-api-usage
+    title: "Gitea documentation, API usage (personal access tokens, Token API; the latest release's page, 29.0.0 when read, and the 1.27 page at docs.gitea.com/1.27/development/api-usage)"
+    url: https://docs.gitea.com/development/api-usage
+    date: 2027-01-01
+  - id: rfc-6750
+    title: "RFC 6750: The OAuth 2.0 Authorization Framework: Bearer Token Usage, October 2012 (section 1.2, Terminology: Bearer Token)"
+    url: https://www.rfc-editor.org/rfc/rfc6750.html#section-1.2
+    date: 2027-01-01
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -1588,6 +1628,47 @@ findings:
       `aud`, `iss` and `exp` only where they are there.
     confidence: evidenced
     sources: [openid-client-5-7-1-userinfo]
+  - id: github-tells-hand-made-tokens-by-their-prefix
+    claim: >-
+      GitHub documents a prefix for each kind of token: `ghp_` and `github_pat_`
+      for the personal access tokens a user creates in their settings, `gho_`
+      for an OAuth app's and `ghu_` for a GitHub App's user access token. Many
+      of its older tokens were 40 hex digits, which tell no kind. Its
+      Authorizations API, through which an integration holding the user's
+      password could create a personal access token, was announced to answer
+      every call on GitHub.com with a 404 from 2020-11-13. The REST API
+      reference of Enterprise Server 3.23 still lists it, under a notice that it
+      is closing down.
+    confidence: evidenced
+    sources: [github-token-prefixes, github-token-formats-post, github-personal-access-tokens, github-authorizations-removal, github-enterprise-server-authorizations]
+  - id: some-hand-made-prefixes-start-other-tokens-too
+    claim: >-
+      Hugging Face shows a user's own token as `hf_` and an OAuth access token
+      as `hf_oauth_`, so a test for `hf_` passes both. GitLab lists `glpat-` for
+      personal, impersonation, project and group access tokens alike, and an
+      impersonation token can be created only by an administrator, for a user.
+    confidence: evidenced
+    sources: [hugging-face-user-access-tokens, gitlab-token-prefixes]
+  - id: an-application-can-create-some-personal-tokens
+    claim: >-
+      Azure DevOps documents an API that creates a user's personal access token
+      on a Microsoft Entra access token from a user-delegated flow with the
+      `vso.pats` scope, which an application the user granted that scope can
+      hold, by the module's reading. Gitea's current documentation describes a
+      personal access token created with an OAuth2 access token; its page for
+      1.27 still asks for the user's password there. So a token a provider calls
+      personal is not always one its user made.
+    confidence: evidenced
+    sources: [azure-devops-personal-access-tokens, gitea-api-usage]
+  - id: a-bearer-token-works-for-whoever-holds-it
+    claim: >-
+      RFC 6750 defines a bearer token as one that any party in possession of it
+      can use in any way that any other party in possession of it can. So a
+      session that only sends the caller's own token back to its provider gives
+      that caller nothing they could not already do with it, by the module's
+      reading.
+    confidence: directional
+    sources: [rfc-6750]
   - id: advisories-report-sign-ins-that-skip-the-tokens-client
     claim: >-
       Published advisories report this defect as a vulnerability: Open WebUI's
@@ -2046,19 +2127,21 @@ as published; the sources cited at a release tag, dated as that release: the
 `libxmljs2` source at `v0.37.0`, each the latest release on npm when read, and
 libxml2's header at `v2.15.4`, its latest release when read; and Cloudflare's
 example, dated as its page was last modified. The RFCs carry only a month, given
-in their titles, so they are dated as read. No source is a dated blog post. The
-first checks added after the module was published were drafted on 2026-11-26
-from sources re-read that day; later ones give their own dates. The expiry
-form's fixed verification time and large clock tolerance were drafted on
-2026-11-28, from RFC 7519, `jose`'s `JWTVerifyOptions` page and the
-`jsonwebtoken` README re-read that day, and `jsonwebtoken`'s `verify.js` at
-`v9.0.3`. The XML check's validation and attribute-defaulting options were
-drafted on 2026-11-28, from libxml2's header at `v2.15.4`, the libxml2 2.9.9
-copy under `libxmljs2`'s `vendor/libxml` at `v0.37.0`, and both libraries'
-option mappings re-read that day. The `libxmljs` `preserveWhitespace` form and
-the exclusion of a flag an option removes were drafted on 2026-11-30, from
-`libxmljs`'s `lib/parse.ts` and `lib/types.ts` at `v1.0.11` and the libxml2
-2.9.12 copy under its `vendor` at the same tag, read that day.
+in their titles, so they are dated as read. The only dated blog posts are
+GitHub's own two, on its older token formats and on the removal of its
+Authorizations API, dated as published. The first checks added after the module
+was published were drafted on 2026-11-26 from sources re-read that day; later
+ones give their own dates. The expiry form's fixed verification time and large
+clock tolerance were drafted on 2026-11-28, from RFC 7519, `jose`'s
+`JWTVerifyOptions` page and the `jsonwebtoken` README re-read that day, and
+`jsonwebtoken`'s `verify.js` at `v9.0.3`. The XML check's validation and
+attribute-defaulting options were drafted on 2026-11-28, from libxml2's header
+at `v2.15.4`, the libxml2 2.9.9 copy under `libxmljs2`'s `vendor/libxml` at
+`v0.37.0`, and both libraries' option mappings re-read that day. The `libxmljs`
+`preserveWhitespace` form and the exclusion of a flag an option removes were
+drafted on 2026-11-30, from `libxmljs`'s `lib/parse.ts` and `lib/types.ts` at
+`v1.0.11` and the libxml2 2.9.12 copy under its `vendor` at the same tag, read
+that day.
 
 The TLS check was read at Node's `v24.24.0` tag, the TLS, HTTPS, HTTP/2 and
 command-line documentation, the source that sets a context's groups and the
@@ -2124,9 +2207,14 @@ were then corrected together, approved the same way, to pass uses shown safe and
 to report forms they had missed, read on 2026-12-31 in the source of the
 libraries the `evidence` names and in the documentation of Supabase, Clerk,
 Firebase, Amazon Cognito, Auth0, Keycloak and Microsoft Entra, with OpenID
-Connect Back-Channel Logout for a session ended. A provider page that shows when
-it was last updated is dated so, each library source and advisory as published,
-and the rest as read. How each was narrowed is below.
+Connect Back-Channel Logout for a session ended. The check of the token's client
+was then corrected, approved the same way, to pass a path that takes only
+hand-made tokens and a session that gives nothing its caller's own token does
+not, and to leave a product's own API in another repository unresolved, read on
+2027-01-01 in the documentation of GitHub, Hugging Face, GitLab, Azure DevOps
+and Gitea and in RFC 6750. A provider page that shows when it was last updated
+is dated so, each library source and advisory as published, and the rest as
+read. How each was narrowed is below.
 
 The list of quantum-vulnerable algorithms was read at Node's `v24.24.0` crypto
 and Web Crypto documentation, the sources of `jsonwebtoken` v9.0.3, `jose`
@@ -2656,21 +2744,22 @@ public repositories.
   for three things, a token the caller supplies, a request that sends it, and a
   session, token or account given out on the answer. It covers plain OAuth
   profile endpoints as well as OpenID Connect's, since RFC 6749 describes the
-  attack for OAuth itself. What clears a case is the provider's own word on the
-  token's client, compared with this application's; the providers that give it
-  are named with their fields, since the endpoint that gives the word is often
-  called and its client left unread. GitHub's check is read as needing no
-  comparison, because the application's id and secret choose the client it asks
-  about; its page does not say so outright, and its answer holds a `client_id` a
-  caller can compare. An ID token clears a case where the user is taken from it,
-  or where the answer is tied to it. Among the things that look like a check and
-  are not are a status or `active` read alone, a client id configured and never
-  used, and a comparison that an empty setting skips, as Open WebUI's fix does
-  until its list is set. `appsecret_proof` is listed because no page read says
-  it refuses another app's token, and `state` is named beside the redirect
-  because RFC 9700 says it does not help against a replaced access token. A
-  provider that names no client is reported all the same, since the attack works
-  there too, and the remedy is another flow. The user ids some providers
+  attack for OAuth itself. One thing that clears a case is the provider's own
+  word on the token's client, compared with this application's; the providers
+  that give it are named with their fields, since the endpoint that gives the
+  word is often called and its client left unread. GitHub's check is read as
+  needing no comparison, because the application's id and secret choose the
+  client it asks about; its page does not say so outright, and its answer holds
+  a `client_id` a caller can compare. An ID token clears a case where the user
+  is taken from it, or where the answer is tied to it. Among the things that
+  look like a check and are not are a status or `active` read alone, a client id
+  configured and never used, and a comparison that an empty setting skips, as
+  Open WebUI's fix does until its list is set. `appsecret_proof` is listed
+  because no page read says it refuses another app's token, and `state` is named
+  beside the redirect because RFC 9700 says it does not help against a replaced
+  access token. A provider that names no client is reported all the same, unless
+  an exemption below clears the case or leaves it unresolved, since the attack
+  works there too, and the remedy is another flow. The user ids some providers
   document as unique to each application are exempt, since another application's
   token then brings an id that matches no one here, but only where nothing else
   is matched on: an email reaches the same account from any application. LINE's
@@ -2692,10 +2781,32 @@ public repositories.
   token was issued to; the JWT checks, which read an answer the code decodes,
   name the one a key derived from the client secret opens. `openid-client`'s own
   `sub` comparison is named with what it needs, since the subject it is given
-  can be the answer's own or the request's, which proves nothing. **Severity
-  `high`**, matching the claims check's audience form: the attacker needs a
-  token the provider issued for the victim, which any other application of that
-  provider holds once the victim signs in to it.
+  can be the answer's own or the request's, which proves nothing. A path that
+  takes only a kind of token the user makes by hand, which no application is
+  given or can create or renew, is exempt, since no other application was issued
+  one. That GitHub's `ghp_` and `github_pat_` tokens are of that kind is this
+  module's reading of pages that give each kind its own prefix; none says it in
+  those words. A documented prefix has to tell the kind, because calling the
+  value a personal access token checks nothing and because some prefixes also
+  start a token the user did not make. The provider must also document no way
+  for an application to create or renew one, because some providers let an
+  application create one. For GitHub's two prefixes the words name GitHub.com
+  alone, since Enterprise Server 3.23 still lists, as closing down, a call that
+  creates such a token from the user's password. A session that gives nothing
+  its caller's own token does not is exempt too, because whoever holds that
+  token already has what the session gives, or could have it as anyone can;
+  anything kept here that is found, opened or given by a user, email, group,
+  role or tenant the answer names ends that. An API of the product's own that
+  issues the caller's token itself, and whose source is in another repository,
+  leaves the case unresolved unless something else clears it, because only that
+  source shows whether another application can register a client there. One that
+  people sign in to other products through, or that a general OAuth or OpenID
+  Connect client reaches by a configured URL, is still reported unless something
+  else clears it. None of these clears a decode the JWT checks read, where the
+  claims may be ones the caller wrote. **Severity `high`**, matching the claims
+  check's audience form: the attacker needs a token the provider issued for the
+  victim, which any other application of that provider holds once the victim
+  signs in to it.
 - **A secret compared by plain equality.** `===` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -2842,6 +2953,10 @@ lockfile it rests on are read where they are.
   for a client the request names is read by neither where the code decodes it
   unverified: the signature check passes it, as it passes any token of the
   server's own request, and the claims check reads only a verify.
+- **A token its user made by hand and then gave to someone else**, who can sign
+  in with it here. The client check named here passes a path that takes only
+  hand-made tokens, told by a documented prefix, since no application was issued
+  one.
 - **A caller who names their own identity**, by an id or email the server takes
   with no token checked at all, which is a different defect.
 - **A hash or key derivation that ignores input past a length limit**, such

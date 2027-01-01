@@ -988,6 +988,76 @@ def provider_login():
     return "", 204
 ```
 
+**Bad, a hand-made token by name alone.** The form asks for a personal access
+token, but the server takes any GitHub token. That includes one GitHub gave
+another application, and whoever runs that application can sign in here as its
+user:
+
+```python
+@app.post("/login/token")
+def token_login():
+    token = request.json["personal_access_token"]
+    answer = requests.get(
+        "https://api.github.com/user",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10,
+    )
+    answer.raise_for_status()
+    session["user"] = answer.json()["id"]
+    return "", 204
+```
+
+**Good, a hand-made token.** The same sign-in, but the server first refuses
+every token that does not start with a prefix GitHub.com documents for the
+tokens its users make:
+
+```python
+    token = request.json["personal_access_token"]
+    if not token.startswith(("ghp_", "github_pat_")):
+        abort(401)
+```
+
+**Good, a session that only carries the token.** The sign-in takes any GitHub
+token, but the session holds only that token and the user's GitHub name. All it
+opens is a request that sends the token back to GitHub, so nobody gets more here
+than the token already gives them. The name is only shown to the caller:
+
+```python
+# Flask's own session cookie is signed but readable, so the token is kept in
+# SESSIONS, a server-side store keyed by a random session id.
+@app.post("/login/token")
+def token_login():
+    token = request.json["token"]
+    answer = requests.get(
+        "https://api.github.com/user",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10,
+    )
+    answer.raise_for_status()
+    session_id = secrets.token_urlsafe(32)
+    SESSIONS[session_id] = {"token": token, "shown_name": answer.json()["login"]}
+    response = make_response("", 204)
+    response.set_cookie(
+        "session_id", session_id, httponly=True, secure=True, samesite="Lax"
+    )
+    return response
+
+
+# Only two things read the session: this route, and the page header, which
+# shows shown_name to the caller.
+@app.get("/repos")
+def list_repos():
+    current = SESSIONS.get(request.cookies.get("session_id"))
+    if current is None:
+        abort(401)
+    answer = requests.get(
+        "https://api.github.com/user/repos",
+        headers={"Authorization": f"Bearer {current['token']}"},
+        timeout=10,
+    )
+    return answer.json(), answer.status_code
+```
+
 ## python-security-defaults/secret-compared-by-plain-equality
 
 **Bad.** The webhook's signature header is compared with the MAC the server

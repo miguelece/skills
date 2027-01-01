@@ -16,6 +16,23 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2027-01-01 — software-evaluation (sign-ins no other application can use)
+
+- **Behaviour change.** In the Go, Python and TypeScript security defaults
+  modules, the check for a sign-in that accepts another application's access
+  token stops reporting two kinds of safe sign-in:
+  - one that takes only tokens the user makes by hand, told by a prefix the
+    provider documents, such as GitHub.com's `ghp_` and `github_pat_`. A prefix
+    that also starts an application's tokens, or only calling the value a
+    personal access token, is still reported;
+  - one whose session gives nothing the caller's own token does not, such as a
+    console that only sends the token back to its provider. It is still reported
+    where anything kept here opens by the user, email, group, role or tenant the
+    provider names.
+- **Behaviour change.** Where the token is checked by an API of the product's own
+  that issued it, and that API's source is in another repository, the check
+  leaves the case unresolved and names the API.
+
 ### 2027-01-01 — software-evaluation (access taken from a second token, client-secret answers)
 
 - **Behaviour change.** In the Go, Python and TypeScript security defaults

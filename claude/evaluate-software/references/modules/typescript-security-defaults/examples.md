@@ -1138,6 +1138,65 @@ app.post("/login/provider", async (req, res) => {
 });
 ```
 
+**Bad, a hand-made token by name alone.** The form asks for a personal access
+token, but the server takes any GitHub token. That includes one GitHub gave
+another application, and whoever runs that application can sign in here as its
+user:
+
+```typescript
+app.post("/login/token", async (req, res) => {
+  const token = req.body.personalAccessToken;
+  const answer = await fetch("https://api.github.com/user", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const user = await answer.json();
+  req.session.userId = user.id;
+  res.sendStatus(204);
+});
+```
+
+**Good, a hand-made token.** The same sign-in, but the server first refuses
+every token that does not start with a prefix GitHub.com documents for the
+tokens its users make:
+
+```typescript
+  const token = req.body.personalAccessToken;
+  if (typeof token !== "string" || !/^(ghp_|github_pat_)/.test(token)) {
+    return res.sendStatus(401);
+  }
+```
+
+**Good, a session that only carries the token.** The sign-in takes any GitHub
+token, but the session holds only that token and the user's GitHub name. All it
+opens is a request that sends the token back to GitHub, so nobody gets more here
+than the token already gives them. The name is only shown to the caller:
+
+```typescript
+// The session is kept on the server and found by a random id in the cookie.
+app.post("/login/token", async (req, res) => {
+  const token = req.body.token;
+  const answer = await fetch("https://api.github.com/user", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const user = await answer.json();
+  req.session.token = token;
+  req.session.shownName = user.login;
+  res.sendStatus(204);
+});
+
+// Only two things read the session: this route, and the page header, which
+// shows shownName to the caller.
+app.get("/repos", async (req, res) => {
+  if (!req.session.token) return res.sendStatus(401);
+  const answer = await fetch("https://api.github.com/user/repos", {
+    headers: { Authorization: `Bearer ${req.session.token}` },
+  });
+  res.status(answer.status).json(await answer.json());
+});
+```
+
 ## typescript-security-defaults/secret-compared-by-plain-equality
 
 **Bad.** The webhook's signature header is compared with the HMAC the
