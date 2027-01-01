@@ -1935,9 +1935,11 @@ SDKs' own pages and the source of the libraries the `evidence` names. The
 unverified-parse check was then corrected, approved the same way, to report a
 protection that ships off and fails once it is turned on, read in the CVSS 3.1
 user guide and the two advisories the finding on such a setting cites, and to
-say which files are a declared start. A provider page that shows when it was
-last updated is dated so, each library source and advisory as published, and the
-rest as read.
+say which files are a declared start. The long conditions of the three token
+checks then moved to `token-rules.md`, approved the same way, with no verdict
+meant to change; a condition there is part of the `evidence` that names it. A
+provider page that shows when it was last updated is dated so, each library
+source and advisory as published, and the rest as read.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -2236,10 +2238,10 @@ repositories.
   addition, while its default response is plain JSON trusted on that check
   alone. A response traced to the server's own request there is therefore tied
   to the issuer, and one traced to the request, such as one a browser posts, is
-  still reported. The `evidence` names its conditions by reference to the
-  token-endpoint case's, so one list governs both channels. The response's `sub`
-  is not required to match the ID token's: that comparison guards against a
-  response about another user, not a forged one. The exemption also asks whose
+  still reported. Its conditions are named in `token-rules.md` by reference to
+  the token-endpoint case's, so one list governs both channels. The response's
+  `sub` is not required to match the ID token's: that comparison guards against
+  a response about another user, not a forged one. The exemption also asks whose
   access token fetched the response, since the channel shows who answered and
   not whom the token was issued to: a backend that forwards a token the caller
   sent accepts one issued to any other application of the provider. It holds
@@ -2279,26 +2281,25 @@ repositories.
   that such a claim may grant access unverified. `go-oidc`'s `Provider.UserInfo`
   verifies a signed response itself, so this check does not report it, and the
   check of the token's client asks whose token it was given. The claims check
-  states the same condition in the same words, because each check is applied on
-  its own; where a response to a caller's token is decoded unverified, this
-  check reports it at `critical`, and where it is verified, the claims check
-  reports it at `high`, a split accepted as the price of leaving neither path
-  unread. A function that splits a token on `.` and base64-decodes its payload
-  is the library-free form of the parses named, since `golang-jwt/jwt`'s own
-  unverified parse is that split and decode, and CodeQL's model reads library
-  calls and no hand-written form, so the check reports it under the same trace.
-  The trace, and the exemption for claims only logged or displayed, or stored
-  only to say who did something where another check let the request in, which
-  grants nothing until code reads that name to give access, keep an ordinary
-  base64 decode quiet. Such a function often checks the signature by hand first,
-  an HMAC compared with `hmac.Equal` or a public key's verify, refusing a
-  mismatch; when the signed input holds the segment the claims are decoded from,
-  or the bytes decoded from it, that ties the claims to the key holder as a
-  library verify does, so it counts as the verifying parse, except on a branch
-  that skips it, while a check over input without that segment ties nothing the
-  decision reads. **Severity `critical`**, the siblings' and
-  `jwt-algorithm-not-pinned`'s: a token the attacker wrote is accepted with any
-  identity they chose.
+  reads the same condition, from the parts of `token-rules.md` that both checks
+  name; where a response to a caller's token is decoded unverified, this check
+  reports it at `critical`, and where it is verified, the claims check reports
+  it at `high`, a split accepted as the price of leaving neither path unread. A
+  function that splits a token on `.` and base64-decodes its payload is the
+  library-free form of the parses named, since `golang-jwt/jwt`'s own unverified
+  parse is that split and decode, and CodeQL's model reads library calls and no
+  hand-written form, so the check reports it under the same trace. The trace,
+  and the exemption for claims only logged or displayed, or stored only to say
+  who did something where another check let the request in, which grants nothing
+  until code reads that name to give access, keep an ordinary base64 decode
+  quiet. Such a function often checks the signature by hand first, an HMAC
+  compared with `hmac.Equal` or a public key's verify, refusing a mismatch; when
+  the signed input holds the segment the claims are decoded from, or the bytes
+  decoded from it, that ties the claims to the key holder as a library verify
+  does, so it counts as the verifying parse, except on a branch that skips it,
+  while a check over input without that segment ties nothing the decision reads.
+  **Severity `critical`**, the siblings' and `jwt-algorithm-not-pinned`'s: a
+  token the attacker wrote is accepted with any identity they chose.
 - **A Go parse whose failure is ignored.** `golang-jwt/jwt` returns the decoded
   claims beside every error, so a parse with a `nil` key function, or one whose
   error is dropped, gives the code what `ParseUnverified` gives. It joins that
@@ -2425,59 +2426,58 @@ repositories.
   server's own secret goes with the request, or a page that signed the user in
   to another client could pass its code here. The channel, a sign-in call to the
   provider's own API or the application's own, and a URL's tenant are judged as
-  the signature check judges them, in the same words, since each check is
-  applied on its own. The clients an ID token's audience is accepted for must
-  stand in a list no user can add to, or anyone could add the client the token
-  was issued to, and that ID token's own verify is still read by this check
-  where only its `at_hash` is used. A signed UserInfo response the server
-  fetched itself is exempt the same way and under the same conditions, under
-  every form, as long as the access token that fetched it is the server's own or
-  is shown to be issued for this application, the condition the signature check
-  states: no one presents such a response, or the code has refused any fetched
-  with another application's token. A response to a token the caller sent is
-  presented by that caller, so it is reported, the attack this check's audience
-  form exists for. OpenID Connect lists no `aud` or `exp` check among the steps
-  that validate a UserInfo response, but has a signed one's `aud` be or include
-  the client's own id, so skipping that comparison departs from the
-  specification's letter only where the server's own token leaves no attack in
-  reach. An OpenID Connect `id_token_hint` read at the provider's logout
-  endpoint with its expiry unchecked is exempt when its signature, issuer and
-  audience are still checked: RP-Initiated Logout requires the provider to
-  validate that it issued the hint and has it accept one whose `exp` has passed,
-  and the hint's claims grant no identity or access, only choose the session to
-  end. In Go the issuer and audience are usually compared by hand, because
-  `golang-jwt/jwt`'s switch turns every claim check off together. A DPoP proof
-  whose creation time is held to 5 minutes is exempt under the first and second
-  forms, because RFC 9449 bounds a proof's age by `iat` or a nonce the server
-  issued and asks for no `exp`, and a proof is the client's demonstration, for
-  one request, that it holds a key, not a bearer token kept working after it
-  lapsed. The 5 minutes is the module's reading of the RFC's "seconds or
-  minutes", the same figure as the clock skew, not a number the RFC gives. A
-  back-channel logout token with its expiry unchecked is exempt on the same
-  bound and no other: its specification requires an `exp`, so skipping it with
-  nothing in its place is reported, but its claims only end sessions, and an
-  `iat` held to 5 minutes leaves no old one working; the provider signs that
-  `iat`, so only its age needs a bound, where a DPoP proof's sender writes its
-  own. Any other Security Event Token is exempt with no bound, because RFC 8417
-  advises its issuer to set no `exp`, and `go-oidc` refuses a token without one
-  unless told to skip the check. `go-oidc` and `google.golang.org/api/idtoken`
-  are named because their source settles what they check: a `go-oidc` verifier
-  refuses a token for another client, a lapsed one and another issuer's unless
-  its `Config` says to skip that, so only the skipping settings are forms, while
-  `idtoken` compares an audience only when given one, and always takes Google's
-  keys. `go-oidc`'s issuer stands for the key-set URL where the library uses it
-  to find the keys or to refuse another issuer's token, and not where
-  `NewVerifier` is told to skip that check, since it is then a label. An
-  expected audience read from the token itself compares the token with itself,
-  so it counts as none. A setting that turns one of these checks off is read by
-  the start the repository declares and then by the code's default, as the
-  signature check reads a setting, since a check that is off only in development
-  reaches no one. An audience a setting may leave empty is outside the check, an
-  option or a branch of the code that skips the audience only while it is empty
-  included, though not a comparison the code writes itself, which counts only
-  where a value that makes it run is shown, since one repository rarely shows
-  what a deployment sets. No scanner read covers the defect: `gosec` has no JWT
-  rule, and no CodeQL Go query reads claims.
+  the signature check judges them, by the parts of `token-rules.md` that both
+  checks name. The clients an ID token's audience is accepted for must stand in
+  a list no user can add to, or anyone could add the client the token was issued
+  to, and that ID token's own verify is still read by this check where only its
+  `at_hash` is used. A signed UserInfo response the server fetched itself is
+  exempt the same way and under the same conditions, under every form, as long
+  as the access token that fetched it is the server's own or is shown to be
+  issued for this application, the condition the signature check reads: no one
+  presents such a response, or the code has refused any fetched with another
+  application's token. A response to a token the caller sent is presented by
+  that caller, so it is reported, the attack this check's audience form exists
+  for. OpenID Connect lists no `aud` or `exp` check among the steps that
+  validate a UserInfo response, but has a signed one's `aud` be or include the
+  client's own id, so skipping that comparison departs from the specification's
+  letter only where the server's own token leaves no attack in reach. An OpenID
+  Connect `id_token_hint` read at the provider's logout endpoint with its expiry
+  unchecked is exempt when its signature, issuer and audience are still checked:
+  RP-Initiated Logout requires the provider to validate that it issued the hint
+  and has it accept one whose `exp` has passed, and the hint's claims grant no
+  identity or access, only choose the session to end. In Go the issuer and
+  audience are usually compared by hand, because `golang-jwt/jwt`'s switch turns
+  every claim check off together. A DPoP proof whose creation time is held to 5
+  minutes is exempt under the first and second forms, because RFC 9449 bounds a
+  proof's age by `iat` or a nonce the server issued and asks for no `exp`, and a
+  proof is the client's demonstration, for one request, that it holds a key, not
+  a bearer token kept working after it lapsed. The 5 minutes is the module's
+  reading of the RFC's "seconds or minutes", the same figure as the clock skew,
+  not a number the RFC gives. A back-channel logout token with its expiry
+  unchecked is exempt on the same bound and no other: its specification requires
+  an `exp`, so skipping it with nothing in its place is reported, but its claims
+  only end sessions, and an `iat` held to 5 minutes leaves no old one working;
+  the provider signs that `iat`, so only its age needs a bound, where a DPoP
+  proof's sender writes its own. Any other Security Event Token is exempt with
+  no bound, because RFC 8417 advises its issuer to set no `exp`, and `go-oidc`
+  refuses a token without one unless told to skip the check. `go-oidc` and
+  `google.golang.org/api/idtoken` are named because their source settles what
+  they check: a `go-oidc` verifier refuses a token for another client, a lapsed
+  one and another issuer's unless its `Config` says to skip that, so only the
+  skipping settings are forms, while `idtoken` compares an audience only when
+  given one, and always takes Google's keys. `go-oidc`'s issuer stands for the
+  key-set URL where the library uses it to find the keys or to refuse another
+  issuer's token, and not where `NewVerifier` is told to skip that check, since
+  it is then a label. An expected audience read from the token itself compares
+  the token with itself, so it counts as none. A setting that turns one of these
+  checks off is read by the start the repository declares and then by the code's
+  default, as the signature check reads a setting, since a check that is off
+  only in development reaches no one. An audience a setting may leave empty is
+  outside the check, an option or a branch of the code that skips the audience
+  only while it is empty included, though not a comparison the code writes
+  itself, which counts only where a value that makes it run is shown, since one
+  repository rarely shows what a deployment sets. No scanner read covers the
+  defect: `gosec` has no JWT rule, and no CodeQL Go query reads claims.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives

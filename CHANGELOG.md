@@ -16,6 +16,18 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2026-12-31 — software-evaluation (long conditions in files of their own)
+
+- **Behaviour change.** A check in `evaluate-software` can leave a long
+  condition to a named part of a file in its module. The skill opens that file
+  at the first place in the code that shows a call or request the check
+  describes, and hands its path to the subagent that verifies each candidate.
+- **Behaviour change.** The three token checks of the Go, Python and TypeScript
+  security defaults modules now work this way, each module with a
+  `token-rules.md`. A review of code with no token call reads about half the
+  words it did; one of code with such a call reads somewhat more. What the
+  checks report is meant to be the same.
+
 ### 2026-12-31 — software-evaluation (tokens verified with no audience)
 
 - **Behaviour change.** `jwt-claims-not-validated`, in the Go, Python and

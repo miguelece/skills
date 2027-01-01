@@ -15,7 +15,7 @@ references/modules/
     ├── module.yaml         # the header and the checks
     ├── research.md         # the module's own findings file
     ├── examples.md         # two examples per check, read on demand
-    └── ...                 # any guidance the checks need, loaded on demand
+    └── <name>.md           # a guidance file, where a check names a part of it
 ```
 
 - **`index.yaml`** holds one `modules:` list of module ids. Every id listed
@@ -154,7 +154,10 @@ reads `module.yaml` and not the findings file, and it may be a deeper link
 than the finding's source records.
 
 The `evidence` field is the check's verification rule: a finding that cannot
-show it is not reported. The severity scale is the report schema's, mapped to
+show it is not reported. It keeps every form, the code shape that makes a
+place a candidate, and may leave a long condition to a part of a guidance
+file, named as `file.md#part`, as *Guidance files* says. A part it names is
+part of it. The severity scale is the report schema's, mapped to
 SARIF levels there.
 
 A case a check's `evidence` names as unresolved is recorded in the report's
@@ -196,9 +199,9 @@ and what they do not cover.
 
 `examples.md` holds worked examples of the module's checks: one section per
 check, so a reader can see each defect before judging a finding of it. It is
-read on demand, like any other guidance file, when a check's `statement` or
-`evidence` leaves a case unclear; the router does not load it with the
-checks.
+read on demand, when a check's `statement` or `evidence` leaves a case
+unclear; the router does not load it with the checks, and no check names a
+part of it.
 
 - **One section per check id.** Each section's heading is a level-two
   heading holding the check's full id, `<module-id>/<name>`, and nothing
@@ -224,6 +227,37 @@ A heading inside a fenced code block is code, not a section. Every module
 carries the file: a module without it is refused, as one without
 `research.md` is.
 
+## Guidance files
+
+A guidance file holds the conditions of a module's checks that are too long to
+read beside the forms they decide, and the ones that several checks share. It
+is a Markdown file beside `module.yaml`, named for what it holds, such as
+`token-rules.md`. Most modules need none.
+
+- **A check keeps its forms; a long condition moves.** A reviewer who has only
+  the check must still find every place that could show the defect, so a form
+  never stands in a guidance file alone. The check says in a few words what a
+  moved condition is about, names the part that holds it, and says that a place
+  is decided only after the parts it names are read.
+- **A part is a level-two heading** holding a kebab-case id and nothing else,
+  which stands once in its file, such as `## declared-starts`.
+- **A check names a part in its `evidence`**, in backticks, as
+  `token-rules.md#declared-starts`. A part names another part of its own file
+  as `#declared-starts`. What a part names belongs to every check that reaches
+  it. A sentence that sends the reader away from a part does not write its
+  name so, and the text before a file's first part names none.
+- **Every name leads somewhere, and every part is reached.** A check names
+  only files and parts the module holds; each part is named by a check, or by
+  a part that a check reaches; and no guidance file goes unnamed.
+- **The file is opened when a check needs it**: at the first place in the code
+  that shows what the check describes, before that place is kept or dropped.
+  The subagent that verifies candidates is given its path.
+- **`evidence` that holds a list is written `|-`**, which keeps its lines.
+
+A condition read from a part carries the same force as one in the `evidence`.
+That holds for an unresolved case and for a version gate too: where the version
+is read may stand in a part the check reaches.
+
 ## How the contract is checked
 
 A static contract suite in the authoring repository checks every module
@@ -232,7 +266,10 @@ check with a rationale and an external reference, a findings file citing at
 least one dated source, checks and findings linked both ways (each check's
 `findings` naming only ids its `research.md` records, and each finding there
 cited by some check), an examples file with a section for each check, in
-the checks' order, and none for anything else, no link out of the module and
-no home path, unique module and check ids, an index that matches the
-directories both ways, and each check whose `evidence` names a version gate
-naming where the version is read and what is reported when it cannot be read.
+the checks' order, and none for anything else, each guidance file and part
+that a check names present, each part id kebab-case and written once in its
+file, no part that no check reaches and no guidance file that no check names,
+no link out of the module and no home path, unique module and check ids, an
+index that matches the directories both ways, and each check whose `evidence`,
+read with the parts it reaches, names a version gate naming where the version
+is read and what is reported when it cannot be read.

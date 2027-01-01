@@ -1727,9 +1727,12 @@ SDKs' own pages and the source of the libraries the `evidence` names. The
 unverified-decode check was then corrected, approved the same way, to report a
 protection that ships off and fails once it is turned on, read in the CVSS 3.1
 user guide and the two advisories the finding on such a setting cites, and to
-say which files are a declared start. A provider page that shows when it was
-last updated is dated so, each library source and advisory as published, and the
-rest as read. How each was narrowed is below.
+say which files are a declared start. The long conditions of the three token
+checks then moved to `token-rules.md`, approved the same way, with no verdict
+meant to change; a condition there is part of the `evidence` that names it. A
+provider page that shows when it was last updated is dated so, each library
+source and advisory as published, and the rest as read. How each was narrowed is
+below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
@@ -2019,9 +2022,9 @@ repositories.
   that check alone. A response traced to the server's own request to the
   userinfo endpoint is therefore tied to the issuer, which is what the
   `rationale` says is missing, and one traced to the request, such as one a
-  browser posts, is still reported. The `evidence` names its conditions by
-  reference to the token-endpoint case's, read with the userinfo request and URL
-  in their place, so one list governs both channels and a later change to it
+  browser posts, is still reported. Its conditions are named in `token-rules.md`
+  by reference to the token-endpoint case's, read with the userinfo request and
+  URL in their place, so one list governs both channels and a later change to it
   reaches both. A userinfo URL taken from a discovery document leaves the case
   unresolved, as a token URL does. The response's `sub` is not required to match
   the ID token's: that comparison guards against a response about another user,
@@ -2063,8 +2066,8 @@ repositories.
   too once the code compares its audience. A role or group read from an access
   token decoded that way is still reported, though the provider accepted the
   token, since no source read says that such a claim may grant access
-  unverified. The claims check states the same condition in the same words,
-  because each check is applied on its own; where a response to a caller's token
+  unverified. The claims check reads the same condition, from the parts of
+  `token-rules.md` that both checks name; where a response to a caller's token
   is decoded unverified, this check reports it at `critical`, and where it is
   verified, the claims check reports it at `high`, a split accepted as the price
   of leaving neither path unread. Some packages feed the request's token into a
@@ -2208,26 +2211,26 @@ repositories.
   goes with the request, or a page that signed the user in to another client
   could pass its code here. The channel, a sign-in call to the provider's own
   API or the application's own, and a URL's tenant are judged as the signature
-  check judges them, in the same words, since each check is applied on its own.
-  The clients an ID token's audience is accepted for must stand in a list no
-  user can add to, or anyone could add the client the token was issued to, and
-  that ID token's own verify is still read by this check where only its
-  `at_hash` is used. A signed UserInfo response the server fetched itself from
-  the userinfo endpoint is exempt the same way, under every form and the same
-  conditions, as long as the access token that fetched it is the server's own or
-  is shown to be issued for this application, the condition the signature check
-  states: no one presents such a response, or the code has refused any fetched
-  with another application's token. A response to a token the caller sent is
-  presented by that caller, so it is reported, the attack this check's audience
-  form exists for. OpenID Connect lists no `aud` or `exp` check among the steps
-  that validate a UserInfo response, but has a signed one's `aud` be or include
-  the client's own id, so skipping that comparison departs from the
-  specification's letter only where the server's own token leaves no attack in
-  reach. Exempting its unverified decode while reporting a verifying one with
-  the audience off would be the disagreement the two checks avoid. A decode no
-  path can reach, because every one before it in its function returns or raises,
-  accepts no token, so nothing the `rationale` names can happen there and it is
-  not reported; dead code is a maintainability question, not this defect.
+  check judges them, by the parts of `token-rules.md` that both checks name. The
+  clients an ID token's audience is accepted for must stand in a list no user
+  can add to, or anyone could add the client the token was issued to, and that
+  ID token's own verify is still read by this check where only its `at_hash` is
+  used. A signed UserInfo response the server fetched itself from the userinfo
+  endpoint is exempt the same way, under every form and the same conditions, as
+  long as the access token that fetched it is the server's own or is shown to be
+  issued for this application, the condition the signature check reads: no one
+  presents such a response, or the code has refused any fetched with another
+  application's token. A response to a token the caller sent is presented by
+  that caller, so it is reported, the attack this check's audience form exists
+  for. OpenID Connect lists no `aud` or `exp` check among the steps that
+  validate a UserInfo response, but has a signed one's `aud` be or include the
+  client's own id, so skipping that comparison departs from the specification's
+  letter only where the server's own token leaves no attack in reach. Exempting
+  its unverified decode while reporting a verifying one with the audience off
+  would be the disagreement the two checks avoid. A decode no path can reach,
+  because every one before it in its function returns or raises, accepts no
+  token, so nothing the `rationale` names can happen there and it is not
+  reported; dead code is a maintainability question, not this defect.
   `google.oauth2.id_token` is named beside the audience branch because its
   source settles it: the verify fixes Google's keys, so no key-set URL has to be
   shown, and compares an audience only when given one, except that

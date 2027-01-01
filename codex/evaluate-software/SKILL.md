@@ -23,7 +23,9 @@ router; the knowledge lives in the modules.
 ## The contracts
 
 - **What a module is**: `references/module-contract.md`. Read it before
-  loading a module, and never load a file a module's header does not reach.
+  loading a module. Load no file of a module that step 2 did not choose, and
+  of a chosen one read `module.yaml` first: step 3 says when a check needs
+  another file, such as a guidance file that it names a part of.
 - **What a run writes**: `references/report.schema.yaml`, one report per run.
   Readers of an evaluation read that report and nothing else, so every module
   loaded or skipped, and why, goes in it.
@@ -119,6 +121,14 @@ Decide the input kind and the phases before reading any module.
 For each loaded module, now read its `checks`, and open any other file of
 the module only when a check needs it.
 
+**A check that names a part of a file needs that file.** A check's `evidence`
+may leave a condition to a guidance file of its module, and name the part that
+holds it, written `file.md#part`. Open the file at the first place in the code
+that shows a call or a request the check describes. Before deciding whether a
+place is the defect, and before dropping it, read each part that the check
+names, and each part that those name as `#part` in the same file. A named part
+belongs to the check's `evidence`, wherever this skill says `evidence`.
+
 **Start from a prior report, when there is one.** One run finds only part of
 what repeated runs find. When the user gives a prior report for the same
 target, or names where earlier runs wrote theirs, read its `input.scope` and
@@ -134,11 +144,12 @@ another target is not a prior report, and is not read.
 **Split the finding of a `repository` by file set.** One context may not hold
 a whole repository, and the checks left for last then go unread. Group the
 loaded static modules by the files their checks read, such as a test suite in
-one group and the production code in another, and start one fresh subagent
-per group to find its candidates. Give each its modules, the scope and what a
-prior report left unexamined. It runs every check of its modules by items 1
-and 5, and returns its candidates and its `coverage` entries. Item 2 starts
-once every finder has returned, and takes every group's candidates together.
+one group and the production code in another, and start one fresh subagent per
+group to find its candidates. Give each its modules, the scope, what a prior
+report left unexamined, and the rule above on a check that names a part of a
+file. It runs every check of its modules by that rule and by items 1 and 5,
+and returns its candidates and its `coverage` entries. Item 2 starts once
+every finder has returned, and takes every group's candidates together.
 
 - **One group** starts no extra subagent: the running agent finds the
   candidates itself.
@@ -156,17 +167,18 @@ once every finder has returned, and takes every group's candidates together.
    would show is a candidate.
 2. **Verify before recording.** Once every check has run, hand the run's
    candidates and their checks, and nothing else, to one fresh subagent per
-   run: each candidate's location and what was seen there, and its check's
-   id and `evidence` rule, but not why it looked like a defect. The subagent
-   reopens the code at each location, or the design document at each
-   section, and tries to disprove each candidate separately against its
-   check's `evidence` rule. For each candidate it confirms, it returns what
-   it read for each element that rule asks for. A candidate it disproves is
-   dropped, not recorded at a lower confidence; one it can neither confirm
-   nor disprove goes to item 4. The agent that found the candidates never
-   confirms its own candidates. A run with no candidates starts no
-   subagent. Where no subagent can be started, the run starts none and
-   verifies nothing: the agent that found the candidates does not verify
+   run: each candidate's location and what was seen there, and its check's id
+   and `evidence` rule, with the path of each file that the rule names a part
+   of, but not why it looked like a defect. The subagent reads the parts the
+   rule names, and the parts those name, reopens the code at each location, or
+   the design document at each section, and tries to disprove each candidate
+   separately against its check's `evidence` rule. For each candidate it
+   confirms, it returns what it read for each element that rule asks for. A
+   candidate it disproves is dropped, not recorded at a lower confidence; one
+   it can neither confirm nor disprove goes to item 4. The agent that found
+   the candidates never confirms its own candidates. A run with no candidates
+   starts no subagent. Where no subagent can be started, the run starts none
+   and verifies nothing: the agent that found the candidates does not verify
    them in the subagent's place, and every candidate goes to item 4.
 3. Record each verified finding in `findings`:
    - `findings.module` and `findings.check`, the check id as the module
@@ -318,24 +330,26 @@ sandbox of its own, so the isolation approved in item 3 and the ask in item
    readiness: it runs to its exit, and its record carries no `ready`.
 7. **Run each loaded dynamic module's checks** against the running
    application, from outside it, or against the declared test command's
-   runs, as each check's `evidence` asks. Each place a check's defect shows
-   is a candidate.
+   runs, as each check's `evidence` asks, opening a file that it names a part
+   of by the rule that opens step 3. Each place a check's defect shows is a
+   candidate.
    **Verify before recording.** Once every dynamic check has run, hand the
    phase's candidates and their checks, and nothing else, to one fresh
    subagent of its own: each candidate's `command` or request, its recorded
-   output, and its check's id and `evidence` rule, but not why it looked
-   like a defect. The subagent cannot re-observe a process, so it reads that
-   output and tries to disprove each candidate separately against its
-   check's `evidence` rule. A candidate it disproves is dropped; one it can
-   neither confirm nor disprove goes in `unresolved` with its `module`, its
-   `check`, its `location`, `phase` `dynamic`, and in `reason` what it could
-   not decide. The agent that found the candidates never confirms its own
-   candidates. A dynamic phase with no candidates starts no subagent. Where
-   no subagent can be started, the phase starts none and verifies nothing:
-   the agent that found the candidates does not verify them in the
-   subagent's place, and each candidate goes in `unresolved` with its
-   `module`, its `check`, its `location`, `phase` `dynamic`, and in
-   `reason` that no subagent could be started to verify it.
+   output, and its check's id and `evidence` rule, with the path of each file
+   that the rule names a part of, but not why it looked like a defect. The
+   subagent cannot re-observe a process, so it reads the parts the rule names,
+   and the parts those name, reads that output and tries to disprove each
+   candidate separately against its check's `evidence` rule. A candidate it
+   disproves is dropped; one it can neither confirm nor disprove goes in
+   `unresolved` with its `module`, its `check`, its `location`, `phase`
+   `dynamic`, and in `reason` what it could not decide. The agent that found
+   the candidates never confirms its own candidates. A dynamic phase with no
+   candidates starts no subagent. Where no subagent can be started, the phase
+   starts none and verifies nothing: the agent that found the candidates does
+   not verify them in the subagent's place, and each candidate goes in
+   `unresolved` with its `module`, its `check`, its `location`, `phase`
+   `dynamic`, and in `reason` that no subagent could be started to verify it.
    Record each verified finding with `findings.phase`: `dynamic`, and in
    `findings.dynamic` the `command` or request that exercised it, what was
    `observed` and what was `expected`, and `findings.location.churn` as in

@@ -1603,9 +1603,11 @@ and the source of the libraries the `evidence` names. The unverified-decode
 check was then corrected, approved the same way, to report a protection that
 ships off and fails once it is turned on, read in the CVSS 3.1 user guide and
 the two advisories the finding on such a setting cites, and to say which files
-are a declared start. A provider page that shows when it was last updated is
-dated so, each library source and advisory as published, and the rest as read.
-How each was narrowed is below.
+are a declared start. The long conditions of the three token checks then moved
+to `token-rules.md`, approved the same way, with no verdict meant to change; a
+condition there is part of the `evidence` that names it. A provider page that
+shows when it was last updated is dated so, each library source and advisory as
+published, and the rest as read. How each was narrowed is below.
 
 The list of quantum-vulnerable algorithms was read at Node's `v24.24.0` crypto
 and Web Crypto documentation, the sources of `jsonwebtoken` v9.0.3, `jose`
@@ -1916,9 +1918,9 @@ public repositories.
   addition, while its default response is plain JSON trusted on that check
   alone. A response traced to the server's own request there is therefore tied
   to the issuer, and one traced to the request, such as one a browser posts, is
-  still reported. The `evidence` names its conditions by reference to the
-  token-endpoint case's, so one list governs both channels, and a userinfo URL
-  taken from a discovery document leaves the case unresolved, as a token URL
+  still reported. Its conditions are named in `token-rules.md` by reference to
+  the token-endpoint case's, so one list governs both channels, and a userinfo
+  URL taken from a discovery document leaves the case unresolved, as a token URL
   does. The response's `sub` is not required to match the ID token's: that
   comparison guards against a response about another user, not a forged one. The
   exemption also asks whose access token fetched the response, since the channel
@@ -1959,11 +1961,11 @@ public repositories.
   token decoded that way is still reported, though the provider accepted the
   token, since no source read says that such a claim may grant access
   unverified. `openid-client` 5's `callback` is a path that returns a token from
-  the request unless told to check the `response_type`. The claims check states
-  the same condition in the same words, because each check is applied on its
-  own; where a response to a caller's token is decoded unverified, this check
-  reports it at `critical`, and where it is verified, the claims check reports
-  it at `high`, a split accepted as the price of leaving neither path unread.
+  the request unless told to check the `response_type`. The claims check reads
+  the same condition, from the parts of `token-rules.md` that both checks name;
+  where a response to a caller's token is decoded unverified, this check reports
+  it at `critical`, and where it is verified, the claims check reports it at
+  `high`, a split accepted as the price of leaving neither path unread.
 - **A JWT's expiry or audience left unchecked.** Named as the Python module's
   claims check is, and at its severity, **`high`**, one below the forged-token
   checks: the attacker needs a token once validly issued, so the defect extends
@@ -2028,39 +2030,39 @@ public repositories.
   fetched for, unless the server's own secret goes with the request, or a page
   that signed the user in to another client could pass its code here. The
   channel, a sign-in call to the provider's own API or the application's own,
-  and a URL's tenant are judged as the signature check judges them, in the same
-  words, since each check is applied on its own. The clients an ID token's
-  audience is accepted for must stand in a list no user can add to, or anyone
-  could add the client the token was issued to, and that ID token's own verify
-  is still read by this check where only its `at_hash` is used. A signed
-  UserInfo response the server fetched itself is exempt the same way and under
-  the same conditions, as long as the access token that fetched it is the
-  server's own or is shown to be issued for this application, the condition the
-  signature check states: no one presents such a response, or the code has
-  refused any fetched with another application's token. A response to a token
-  the caller sent is presented by that caller, so it is reported, the attack
-  this check's audience form exists for. OpenID Connect lists no `aud` or `exp`
-  check among the steps that validate a UserInfo response, but has a signed
-  one's `aud` be or include the client's own id, so skipping that comparison
-  departs from the specification's letter only where the server's own token
-  leaves no attack in reach. The expiry forms need no such clause, since each
-  already needs a token traced to the request. `google-auth-library` and
-  `aws-jwt-verify` are named beside the audience form because their source
-  settles what they compare. The first compares no audience below 11.4.1 when
-  the call gives none, though the client was built with an id, and falls back to
-  that id from 11.4.1 on, so the version decides. The second makes the caller
-  write `null` to skip the comparison, and is reported even where every client
-  of the pool may be the application's own, as the same pool read through `jose`
-  is, since nothing in the code says so. An expected audience read from the
-  token itself compares the token with itself, so it counts as none. In both
-  Google's and the Cognito library the call's own value replaces the id the
-  client was built with. A setting that turns one of these checks off is read by
-  the start the repository declares and then by the code's default, as the
-  signature check reads a setting. An audience a setting may leave empty is
-  outside the check, an option or a branch of the code that skips the audience
-  only while it is empty included, though not a comparison the code writes
-  itself, which counts only where a value that makes it run is shown, since one
-  repository rarely shows what a deployment sets.
+  and a URL's tenant are judged as the signature check judges them, by the parts
+  of `token-rules.md` that both checks name. The clients an ID token's audience
+  is accepted for must stand in a list no user can add to, or anyone could add
+  the client the token was issued to, and that ID token's own verify is still
+  read by this check where only its `at_hash` is used. A signed UserInfo
+  response the server fetched itself is exempt the same way and under the same
+  conditions, as long as the access token that fetched it is the server's own or
+  is shown to be issued for this application, the condition the signature check
+  reads: no one presents such a response, or the code has refused any fetched
+  with another application's token. A response to a token the caller sent is
+  presented by that caller, so it is reported, the attack this check's audience
+  form exists for. OpenID Connect lists no `aud` or `exp` check among the steps
+  that validate a UserInfo response, but has a signed one's `aud` be or include
+  the client's own id, so skipping that comparison departs from the
+  specification's letter only where the server's own token leaves no attack in
+  reach. The expiry forms need no such clause, since each already needs a token
+  traced to the request. `google-auth-library` and `aws-jwt-verify` are named
+  beside the audience form because their source settles what they compare. The
+  first compares no audience below 11.4.1 when the call gives none, though the
+  client was built with an id, and falls back to that id from 11.4.1 on, so the
+  version decides. The second makes the caller write `null` to skip the
+  comparison, and is reported even where every client of the pool may be the
+  application's own, as the same pool read through `jose` is, since nothing in
+  the code says so. An expected audience read from the token itself compares the
+  token with itself, so it counts as none. In both Google's and the Cognito
+  library the call's own value replaces the id the client was built with. A
+  setting that turns one of these checks off is read by the start the repository
+  declares and then by the code's default, as the signature check reads a
+  setting. An audience a setting may leave empty is outside the check, an option
+  or a branch of the code that skips the audience only while it is empty
+  included, though not a comparison the code writes itself, which counts only
+  where a value that makes it run is shown, since one repository rarely shows
+  what a deployment sets.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives
