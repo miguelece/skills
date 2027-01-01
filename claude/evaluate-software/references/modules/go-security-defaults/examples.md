@@ -1340,6 +1340,78 @@ func (s *server) appLogin(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Bad, groups from a second token.** The ID token is verified, but the groups
+come from an access token sent beside it, and nothing shows that both belong to
+one user. A caller who holds an administrator's token from any other application
+signs in as an administrator:
+
+```go
+func (s *server) appLogin(w http.ResponseWriter, r *http.Request) {
+    verifier := s.provider.Verifier(&oidc.Config{ClientID: clientID})
+    idToken, err := verifier.Verify(r.Context(), r.FormValue("id_token"))
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    token := &oauth2.Token{AccessToken: r.FormValue("access_token")}
+    info, err := s.provider.UserInfo(r.Context(), oauth2.StaticTokenSource(token))
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    var answer struct {
+        Groups []string `json:"groups"`
+    }
+    if err := info.Claims(&answer); err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    s.startSession(w, idToken.Subject, slices.Contains(answer.Groups, "admins"))
+}
+```
+
+**Good, groups from a second token.** The same sign-in, but an answer that names
+another user than the ID token does is refused before its groups are read:
+
+```go
+    info, err := s.provider.UserInfo(r.Context(), oauth2.StaticTokenSource(token))
+    if err != nil || info.Subject != idToken.Subject {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+```
+
+**Good, an answer signed with the client secret.** The provider signs its answer
+with the client secret of the application the access token was issued to, so an
+answer to another application's token fails the signature, and plain JSON does
+not parse:
+
+```go
+// mustEnv stops the start where the variable is unset or empty.
+var clientSecret = []byte(mustEnv("OAUTH_CLIENT_SECRET"))
+
+func (s *server) appLogin(w http.ResponseWriter, r *http.Request) {
+    // fetchProfile sends the token to the provider's profile URL, asking for
+    // the signed form and naming no key, returns an error for any status but
+    // 200, and returns the body as text.
+    body, err := s.fetchProfile(r.Context(), r.FormValue("access_token"))
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    var profile jwt.RegisteredClaims
+    _, err = jwt.ParseWithClaims(body, &profile,
+        func(*jwt.Token) (any, error) { return clientSecret, nil },
+        jwt.WithValidMethods([]string{"HS256"}),
+        jwt.WithExpirationRequired())
+    if err != nil {
+        http.Error(w, "sign-in refused", http.StatusUnauthorized)
+        return
+    }
+    s.startSession(w, profile.Subject)
+}
+```
+
 ## go-security-defaults/bcrypt-input-past-72-bytes
 
 **Bad.** The email is joined before the password, and `go.mod` requires a

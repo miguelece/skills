@@ -266,8 +266,8 @@ checks:
         a certificate check of the responding provider the first step in
         validating any UserInfo response, and its signature only a recommended
         one. One not traced to a request the server itself sends to the userinfo
-        endpoint, such as one a browser or mobile app posts, is still this
-        defect.
+        or profile endpoint, such as one a browser or mobile app posts, is
+        still this defect.
       - A branch, verify or claim a setting decides:
         `token-rules.md#deciding-setting`, and always
         `token-rules.md#as-if-turned-on` with it.
@@ -354,6 +354,8 @@ checks:
       - https://auth0.com/docs/manage-users/user-accounts/metadata
       - https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
       - https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
+      - https://openid.net/specs/openid-connect-core-1_0.html#Signing
+      - https://yandex.com/dev/id/doc/en/user-information#request-params
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -393,6 +395,7 @@ checks:
       - supabase-get-user-asks-the-projects-auth-server
       - some-metadata-claims-are-written-by-the-user
       - a-logout-token-is-validated-before-a-session-ends
+      - a-client-secret-signs-an-answer-to-one-clients-token
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -558,8 +561,9 @@ checks:
 
       - A token the repository's own service issues and verifies, with a key it
         holds or a key set it publishes.
-      - The token's audience or client, or a UserInfo response's `aud`, compared
-        by the code itself: `token-rules.md#own-client-compared`.
+      - The token's audience or client, or the client a UserInfo response itself
+        names, compared by the code itself:
+        `token-rules.md#own-client-compared`.
       - A key set that signs for this application alone, such as a Supabase or
         Clerk project's: `token-rules.md#one-application-key-set`.
       - An access token matched by `at_hash` before its claims are used:
@@ -582,7 +586,7 @@ checks:
         `token-rules.md#signed-userinfo`, then
         `token-rules.md#whose-access-token` and the parts it names. Here also:
         - One not traced to a request the server itself sends to the userinfo
-          endpoint is still reported.
+          or profile endpoint is still reported.
         - Those rules on the access token are only for a UserInfo response the
           code verifies in a form of this check. Where the claims used are the
           access token's own, the audience form is read instead, and
@@ -689,6 +693,8 @@ checks:
       - https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
       - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/realms/keys.adoc
       - https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+      - https://openid.net/specs/openid-connect-core-1_0.html#Signing
+      - https://yandex.com/dev/id/doc/en/user-information#request-params
     findings:
       - jwt-expiry-must-be-enforced
       - jwt-time-claims-use-the-current-time
@@ -736,12 +742,13 @@ checks:
       - a-clerk-instances-keys-sign-its-own-tokens
       - a-clerk-instance-can-issue-tokens-to-other-clients
       - these-providers-key-sets-sign-for-many-applications
+      - a-client-secret-signs-an-answer-to-one-clients-token
   - id: typescript-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without
       checking that the token was issued to this application, so a token issued
       to any other application of the same provider signs in as the user it
-      names.
+      names, or with that user's access.
     evidence: |-
       **A place where an access token goes to an endpoint under *Endpoints* is
       decided only after reading the parts named here.** A line that names a
@@ -787,13 +794,20 @@ checks:
       code read. A handler no route there mounts is judged as if one did, and
       named as unmounted.
 
+      A path only a setting turns on is judged as if it were on, and the finding
+      names the setting and the value it ships with. One the setting says is for
+      development or tests is judged by that value. A setting that only skips or
+      loosens a check turns on no path and is judged by
+      `token-rules.md#skipped-check`.
+
       ## Endpoints
 
       The token goes to one of these:
 
       - the provider's userinfo or profile endpoint, OpenID Connect or not;
-      - another whose answer names the token's user, such as GitHub's
-        `/user/emails`;
+      - another whose answer names the token's user, or gives that user's email,
+        role, group or tenant, such as GitHub's `/user/emails` or Microsoft
+        Graph's `/me/memberOf`;
       - a token-information endpoint whose answer the server reads as the
         profile.
 
@@ -818,7 +832,11 @@ checks:
       or creating an account for, one of these:
 
       - whoever the answer names;
-      - whoever the request names, once the endpoint has answered.
+      - whoever the request names, once the endpoint has answered;
+      - whoever an ID token names, where on some path the answer supplies a
+        value that the last line of the ID token check in
+        `token-rules.md#sign-in-client-check` lists, such as a role, a required
+        group or an email other sign-ins match on.
 
       ## What can clear it
 
@@ -827,7 +845,8 @@ checks:
       - The token is the server's own, from its own grant, sign-in call,
         framework or store: `token-rules.md#sign-in-token-source`.
       - The provider names the token's client and the code compares it, a call
-        answers only for this client, or an ID token ties the token to it:
+        answers only for this client, an ID token ties the token to it, or the
+        answer is keyed by this application's client secret:
         `token-rules.md#sign-in-client-check`.
       - Accounts are found only by a user id the provider makes unique to each
         application: `token-rules.md#per-app-account-id`.
@@ -874,8 +893,8 @@ checks:
       A profile endpoint answers for whoever the access token names, whichever
       application the token was issued to. So whoever runs another application
       of the same provider that the user signed in to, or takes a token from
-      one, sends that token here and is signed in as that user, with no password
-      and nothing the user would see here.
+      one, sends that token here and is signed in as that user, or given that
+      user's access, with no password and nothing the user would see here.
     references:
       - https://www.rfc-editor.org/rfc/rfc6749.html#section-10.16
       - https://www.rfc-editor.org/rfc/rfc6819.html#section-4.4.2.6
@@ -927,7 +946,14 @@ checks:
       - https://www.first.org/cvss/v3-1/user-guide
       - https://github.com/argoproj/argo-cd/security/advisories/GHSA-r642-gv9p-2wjj
       - https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
-    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, openid-client-5-returns-a-querys-access-token, openid-client-6-returns-the-token-its-own-request-fetched, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, typescript-clients-send-a-given-token-and-compare-no-client, openid-client-userinfo-compares-the-subject-alone, sign-in-apis-return-tokens-to-the-server-that-calls-them, openid-client-token-set-claims-only-decodes, nestjs-jwt-decode-is-jsonwebtokens, jose-embedded-jwk-returns-the-tokens-own-key, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves, a-flaw-behind-a-setting-is-scored-as-if-it-is-set]
+      - https://openid.net/specs/openid-connect-core-1_0.html#Signing
+      - https://openid.net/specs/openid-connect-registration-1_0.html#ClientMetadata
+      - https://yandex.com/dev/id/doc/en/user-information#request-params
+      - https://learn.microsoft.com/en-us/graph/api/user-list-memberof?view=graph-rest-1.0
+      - https://zitadel.com/docs/apis/openidoauth/claims
+      - https://github.com/zitadel/zitadel/blob/58fb60c800e740100f22638ece630eafe2872ad7/internal/api/oidc/userinfo.go
+      - https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api#about-the-response-code-and-headers
+    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, openid-client-5-returns-a-querys-access-token, openid-client-6-returns-the-token-its-own-request-fetched, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, typescript-clients-send-a-given-token-and-compare-no-client, openid-client-userinfo-compares-the-subject-alone, sign-in-apis-return-tokens-to-the-server-that-calls-them, openid-client-token-set-claims-only-decodes, nestjs-jwt-decode-is-jsonwebtokens, jose-embedded-jwk-returns-the-tokens-own-key, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves, a-flaw-behind-a-setting-is-scored-as-if-it-is-set, a-client-secret-signs-an-answer-to-one-clients-token, only-a-secret-derived-key-is-one-clients-own, microsoft-graph-lists-the-signed-in-users-groups, zitadel-project-roles-belong-to-the-tokens-client, github-shows-a-client-id-header-it-does-not-describe, openid-client-5-checks-a-userinfo-mac-with-the-client-secret]
   - id: typescript-security-defaults/secret-compared-by-plain-equality
     statement: >-
       A secret the server holds is compared with a value from the request by

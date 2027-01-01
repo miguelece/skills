@@ -229,7 +229,7 @@ sources:
     url: https://github.com/github/codeql/blob/main/go/ql/lib/ext/github.com.go-jose.go-jose.jwt.model.json
     date: 2026-11-28
   - id: openid-connect-core
-    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3, 3.1.3.6, 3.1.3.7, 3.1.3.8, 3.2.2.9, 3.2.2.11, 3.3.2.12, 3.3.3.6, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 5.7, 8, 10.2, 12.2, 16.11, 16.17)"
+    title: "OpenID Connect Core 1.0 incorporating errata set 2 (3.1.3, 3.1.3.6, 3.1.3.7, 3.1.3.8, 3.2.2.9, 3.2.2.11, 3.3.2.12, 3.3.3.6, 3.3.3.7, 5.3, 5.3.2, 5.3.4, 5.7, 8, 10.1, 10.2, 12.2, 16.11, 16.17)"
     url: https://openid.net/specs/openid-connect-core-1_0.html
     date: 2023-12-15
   - id: rfc-6749
@@ -281,7 +281,7 @@ sources:
     url: https://github.com/keycloak/keycloak/blob/26.8.4/services/src/main/java/org/keycloak/protocol/oidc/mappers/AudienceResolveProtocolMapper.java
     date: 2026-12-21
   - id: zitadel-claims
-    title: "ZITADEL documentation, Claims (aud, the audience of the token)"
+    title: "ZITADEL documentation, Claims (aud, the audience of the token; urn:zitadel:iam:org:project:roles)"
     url: https://zitadel.com/docs/apis/openidoauth/claims
     date: 2026-12-30
   - id: zitadel-4-23-2-auth-request
@@ -289,7 +289,7 @@ sources:
     url: https://github.com/zitadel/zitadel/blob/v4.23.2/internal/api/oidc/auth_request.go
     date: 2026-12-22
   - id: openid-connect-registration
-    title: "OpenID Connect Dynamic Client Registration 1.0 incorporating errata set 2 (section 3.2, client_secret)"
+    title: "OpenID Connect Dynamic Client Registration 1.0 incorporating errata set 2 (section 2, userinfo_signed_response_alg; section 3.2, client_secret)"
     url: https://openid.net/specs/openid-connect-registration-1_0.html#RegistrationResponse
     date: 2023-12-15
   - id: rfc-7591
@@ -924,6 +924,22 @@ sources:
     title: "Profiles for the OASIS Security Assertion Markup Language (SAML) V2.0, sections 4.4.3.1, 4.4.3.3 and 4.4.4.1 (LogoutRequest)"
     url: https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
     date: 2005-03-15
+  - id: yandex-user-information
+    title: "Yandex ID documentation, Exchanging the token for information about the user (format, jwt_secret; client_id in the standard response)"
+    url: https://yandex.com/dev/id/doc/en/user-information#request-params
+    date: 2027-01-01
+  - id: graph-list-memberof
+    title: "Microsoft Graph v1.0, List a user's direct memberships (GET /me/memberOf)"
+    url: https://learn.microsoft.com/en-us/graph/api/user-list-memberof?view=graph-rest-1.0
+    date: 2025-07-23
+  - id: zitadel-58fb60c8-userinfo
+    title: "ZITADEL source at 58fb60c8, internal/api/oidc/userinfo.go (setUserInfoRoleClaims, prepareRoles, assertRoles)"
+    url: https://github.com/zitadel/zitadel/blob/58fb60c800e740100f22638ece630eafe2872ad7/internal/api/oidc/userinfo.go
+    date: 2026-12-30
+  - id: github-rest-getting-started
+    title: "GitHub Docs, Getting started with the REST API (About the response code and headers, sample response)"
+    url: https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api#about-the-response-code-and-headers
+    date: 2026-11-26
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -1788,6 +1804,47 @@ findings:
       none of which names the client the access token was issued to.
     confidence: evidenced
     sources: [entra-userinfo]
+  - id: a-client-secret-signs-an-answer-to-one-clients-token
+    claim: >-
+      OpenID Connect Core section 10.1 makes the key of a MAC signature the
+      client secret, and a provider signs its UserInfo response under the
+      algorithm a client registered as `userinfo_signed_response_alg`. Where
+      none is registered, the answer is a plain JSON object by default. Yandex
+      signs the JWT form of its user information with the secret of the
+      application, unless the request passes a `jwt_secret`, which signs it
+      instead; its samples of that form name no client. A provider must not give
+      one secret to two clients (OpenID Connect Dynamic Client Registration
+      section 3.2), so, by the module's reading, an answer that verifies under
+      this application's secret answered a token issued to it. No page read says
+      so in those words.
+    confidence: directional
+    sources: [openid-connect-core, openid-connect-registration, yandex-user-information]
+  - id: microsoft-graph-lists-the-signed-in-users-groups
+    claim: >-
+      Microsoft Graph's `GET /me/memberOf` returns the groups, directory roles
+      and administrative units the signed-in user is a direct member of. Its
+      page names no application the access token was issued to.
+    confidence: evidenced
+    sources: [graph-list-memberof]
+  - id: zitadel-project-roles-belong-to-the-tokens-client
+    claim: >-
+      ZITADEL documents `urn:zitadel:iam:org:project:roles` as the user's roles
+      on the current project, the one the application belongs to. In its source
+      at `58fb60c8` a UserInfo response fills that claim from the project of the
+      client the access token was issued to, and puts the roles of any other
+      project under a claim that carries that project's id. So the claim tells
+      what the user may do in the project of the token's client, and two clients
+      of one project share it.
+    confidence: evidenced
+    sources: [zitadel-claims, zitadel-58fb60c8-userinfo]
+  - id: github-shows-a-client-id-header-it-does-not-describe
+    claim: >-
+      GitHub's page on starting with its REST API shows an `X-OAuth-Client-Id`
+      header in a sample response. No page read says what it holds. That it
+      names the OAuth app the access token was issued to is the module's reading
+      of its name.
+    confidence: directional
+    sources: [github-rest-getting-started]
   - id: advisories-report-sign-ins-that-skip-the-tokens-client
     claim: >-
       Published advisories report this defect as a vulnerability: Open WebUI's

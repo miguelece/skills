@@ -66,7 +66,8 @@ Contents, parts only the claims check uses, whose forms they speak of:
   expiry or audience checked by the call?
 - `claims-fetched-token`: what else holds for a token the server fetched?
 
-Contents, parts only the client check uses:
+Contents, parts only the client check uses, save the first two, which other
+parts name too:
 
 - `sign-in-token-source`: is the access token the caller's or the server's?
 - `sign-in-client-check`: does a check show the token was issued to this app?
@@ -498,13 +499,14 @@ claims.
 The claims of a signed UserInfo response are exempt where all of these hold:
 
 - the server itself fetches the response from the identity provider's userinfo
-  endpoint, traced in the code read to a request it sends there;
+  or profile endpoint, OpenID Connect or not, traced in the code read to a
+  request it sends there;
 - that request, its client and the userinfo URL meet `#server-channel`, read in
   place of the token request, its client and the token URL;
 - the access token that fetched it passes `#whose-access-token`.
 
 No comparison of `sub` is required. A UserInfo response not traced to a request
-the server itself sends to the userinfo endpoint is still reported.
+the server itself sends to that endpoint is still reported.
 
 ## whose-access-token
 
@@ -547,8 +549,7 @@ these:
 - A field of a server-side store, or of a cookie or token of the server's own,
   where all of these hold:
   - Only such a token, or one that passed a check of `#shown-for-this-app`, is
-    written to that field. A pass by the ID token check counts here only by its
-    `sub`, email or `at_hash` comparison.
+    written to that field.
   - For a cookie or token: its signature or authenticated encryption is checked
     when it is read, with a key not written in the code read. A key with a
     fallback there, or shown only in the environment the repository starts the
@@ -593,42 +594,36 @@ access is created or granted on the claims.
      for the client;
    - the field an introspection or token-information answer about the token
      gives the client.
-2. **The response's audience.** The `aud` of the response, or another claim of
-   it the provider documents for the client, is compared as the named client is.
+2. **The response's audience.** The `aud`, `azp` or `client_id` of the response,
+   or another claim of it the provider documents for the client, is compared as
+   the named client is.
 3. **A call only this client can make.** That same access token is sent to an
    endpoint the provider documents as answering only for a token issued to the
    client that calls. The call is made with this application's own client id,
    and its secret where the endpoint takes one. A failure is refused, an answer
    that the token is not active included.
-4. **An ID token**, where all of these hold:
-   - It is from the same provider, as its keys, its compared `iss`, or the
-     endpoint that checked or returned it shows.
-   - One of these is so:
-     - the code verifies it with a key that neither that token nor the request
-       supplies (`#key-supplier`), and that was not fetched over a failed
-       channel (`#server-channel`);
-     - the provider's own endpoint checks it;
-     - it came in the response of the server's own token request.
-   - Its audience is compared as the named client is.
-   - One of these ties it to the response or the access token:
-     - the response's `sub`, or an email the ID token marks verified, equals the
-       ID token's;
-     - the access token matches its `at_hash`;
-     - every value that finds or creates the account, or decides its access, is
-       taken from the ID token and none from the response.
-5. **An encrypted response.** The response is a JWE whose key the code derives
-   from this application's own client secret, where the request does not supply
-   that secret and the code read does not contain it. A secret with a fallback
-   there, or shown only in the environment the repository starts the service
-   with, leaves the case unresolved.
+4. **An ID token** that passes the ID token check of `#sign-in-client-check`,
+   with the response read as its answer. What that check leaves unresolved is
+   unresolved here.
+5. **A response keyed by the client secret.** All of these hold:
+   - It is a JWE whose key the code derives from this application's own client
+     secret, or a signed JWT whose HMAC signature the code verifies with that
+     secret.
+   - The request does not supply that secret.
+   - The code read does not contain it. One written there, outright or as a
+     fallback other than an empty one, leaves the case unresolved, as does one
+     shown only in the environment the repository starts the service with.
+   - The server's own call does not send the provider the key to use, as
+     Yandex's `jwt_secret` parameter does.
 
 The second and the fifth also need a response of any other form refused, or read
 on a branch judged on its own. A plain JSON one is judged by
 `python-security-defaults/access-token-client-not-checked`.
 
 A response decrypted with a private key is not the fifth, since another client
-can register the same public key. It is judged by the other four, the `aud` of a
-signed JWT inside it counting as the response's.
+can register the matching public key. Nor is one the provider signs with its own
+key, unless a JWE that is the fifth encloses it. Each is judged by the other
+four, the `aud` of a signed JWT inside it counting as the response's.
 
 For an `aud` in the access token, or in an introspection answer about it, read
 `#aud-names-an-api`. For a check a setting can skip, read `#skipped-check`.
@@ -701,9 +696,8 @@ The case is instead unresolved where one of these holds:
 - A gateway the service relies on puts the token in the header it is read from.
 - The access token came back from exchanging an access token, ID token or
   assertion the request supplies, even if the new token or the response passes a
-  check. The new token counts as the server's own only where one of these holds:
-  - the token or assertion the request supplied passed one of the five checks;
-  - the provider documents that the exchange refuses another client's.
+  check. Its new token counts as the server's own only where
+  `#sign-in-token-source` counts it so.
 - Nothing else in this part decides the case.
 
 A **failed token path** is a path this part shows is not exempt. It decides the
@@ -1256,20 +1250,20 @@ Read these two beside any comparison this part names:
 
 - `#skipped-check`, where a setting can skip any comparison this part names, one
   with a client an answer names, of a Firebase `iss` or of a UserInfo response's
-  own `aud` included.
+  own client included.
 - `#aud-names-an-api`, for a comparison of the token's own claims, and only for
   its rule that an `aud` naming the provider's own API, or a comparison that
   accepts one, is no match. Its rule on any other match is only for a UserInfo
   response's access token.
 
-**A UserInfo response's own `aud`.** A UserInfo response counts here only where
+**A UserInfo response's own client.** A UserInfo response counts here only where
 both of these hold. Otherwise `#signed-userinfo` and `#whose-access-token` read
 it.
 
-- What is compared, in the way this part asks, is its own `aud`, or another
-  claim of it the provider documents for the client.
-- The access token that fetched it came from no exchange of one the request
-  supplies.
+- What is compared, in the way this part asks, is its own `aud`, `azp` or
+  `client_id`, or another claim of it the provider documents for the client.
+- The access token that fetched it came from no exchange that
+  `#sign-in-token-source` leaves unresolved.
 
 ## own-issued-token
 
@@ -1312,7 +1306,8 @@ expected `aud` value. It is not this defect where both hold:
   that register with it.
 
 That project's own signing secret, such as the shared secret of a Supabase
-project, is judged as its key set is.
+project, is judged as its key set is. This application's own client secret,
+where it verifies a UserInfo response, is not: read `#signed-userinfo`.
 
 A host read from configuration does not leave this open where the path the code
 writes, or the library that reads the key set, shows the provider. This wins
@@ -1463,8 +1458,19 @@ These tokens are the caller's, not the server's own:
 The case is unresolved where one of these holds:
 
 - The token came from exchanging an access token, ID token or assertion the
-  request supplies, unless the provider documents that the exchange refuses
-  another client's.
+  request supplies. What `#sign-in-call` lists as no such exchange is none here
+  either. An access token sent as an assertion is still judged as an access
+  token. The new token is the server's own only where one of these holds:
+  - The token or assertion the request supplied was itself shown to be this
+    application's, on every path and before an account, a session or access is
+    given:
+    - an access token, by a check of `#sign-in-client-check`;
+    - an ID token or other assertion, by its audience and its signature, each
+      checked as the ID token check of that part asks.
+  - The provider documents that this kind of exchange refuses an access token
+    not issued to this application, or an ID token or other assertion not
+    addressed to a client id set up for it. Refusing an access token by its
+    `aud` alone is not enough.
 - The key of that cookie or token has a fallback written in the code read, an
   example application beside it not counted, or is shown only in the environment
   the repository starts the service with.
@@ -1476,9 +1482,11 @@ The case is unresolved where one of these holds:
 Decides whether a check shows that the access token was issued to this
 application.
 
-The signature and claims checks' five checks are another rule and do not decide
-here. A check counts only where a mismatch and a missing value are both refused.
-It is one of the three checks here.
+It is one of the four checks here. It counts only where, on a mismatch or a
+missing value, the code either refuses the sign-in or uses nothing from any
+answer that access token fetched. A check of a token or an answer that came from
+exchanging one the request supplies is none, unless `#sign-in-token-source`
+counts the new token as the server's own.
 
 **The client the provider names for the token**, compared, whole value against
 whole value, with this application's own client id or one it lists as accepted,
@@ -1491,24 +1499,32 @@ in a list no user can add to. It is read from one of these:
   - `client_id` from LINE's verify endpoint, Twitch's validate endpoint or an
     introspection answer;
   - `application.id` from Discord's `/oauth2/@me`.
-- The profile answer itself, such as its `aud`.
+- The profile answer itself, where it is no introspection answer: its `aud`,
+  `azp` or `client_id`. Another claim or response header of it counts where the
+  provider documents or shows it as the client, such as GitHub's
+  `X-OAuth-Client-Id`.
 - A JWT access token's own claim for the client, such as `azp` or `client_id`,
   read with or without verifying the token, since the provider refuses a forged
   one.
 
 An `aud` in such a JWT, or in an introspection answer, names the API the token
-is for:
+is for, so the rules below hold for it. They do not hold for the one in a
+profile answer or in the answer of Google's tokeninfo, which names the client.
 
 - One naming the provider's own API, such as Keycloak's `account`, is not a
-  match.
-- Any other match on it alone leaves the case unresolved, unless the provider
-  documents that no other client's token carries that value.
+  match, nor is a comparison that accepts one.
+- Any other match on it leaves the case unresolved, and so does one test that
+  either the `aud` or another claim, such as `azp`, can pass. Neither does where
+  the provider documents that no other client's token carries that `aud`.
+- Another comparison the code requires beside it, such as of `azp`, is judged by
+  itself.
 - Keycloak's lists by default each other client the token holds a role of, and
   leaves out the one it was issued to.
 
 **A call that answers only for this client**, made with this application's own
-client id, and its secret where the endpoint takes one, with a failure refused.
-It goes to an endpoint that answers only for a token issued to that client.
+client id, and its secret where the endpoint takes one. It goes to an endpoint
+that answers only for a token issued to that client. A failed call and an answer
+that the token is not active are both refused.
 Examples:
 
 - Twitch's API documents this for its `Client-Id` header.
@@ -1516,14 +1532,52 @@ Examples:
 
 **An ID token from the same provider**, where all of these hold:
 
-- The code or the provider's own endpoint checked its signature.
-- Its audience is compared as the client the provider names is.
+- Its keys, its compared `iss`, or the endpoint that checked or returned it
+  shows that provider. Google and Firebase are two, and so are two realms with
+  keys of their own.
+- One of these vouches for it:
+  - the code checked its signature with a key that neither that token nor the
+    request supplies (`#key-supplier`), and that was not fetched over a failed
+    channel (`#server-channel`);
+  - the provider's own endpoint checked it;
+  - it came in the answer to the server's own token request or sign-in call, as
+    `#server-token-request` or `#sign-in-call` decides, their rule on an
+    exchange aside.
+- It came from no exchange of an access token, ID token or assertion the request
+  supplies, save one whose new token `#sign-in-token-source` counts as the
+  server's own. Any other such exchange leaves the case unresolved.
+- Its audience is compared as the client the provider names is, by the code or
+  by a provider's endpoint given that client id.
 - One of these is so:
-  - every value that finds or creates the account is taken from it and none from
-    the answer;
-  - the answer's `sub`, or an email the ID token marks verified, equals the ID
-    token's;
-  - the access token matches its `at_hash`.
+  - the access token matches its `at_hash`;
+  - the answer, or another the code fetched with that same access token, names
+    the same user as the ID token, and the code read grants no access by a value
+    taken from such an answer that the provider documents as the roles of the
+    access token's own client, such as ZITADEL's
+    `urn:zitadel:iam:org:project:roles`. The same user is shown where one of
+    these equals the ID token's:
+    - its `sub`;
+    - another user id the provider documents as the same in both, such as
+      Microsoft Graph's `id` and the ID token's `oid`;
+    - an email the ID token marks verified;
+  - each value that names the session's user, or finds or creates the account,
+    is taken from the ID token, and on no path does the answer supply a value
+    that does one of these:
+    - names the session's user;
+    - finds or creates the account, as a saved email or phone does where any
+      sign-in matches accounts on it;
+    - marks the account's email verified;
+    - grants access, or is a role, group, tenant, domain or policy the sign-in
+      requires.
+
+The last of these clears only the sign-in it is made in, and shows no stored or
+exchanged token to be this application's. A name or picture that decides nothing
+does not count there, nor does a value not listed above that is used only to
+refuse the sign-in.
+
+**An answer keyed by this application's own client secret**, encrypted or
+signed, as the fifth check of `#shown-for-this-app` asks. An answer of any other
+form is refused, or read on a branch judged on its own.
 
 What some libraries check:
 
@@ -1535,6 +1589,8 @@ What some libraries check:
   refuses a signed one whose `aud` is missing or not its client id. That is a
   check only where `userinfo_signed_response_alg` is configured, since it then
   refuses a plain one.
+- `mozilla-django-oidc`'s `get_userinfo` and `pyoidc`'s `do_user_info_request`
+  also take a plain answer, so neither makes the client secret's check.
 - social-core's `do_auth` compares the client itself for its Google backend from
   7.3.0 and for its GitHub backend from 7.4.0. A backend that does not leaves
   the comparison to the code. Like any login package, it is judged by its source
@@ -1570,6 +1626,8 @@ token cannot reproduce.
 
 It is not this defect, whatever other check is missing, where all of these hold:
 
+- The token came from no exchange that `#sign-in-token-source` leaves
+  unresolved.
 - Every path of that provider's sign-in finds and creates the account, and
   grants it any role or membership, by the provider's own user id, and none by
   email, phone or name.
@@ -1588,8 +1646,10 @@ It is not this defect, whatever other check is missing, where all of these hold:
 
 Decides whether the endpoint belongs to this application's own login service.
 
-It is not this defect where both of these hold:
+It is not this defect where all of these hold:
 
+- The token came from no exchange that `#sign-in-token-source` leaves
+  unresolved.
 - The endpoint belongs to one of these:
   - a login service the repository contains;
   - a hosted project that serves this application alone and is reached through

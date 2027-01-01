@@ -1079,6 +1079,65 @@ app.post("/login/google", async (req, res) => {
 });
 ```
 
+**Bad, a role from a second token.** The ID token is verified, but the role
+comes from an access token sent beside it, and nothing shows that both belong to
+one user. A caller who holds an administrator's token from any other application
+signs in as an administrator:
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+const keys = createRemoteJWKSet(new URL(`${ISSUER}/keys`));
+
+app.post("/login/provider", async (req, res) => {
+  const { payload } = await jwtVerify(req.body.idToken, keys, {
+    issuer: ISSUER,
+    audience: CLIENT_ID,
+  });
+  const answer = await fetch(`${ISSUER}/userinfo`, {
+    headers: { Authorization: `Bearer ${req.body.accessToken}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const profile = await answer.json();
+  req.session.userId = payload.sub;
+  req.session.isAdmin = profile.role === "admin";
+  res.sendStatus(204);
+});
+```
+
+**Good, a role from a second token.** The same sign-in, but an answer that names
+another user than the ID token does is refused before its role is read:
+
+```typescript
+  const profile = await answer.json();
+  if (profile.sub !== payload.sub) return res.sendStatus(401);
+```
+
+**Good, an answer signed with the client secret.** The provider signs its answer
+with the client secret of the application the access token was issued to, so an
+answer to another application's token fails the signature, and plain JSON does
+not parse:
+
+```typescript
+import { jwtVerify } from "jose";
+
+if (!process.env.OAUTH_CLIENT_SECRET) throw new Error("no client secret");
+const clientSecret = new TextEncoder().encode(process.env.OAUTH_CLIENT_SECRET);
+
+app.post("/login/provider", async (req, res) => {
+  const answer = await fetch("https://login.example.com/info?format=jwt", {
+    headers: { Authorization: `Bearer ${req.body.accessToken}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const { payload } = await jwtVerify(await answer.text(), clientSecret, {
+    algorithms: ["HS256"],
+    requiredClaims: ["exp"],
+  });
+  req.session.userId = payload.sub;
+  res.sendStatus(204);
+});
+```
+
 ## typescript-security-defaults/secret-compared-by-plain-equality
 
 **Bad.** The webhook's signature header is compared with the HMAC the

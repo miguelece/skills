@@ -923,6 +923,71 @@ def facebook_login():
     return "", 204
 ```
 
+**Bad, groups from a second token.** The ID token is verified, but the groups
+come from a Microsoft Graph token sent beside it, and nothing shows that both
+belong to one user. A caller who holds an administrator's Graph token from any
+other application signs in as an administrator:
+
+```python
+@app.post("/login/microsoft")
+def microsoft_login():
+    id_token = request.json["id_token"]
+    key = jwks.get_signing_key_from_jwt(id_token).key
+    claims = jwt.decode(
+        id_token, key, algorithms=["RS256"], audience=CLIENT_ID, issuer=ISSUER
+    )
+    headers = {"Authorization": f"Bearer {request.json['access_token']}"}
+    answer = requests.get(
+        "https://graph.microsoft.com/v1.0/me/memberOf", headers=headers, timeout=10
+    )
+    answer.raise_for_status()
+    groups = {group["id"] for group in answer.json()["value"]}
+    session["user"] = claims["oid"]
+    session["admin"] = ADMIN_GROUP_ID in groups
+    return "", 204
+```
+
+**Good, groups from a second token.** The same sign-in, but before the groups
+are asked for, the same access token has to name the user the ID token names.
+Graph's `id` for a user is the ID token's `oid`:
+
+```python
+    me = requests.get(
+        "https://graph.microsoft.com/v1.0/me", headers=headers, timeout=10
+    )
+    me.raise_for_status()
+    if me.json()["id"] != claims["oid"]:
+        abort(401)
+```
+
+**Good, an answer signed with the client secret.** The provider signs its answer
+with the client secret of the application the access token was issued to, so an
+answer to another application's token fails the signature, and plain JSON does
+not decode:
+
+```python
+CLIENT_SECRET = os.environ["OAUTH_CLIENT_SECRET"]
+
+
+@app.post("/login/provider")
+def provider_login():
+    answer = requests.get(
+        "https://login.example.com/info",
+        params={"format": "jwt"},
+        headers={"Authorization": f"Bearer {request.json['access_token']}"},
+        timeout=10,
+    )
+    answer.raise_for_status()
+    profile = jwt.decode(
+        answer.text,
+        CLIENT_SECRET,
+        algorithms=["HS256"],
+        options={"require": ["exp"]},
+    )
+    session["user"] = profile["sub"]
+    return "", 204
+```
+
 ## python-security-defaults/secret-compared-by-plain-equality
 
 **Bad.** The webhook's signature header is compared with the MAC the server

@@ -16,6 +16,28 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2027-01-01 — software-evaluation (access taken from a second token, client-secret answers)
+
+- **Behaviour change.** In the Go, Python and TypeScript security defaults
+  modules, the check for a sign-in that accepts another application's access
+  token starts reporting:
+  - a role, required group or email taken from the answer to an access token
+    that nothing ties to the ID token sent beside it. Endpoints that give a
+    user's groups, such as Microsoft Graph's `/me/memberOf`, are now read;
+  - a role the provider documents as belonging to the access token's own client,
+    even where the answer names the same user as the ID token.
+- It now says that a path only a setting turns on is judged as if it were on.
+- **Behaviour change.** It clears more safe sign-ins, as the JWT checks do:
+  - an ID token that came in the server's own token response;
+  - an answer that names its client in a claim such as `azp`, or in a response
+    header the provider shows;
+  - a token got by exchanging one that had itself passed a check;
+  - an id the provider documents as the same in both, such as Microsoft Graph's
+    `id` and the ID token's `oid`.
+- **Behaviour change.** That check and the two JWT checks accept a provider's
+  answer signed with this application's own client secret, where no other answer
+  is accepted.
+
 ### 2027-01-01 — software-evaluation (safe uses of a token, and checks that prove nothing)
 
 - **Behaviour change.** The three JWT checks of the Go, Python and TypeScript
