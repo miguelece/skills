@@ -189,9 +189,14 @@ checks:
            - a `jwt.WithValidMethods` parser option;
            - a `ValidMethods` field set on the `Parser`, the one form v3 of
              either has;
-           - a check of `token.Method` in the key function.
+           - a check, in the key function, of `token.Method` or of the header's
+             `alg`, that refuses every algorithm but those, or the one family,
+             the code names, before a key is returned.
          - For `go-jose` v3, there is no check of the parsed token's
            `Headers[i].Algorithm`.
+
+         None of these counts where it lets an HMAC algorithm through to public
+         key material.
 
       These are not this defect:
 
@@ -203,10 +208,17 @@ checks:
         - the branch of a key function that returns it is read by
           `go-security-defaults/jwt-signature-not-verified`;
         - only the function's other keys are read here.
+      - A key function that picks, by the header's `kid` or `alg`, among keys
+        each bound to one algorithm or family, such as an HMAC secret used only
+        for `HS256` and an `*rsa.PublicKey` or `*ecdsa.PublicKey` for the rest.
+        Public key material as a `[]byte` is not bound so.
       - A `go-jose/v4` `ParseSigned`, which takes a non-empty list of allowed
         algorithms.
       - A `lestrrat-go/jwx` v2 or v3 call, whose `WithKey(alg, key)` names the
         algorithm with each key.
+      - A `go-oidc` `Verify` or `VerifyLogout`, or a
+        `google.golang.org/api/idtoken` `Validate`, which fix the algorithms
+        themselves.
       - A `jwx` v1 `jwt.Parse` given `jwt.WithVerify(alg, key)`, whose verifier
         is built from the caller's algorithm.
       - A `jwx` v1 `jwt.Parse` given `jwt.WithKeySet`. Its algorithm comes from
@@ -245,7 +257,15 @@ checks:
       - https://github.com/golang-jwt/jwt/blob/v3.2.2/parser.go
       - https://github.com/golang-jwt/jwt/blob/v3.2.2/map_claims.go
       - https://github.com/golang-jwt/jwt/blob/v4.0.0/parser.go
-    findings: [jwt-header-names-its-own-algorithm, golang-jwt-header-chooses-unless-restricted, golang-jwt-binds-each-method-to-a-key-type, go-jose-v3-chooses-the-verifier-by-key-type, go-jose-v4-requires-an-algorithm-list, jwx-names-the-algorithm-with-the-key, jwx-v1-takes-the-algorithm-from-the-caller-or-the-key, jwt-go-v3-reads-as-golang-jwt-v4-does]
+      - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/verify.go
+      - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/oidc.go
+      - https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/jwks.go
+      - https://github.com/googleapis/google-api-go-client/blob/v0.319.0/idtoken/validate.go
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/signing_method.go
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/parser.go
+      - https://github.com/go-jose/go-jose/blob/v3.0.5/jws.go
+      - https://github.com/go-jose/go-jose/blob/v3.0.5/signing.go
+    findings: [jwt-header-names-its-own-algorithm, golang-jwt-header-chooses-unless-restricted, golang-jwt-binds-each-method-to-a-key-type, go-jose-v3-chooses-the-verifier-by-key-type, go-jose-v4-requires-an-algorithm-list, jwx-names-the-algorithm-with-the-key, jwx-v1-takes-the-algorithm-from-the-caller-or-the-key, jwt-go-v3-reads-as-golang-jwt-v4-does, go-oidc-verify-accepts-only-listed-algorithms, go-oidc-key-sets-never-use-a-public-key-as-an-hmac-secret, google-idtoken-validate-accepts-rs256-and-es256-only, golang-jwt-method-is-the-one-the-header-names, go-jose-v3-header-algorithm-can-be-empty]
   - id: go-security-defaults/jwt-signature-not-verified
     statement: >-
       A JWT's claims are read from a parse that skips signature verification,
@@ -356,7 +376,12 @@ checks:
 
       - a user looked up or logged in by `sub`;
       - a role, scope or tenant checked;
-      - a session or permission granted;
+      - a session or permission granted, or another's session ended, as by a
+        logout token a provider sends. A user's own logout that only revokes the
+        token sent to it by that token's own id, in a list of revoked tokens or
+        by deleting that id's row, ends no one else's. One that ends sessions by
+        a user's id, or by a session's id such as the `sid` claim, is such a
+        decision, unless that id is the token's own, such as its `jti`;
       - something sold given or taken away, such as paid access, a plan, credits
         or an enrolment, a plan, balance or end date written to an account
         included. Telling an app or another program, from the claims or from a
@@ -514,7 +539,14 @@ checks:
       - https://www.first.org/cvss/v3-1/user-guide
       - https://github.com/argoproj/argo-cd/security/advisories/GHSA-r642-gv9p-2wjj
       - https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
-    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, a-client-is-told-not-to-read-an-access-token, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, a-resource-server-must-validate-the-access-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oauth2-sends-with-the-context-client-or-the-default, hand-split-is-the-unverified-parse-no-model-reads, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, a-key-a-token-carries-needs-its-own-proof, jwt-go-v3-reads-as-golang-jwt-v4-does, go-oidc-verify-checks-the-signature-unless-told-not-to, gorilla-cookie-store-keeps-the-session-on-the-client, golang-jwt-parse-returns-claims-beside-its-error, golang-jwt-before-4-5-1-joins-expiry-and-signature-errors, golang-jwt-none-key-accepts-an-unsigned-token, jwx-automatic-verify-fetches-the-key-the-token-names, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves, a-flaw-behind-a-setting-is-scored-as-if-it-is-set]
+      - https://github.com/supabase-community/auth-go/blob/v1.5.0/endpoints/user.go
+      - https://github.com/supabase/auth/blob/v2.201.0/internal/api/auth.go
+      - https://supabase.com/docs/guides/auth/managing-user-data
+      - https://clerk.com/docs/guides/users/extending
+      - https://auth0.com/docs/manage-users/user-accounts/metadata
+      - https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
+      - https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
+    findings: [unverified-jwt-must-be-rejected, received-jwt-claims-may-choose-the-key, golang-jwt-parse-unverified-skips-the-signature, go-jose-unsafe-reads-are-unverified, jwx-parse-insecure-skips-verification, jwx-v2-parse-refuses-a-token-given-no-key, jwx-v1-parse-verifies-only-given-a-key, codeql-reports-go-unverified-jwt, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, a-client-is-told-not-to-read-an-access-token, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, a-resource-server-must-validate-the-access-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oauth2-sends-with-the-context-client-or-the-default, hand-split-is-the-unverified-parse-no-model-reads, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, a-key-a-token-carries-needs-its-own-proof, jwt-go-v3-reads-as-golang-jwt-v4-does, go-oidc-verify-checks-the-signature-unless-told-not-to, gorilla-cookie-store-keeps-the-session-on-the-client, golang-jwt-parse-returns-claims-beside-its-error, golang-jwt-before-4-5-1-joins-expiry-and-signature-errors, golang-jwt-none-key-accepts-an-unsigned-token, jwx-automatic-verify-fetches-the-key-the-token-names, a-jws-header-can-carry-or-point-at-its-own-key, a-credential-key-proof-carries-the-key-it-proves, a-flaw-behind-a-setting-is-scored-as-if-it-is-set, supabase-get-user-asks-the-projects-auth-server, some-metadata-claims-are-written-by-the-user, a-logout-token-is-validated-before-a-session-ends]
   - id: go-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -587,7 +619,12 @@ checks:
         validates no claim unless asked;
       - a `go-oidc` verifier's `Verify` or `VerifyLogout`, at any version, made
         with a `Config` whose `SkipExpiryCheck` is true, which leaves `nbf`
-        unchecked too.
+        unchecked too;
+      - a verify, or a validation such as `go-jose`'s `Claims.Validate`, after
+        whose failure for an expired token the code goes on without refusing the
+        request, using that token's claims, however it then reads them, to say
+        who is calling or what they may do, to end another's session, or to give
+        or take away something sold.
 
       **Widened** is one of these allowing more than 5 minutes, such as
       `24 * time.Hour`. Each takes a `time.Duration`, so a bare number is
@@ -633,8 +670,16 @@ checks:
         There is no URL to show, since it fixes Google's keys itself. It checks
         `exp`.
 
-      An expected audience read from the token itself counts as none, unless the
-      code checks it against a list the service holds that no user can add to.
+      An expected audience counts as none where it is one of these:
+
+      - read from the token itself, or from the request that brings it, unless
+        the code checks it against this application's own id or a list the
+        service holds that no user can add to. One whose fixed part names this
+        application, that the request only picks from such a list, or that the
+        service keeps for the tenant the request is for, is not read from the
+        request;
+      - naming the provider's own API, such as Keycloak's `account`, alone or in
+        a list where that value is enough.
 
       The key set is shown by one of these:
 
@@ -653,16 +698,20 @@ checks:
       source, read here, shows which of the time and audience claims the call as
       written checks, it is read so instead:
 
-      - An audience it does not check is read as the third form. It is not that
-        form where its source or documentation, read here, shows that its key
-        set signs tokens for this application alone.
+      - An audience it does not check is read as the third form.
       - An expiry it does not check, or checks with more than 5 minutes allowed
         or by a fixed clock, is read as the second form.
       - An unread `nbf` alone is neither.
 
-      `go-oidc`'s `KeySet.VerifySignature` checks no claim, and is read as a
-      call whose source shows that. One made inside a `KeySet` the code gives a
-      `go-oidc` verifier is judged as part of that verifier's `Verify`.
+      These check no claim, and each is read as a call whose source shows that:
+
+      - `go-oidc`'s `KeySet.VerifySignature`. One made inside a `KeySet` the
+        code gives a `go-oidc` verifier is judged as part of that verifier's
+        `Verify`.
+      - `go-jose`'s `JSONWebSignature.Verify` and `jwx`'s `jws.Verify`, where
+        the payload is used as a token's claims, to say who is calling or what
+        they may do. A payload that is one bare value, such as a user's id,
+        holds no claims.
 
       ## What can clear it, under any form
 
@@ -697,6 +746,9 @@ checks:
       - A refresh flow that reads an expired token only to reissue one after a
         separate check, such as a stored refresh token or session looked up and
         found valid.
+      - A signed record of something that happened, such as a store's
+        transaction or a Security Event Token other than a logout token:
+        `token-rules.md#unchecked-expiry`, which sets its conditions.
       - A verify in a test.
 
       `go-security-defaults/jwt-signature-not-verified` reads these instead:
@@ -725,6 +777,8 @@ checks:
         holds or a key set it publishes.
       - The token's audience or client, or a UserInfo response's `aud`, compared
         by the code itself: `token-rules.md#own-client-compared`.
+      - A key set that signs for this application alone, such as a Supabase or
+        Clerk project's: `token-rules.md#one-application-key-set`.
       - An access token matched by `at_hash` before its claims are used:
         `token-rules.md#at-hash-match`. Here also:
         - it clears only where the code checked the ID token's audience against
@@ -741,9 +795,9 @@ checks:
         holds or a key set it publishes, only where its claims only choose the
         tokens or sessions to revoke or end and it is not an `id_token_hint`.
         Any other such token is not exempt on this ground.
-      - A logout hint, a DPoP proof, a back-channel logout token or another
-        Security Event Token: `token-rules.md#unchecked-expiry`, which sets each
-        kind its own conditions.
+      - A logout hint, a DPoP proof or a back-channel logout token:
+        `token-rules.md#unchecked-expiry`, which sets each kind its own
+        conditions.
 
       ## What leaves it unresolved
 
@@ -832,7 +886,31 @@ checks:
       - https://github.com/coreos/go-oidc/blob/v2.2.1/verify.go
       - https://github.com/googleapis/google-api-go-client/blob/v0.319.0/idtoken/validate.go
       - https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
-    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oidc-userinfo-checks-no-audience, go-oauth2-sends-with-the-context-client-or-the-default, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, jwt-go-v3-reads-as-golang-jwt-v4-does, jwt-go-v3-reads-an-audience-list-as-none, go-id-token-verifiers-can-skip-the-client, go-oidc-verify-checks-issuer-and-time-unless-told-not-to, a-logout-token-carries-an-expiry-and-a-creation-time, a-security-event-token-is-advised-against-an-expiry]
+      - https://github.com/go-jose/go-jose/blob/v3.0.5/signing.go
+      - https://github.com/go-jose/go-jose/blob/v4.1.9/signing.go
+      - https://github.com/lestrrat-go/jwx/blob/v1.2.29/jws/jws.go
+      - https://github.com/lestrrat-go/jwx/blob/v2.1.7/jws/jws.go
+      - https://github.com/lestrrat-go/jwx/blob/v3.6.3/jws/verify_context.go
+      - https://github.com/golang-jwt/jwt/blob/v4.5.2/parser.go
+      - https://github.com/golang-jwt/jwt/blob/v5.4.0/parser.go
+      - https://developer.apple.com/documentation/appstoreserverapi/jwstransactiondecodedpayload
+      - https://developer.apple.com/documentation/appstoreserverapi/jwsdecodedheader
+      - https://developer.apple.com/documentation/appstoreservernotifications/responsebodyv2decodedpayload
+      - https://github.com/apple/app-store-server-library-python/blob/v4.0.0/appstoreserverlibrary/signed_data_verifier.py
+      - https://supabase.com/docs/guides/auth/signing-keys
+      - https://supabase.com/docs/guides/auth/jwt-fields
+      - https://supabase.com/docs/guides/auth/oauth-server
+      - https://supabase.com/docs/guides/auth/oauth-server/token-security
+      - https://clerk.com/docs/guides/sessions/signing-keys
+      - https://clerk.com/docs/guides/sessions/session-tokens
+      - https://clerk.com/docs/guides/configure/auth-strategies/oauth/single-sign-on
+      - https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens
+      - https://firebase.google.com/docs/auth/admin/verify-id-tokens
+      - https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html
+      - https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/realms/keys.adoc
+      - https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+    findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oidc-userinfo-checks-no-audience, go-oauth2-sends-with-the-context-client-or-the-default, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, jwt-go-v3-reads-as-golang-jwt-v4-does, jwt-go-v3-reads-an-audience-list-as-none, go-id-token-verifiers-can-skip-the-client, go-oidc-verify-checks-issuer-and-time-unless-told-not-to, a-logout-token-carries-an-expiry-and-a-creation-time, a-security-event-token-is-advised-against-an-expiry, go-jose-jws-verify-checks-no-claim, jwx-jws-verify-checks-no-claim, golang-jwt-expired-token-comes-back-verified-beside-its-error, golang-jwt-without-claims-validation-still-verifies, go-oidc-skip-expiry-check-skips-not-before-too, a-stores-signed-transaction-names-its-app-and-no-expiry, a-supabase-projects-keys-sign-its-own-tokens, a-supabase-project-can-issue-tokens-to-other-clients, a-clerk-instances-keys-sign-its-own-tokens, a-clerk-instance-can-issue-tokens-to-other-clients, these-providers-key-sets-sign-for-many-applications]
   - id: go-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without

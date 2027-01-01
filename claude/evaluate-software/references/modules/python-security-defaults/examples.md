@@ -90,6 +90,18 @@ def read_session(token: str) -> dict:
     return claims
 ```
 
+**Good, a key for each algorithm.** The header only picks between two keys,
+each given to the decode with its own algorithm fixed:
+
+```python
+def read_session(token: str) -> dict:
+    alg = jwt.get_unverified_header(token).get("alg")
+    if alg == "HS256":
+        return jwt.decode(token, LEGACY_SECRET, algorithms=["HS256"])
+    key = issuer_keys.get_signing_key_from_jwt(token).key
+    return jwt.decode(token, key, algorithms=["RS256"])
+```
+
 ## python-security-defaults/jwt-signature-not-verified
 
 **Bad.** The claims come from a decode that checks no signature, and the
@@ -546,6 +558,50 @@ def claims_of(token: str) -> dict:
     return jwt.decode(token, ISSUER_KEY, algorithms=["RS256"])
 ```
 
+**Good, a role the provider vouched for.** Supabase, this application's own
+project, accepts the token first, and the role is read from `app_metadata`,
+which a user cannot write:
+
+```python
+def is_admin(token: str) -> bool:
+    answer = supabase.auth.get_user(token)
+    if answer is None or answer.user is None:
+        return False
+    claims = jwt.decode(token, options={"verify_signature": False})
+    return claims.get("app_metadata", {}).get("role") == "admin"
+```
+
+**Bad, another's session ended.** The logout token is decoded, never verified,
+so anyone who knows or guesses a session id can end that session:
+
+```python
+@app.post("/backchannel-logout")
+def backchannel_logout():
+    claims = jwt.decode(
+        request.form["logout_token"], options={"verify_signature": False}
+    )
+    sessions.delete_by_provider_id(claims["sid"])
+    return "", 200
+```
+
+**Good, another's session ended.** The same route verifies the logout token
+before it ends the session:
+
+```python
+@app.post("/backchannel-logout")
+def backchannel_logout():
+    token = request.form["logout_token"]
+    claims = jwt.decode(
+        token,
+        provider_keys.get_signing_key_from_jwt(token).key,
+        algorithms=["RS256"],
+        issuer=PROVIDER_ISSUER,
+        audience=CLIENT_ID,
+    )
+    sessions.delete_by_provider_id(claims["sid"])
+    return "", 200
+```
+
 ## python-security-defaults/jwt-claims-not-validated
 
 **Bad.** Authlib verifies the signature, but the claims are used without
@@ -732,6 +788,94 @@ def google_user(token: str) -> User:
         token, google_requests.Request(), GOOGLE_CLIENT_ID
     )
     return users.get_by_google_id(claims["sub"])
+```
+
+**Bad, the provider's own API as the audience.** Keycloak puts `account` in the
+audience of the tokens of most clients of a realm, so it does not show which
+application a token is for:
+
+```python
+def current_user(token: str) -> dict:
+    key = realm_keys.get_signing_key_from_jwt(token).key
+    return jwt.decode(
+        token, key, algorithms=["RS256"], audience="account", issuer=REALM_URL
+    )
+```
+
+**Good, the provider's own API as the audience.** The audience is the same, but
+the client the token was issued to is then compared with this application's own:
+
+```python
+def current_user(token: str) -> dict:
+    key = realm_keys.get_signing_key_from_jwt(token).key
+    claims = jwt.decode(
+        token, key, algorithms=["RS256"], audience="account", issuer=REALM_URL
+    )
+    if claims.get("azp") != CLIENT_ID:
+        raise PermissionError("token of another client")
+    return claims
+```
+
+**Good, a key set for one application.** The audience is left unchecked, but the
+key set is this application's own Supabase project's, which signs for no one
+else:
+
+```python
+project_keys = PyJWKClient(
+    "https://example-project.supabase.co/auth/v1/.well-known/jwks.json"
+)
+
+
+def current_user(token: str) -> str:
+    claims = jwt.decode(
+        token,
+        project_keys.get_signing_key_from_jwt(token).key,
+        algorithms=["ES256"],
+        options={"verify_aud": False},
+    )
+    return claims["sub"]
+```
+
+**Bad, only the signature checked.** python-jose's `jws.verify` checks the
+signature and no claim, so a token that lapsed long ago still logs in:
+
+```python
+import json
+
+from jose import jws
+
+
+def current_user(token: str) -> str:
+    claims = json.loads(jws.verify(token, SECRET, algorithms=["HS256"]))
+    return claims["sub"]
+```
+
+**Good, only the signature checked.** `jwt.decode` of the same library checks
+the signature and then the expiry:
+
+```python
+from jose import jwt
+
+
+def current_user(token: str) -> str:
+    return jwt.decode(token, SECRET, algorithms=["HS256"])["sub"]
+```
+
+**Good, a store's signed transaction.** A transaction is a record of a purchase
+and carries no expiry of its own. Its signature is checked, and the app it names
+must be this one:
+
+```python
+def read_transaction(signed: str) -> dict:
+    record = jwt.decode(
+        signed,
+        STORE_PUBLIC_KEY,
+        algorithms=["ES256"],
+        options={"verify_exp": False, "verify_aud": False},
+    )
+    if record.get("bundleId") != OUR_BUNDLE_ID:
+        raise ValueError("transaction of another app")
+    return record
 ```
 
 ## python-security-defaults/access-token-client-not-checked

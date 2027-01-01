@@ -21,7 +21,7 @@ sources:
     url: https://pyjwt.readthedocs.io/en/stable/api.html
     date: 2026-11-26
   - id: pyjwt-changelog
-    title: "PyJWT documentation: Changelog (v2.0.0, algorithms required)"
+    title: "PyJWT documentation: Changelog (v2.0.0, algorithms required; v2.6.0, a future iat refused)"
     url: https://pyjwt.readthedocs.io/en/stable/changelog.html
     date: 2026-11-26
   - id: pyjwt-jws-source
@@ -648,18 +648,166 @@ sources:
     title: "urllib3 2.8.0 changelog, CHANGES.rst (1.25: require and validate certificates by default)"
     url: https://github.com/urllib3/urllib3/blob/2.8.0/CHANGES.rst
     date: 2026-09-15
-  - id: urllib3-1-24-3-connection-source
-    title: "urllib3 1.24.3 source, src/urllib3/connection.py (VerifiedHTTPSConnection.set_cert and connect)"
-    url: https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connection.py
-    date: 2019-05-02
-  - id: urllib3-1-24-3-connectionpool-source
-    title: "urllib3 1.24.3 source, src/urllib3/connectionpool.py (HTTPSConnectionPool sets CERT_REQUIRED when given ca_certs)"
-    url: https://github.com/urllib3/urllib3/blob/1.24.3/src/urllib3/connectionpool.py
-    date: 2019-05-02
   - id: google-auth-oauthlib-1-6-0-flow
     title: "google-auth-oauthlib 1.6.0 source, google_auth_oauthlib/flow.py (Flow.from_client_secrets_file, fetch_token, credentials)"
     url: https://github.com/googleapis/google-cloud-python/blob/google-auth-oauthlib-v1.6.0/packages/google-auth-oauthlib/google_auth_oauthlib/flow.py
     date: 2026-12-15
+  - id: joserfc-1-8-0-jws
+    title: "joserfc 1.8.0 source, src/joserfc/jws.py (deserialize_compact, validate_compact)"
+    url: https://github.com/authlib/joserfc/blob/1.8.0/src/joserfc/jws.py
+    date: 2026-11-03
+  - id: authlib-1-10-0-jws
+    title: "Authlib v1.10.0 source, authlib/jose/rfc7515/jws.py (JsonWebSignature.deserialize_compact)"
+    url: https://github.com/authlib/authlib/blob/v1.10.0/authlib/jose/rfc7515/jws.py
+    date: 2026-12-21
+  - id: rfc-8417-security-event-token
+    title: "RFC 8417, Security Event Token (SET), sections 2.2 (Core SET Claims) and 4.1 (Distinguishing SETs from ID Tokens)"
+    url: https://www.rfc-editor.org/rfc/rfc8417.html#section-2.2
+    date: 2018-07-01
+  - id: apple-jws-transaction-decoded-payload
+    title: "Apple Developer Documentation, App Store Server API: JWSTransactionDecodedPayload (bundleId, expiresDate, signedDate)"
+    url: https://developer.apple.com/documentation/appstoreserverapi/jwstransactiondecodedpayload
+    date: 2026-12-31
+  - id: apple-jws-renewal-info-decoded-payload
+    title: "Apple Developer Documentation, App Store Server API: JWSRenewalInfoDecodedPayload (names no app)"
+    url: https://developer.apple.com/documentation/appstoreserverapi/jwsrenewalinfodecodedpayload
+    date: 2026-12-31
+  - id: apple-jws-decoded-header
+    title: "Apple Developer Documentation, App Store Server API: JWSDecodedHeader (x5c, the certificate chain and its order)"
+    url: https://developer.apple.com/documentation/appstoreserverapi/jwsdecodedheader
+    date: 2026-12-31
+  - id: apple-notification-v2-decoded-payload
+    title: "Apple Developer Documentation, App Store Server Notifications: responseBodyV2DecodedPayload"
+    url: https://developer.apple.com/documentation/appstoreservernotifications/responsebodyv2decodedpayload
+    date: 2026-12-31
+  - id: apple-notification-v2-data
+    title: "Apple Developer Documentation, App Store Server Notifications: data (appAppleId, bundleId)"
+    url: https://developer.apple.com/documentation/appstoreservernotifications/data
+    date: 2026-12-31
+  - id: apple-app-store-server-library-4-0-0-verifier
+    title: "Apple app-store-server-library-python v4.0.0 source, appstoreserverlibrary/signed_data_verifier.py (SignedDataVerifier, _verify_notification, _ChainVerifier)"
+    url: https://github.com/apple/app-store-server-library-python/blob/v4.0.0/appstoreserverlibrary/signed_data_verifier.py
+    date: 2026-12-18
+  - id: supabase-jwts
+    title: "Supabase documentation, JSON Web Token (the iss claim; verifying a token against the project's key set)"
+    url: https://supabase.com/docs/guides/auth/jwts
+    date: 2026-11-24
+  - id: supabase-signing-keys
+    title: "Supabase documentation, JWT Signing Keys (the project's key set; importing a private key)"
+    url: https://supabase.com/docs/guides/auth/signing-keys
+    date: 2026-12-23
+  - id: supabase-jwt-fields
+    title: "Supabase documentation, JWT Claims Reference (the aud and iss values)"
+    url: https://supabase.com/docs/guides/auth/jwt-fields
+    date: 2025-07-14
+  - id: supabase-oauth-server
+    title: "Supabase documentation, OAuth 2.1 Server (a project as an identity provider; dynamic client registration)"
+    url: https://supabase.com/docs/guides/auth/oauth-server
+    date: 2026-11-18
+  - id: supabase-oauth-token-security
+    title: "Supabase documentation, Token Security and Row Level Security (an OAuth client's access token, its aud and client_id)"
+    url: https://supabase.com/docs/guides/auth/oauth-server/token-security
+    date: 2026-12-02
+  - id: supabase-auth-2-201-0-tokens
+    title: "Supabase Auth v2.201.0 source, internal/tokens/service.go (GenerateAccessToken, GenerateIDToken, SignJWT)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/tokens/service.go
+    date: 2026-12-29
+  - id: supabase-py-2-34-3-auth
+    title: "supabase-py v2.34.3 source, src/auth/src/supabase_auth/_sync/gotrue_client.py (get_user, get_claims)"
+    url: https://github.com/supabase/supabase-py/blob/v2.34.3/src/auth/src/supabase_auth/_sync/gotrue_client.py
+    date: 2026-12-17
+  - id: supabase-auth-2-201-0-auth
+    title: "Supabase Auth v2.201.0 source, internal/api/auth.go (authenticateBearerToken, parseJWTClaims, maybeLoadUserOrSession)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/auth.go
+    date: 2026-12-29
+  - id: supabase-auth-2-201-0-api
+    title: "Supabase Auth v2.201.0 source, internal/api/api.go (the routes of /user, and what authenticates each)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/api.go
+    date: 2026-12-29
+  - id: clerk-signing-keys
+    title: "Clerk documentation, Signing keys and key rotation (each instance's own keys)"
+    url: https://clerk.com/docs/guides/sessions/signing-keys
+    date: 2026-12-18
+  - id: clerk-manual-jwt
+    title: "Clerk documentation, Manual JWT verification (the instance's public key; the azp step)"
+    url: https://clerk.com/docs/guides/sessions/manual-jwt-verification
+    date: 2026-12-18
+  - id: clerk-session-tokens
+    title: "Clerk documentation, Session tokens (the azp and iss claims)"
+    url: https://clerk.com/docs/guides/sessions/session-tokens
+    date: 2026-12-18
+  - id: clerk-backend-3-41-0-verify
+    title: "@clerk/backend 3.41.0 source (985ed9be), tokens/verify.ts (verifyToken); jwt/assertions.ts (the aud and azp checks) and tokens/jwtCategories.ts read beside it"
+    url: https://github.com/clerk/javascript/blob/985ed9be05fb3d105bce9fd33563139ee0a60328/packages/backend/src/tokens/verify.ts
+    date: 2026-12-18
+  - id: clerk-single-sign-on
+    title: "Clerk documentation, Use OAuth for Single Sign-On (Clerk as an identity provider; the ID token's key)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/single-sign-on
+    date: 2026-12-18
+  - id: clerk-oauth-applications
+    title: "Clerk documentation, How Clerk implements OAuth (dynamic client registration; access token format)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/how-clerk-implements-oauth
+    date: 2026-12-18
+  - id: clerk-verify-oauth-tokens
+    title: "Clerk documentation, Verify OAuth tokens (the instance's public key; the typ and aud checks)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens
+    date: 2026-12-18
+  - id: clerk-backend-3-41-0-oauth-token
+    title: "@clerk/backend 3.41.0 source (985ed9be), api/resources/IdPOAuthAccessToken.ts (fromJwtPayload, client_id)"
+    url: https://github.com/clerk/javascript/blob/985ed9be05fb3d105bce9fd33563139ee0a60328/packages/backend/src/api/resources/IdPOAuthAccessToken.ts
+    date: 2026-12-18
+  - id: firebase-verify-id-tokens
+    title: "Firebase documentation, Verify ID Tokens (the public keys, aud and iss of an ID token)"
+    url: https://firebase.google.com/docs/auth/admin/verify-id-tokens
+    date: 2026-12-18
+  - id: cognito-app-clients
+    title: "Amazon Cognito developer guide, Application-specific settings with app clients (several app clients in one user pool)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html
+    date: 2026-12-31
+  - id: auth0-json-web-key-sets
+    title: "Auth0 documentation, JSON Web Key Sets (one key set for each tenant)"
+    url: https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
+    date: 2026-11-12
+  - id: keycloak-26-8-4-realm-keys
+    title: "Keycloak 26.8.4 server administration documentation, keys.adoc (Configuring realm keys)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/realms/keys.adoc
+    date: 2026-12-21
+  - id: keycloak-26-8-4-concepts
+    title: "Keycloak 26.8.4 server administration documentation, concepts.adoc (realms and clients)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/overview/concepts.adoc
+    date: 2026-12-21
+  - id: entra-access-tokens
+    title: "Microsoft identity platform, Access tokens (validating aud; the tenant-independent key endpoint)"
+    url: https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+    date: 2026-12-17
+  - id: entra-key-rollover
+    title: "Microsoft identity platform, Signing key rollover (a key common across tenants)"
+    url: https://learn.microsoft.com/en-us/entra/identity-platform/signing-key-rollover
+    date: 2026-12-05
+  - id: supabase-user-data
+    title: "Supabase documentation, User Management (who can write user_metadata and app_metadata)"
+    url: https://supabase.com/docs/guides/auth/managing-user-data
+    date: 2026-12-02
+  - id: supabase-auth-2-201-0-user
+    title: "Supabase Auth v2.201.0 source, internal/api/user.go (UserGet; UserUpdate, and its refusal of app_metadata); helpers.go (requestAud) read beside it"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/user.go
+    date: 2026-12-29
+  - id: clerk-user-metadata
+    title: "Clerk documentation, Extend User objects with metadata (public, private and unsafe metadata)"
+    url: https://clerk.com/docs/guides/users/extending
+    date: 2026-12-18
+  - id: auth0-user-metadata
+    title: "Auth0 documentation, Understand How Metadata Works in User Profiles (user_metadata and app_metadata)"
+    url: https://auth0.com/docs/manage-users/user-accounts/metadata
+    date: 2026-10-02
+  - id: oidc-back-channel-logout
+    title: "OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1, sections 2.4 (Logout Token), 2.6 (Logout Token Validation), 2.7 (Back-Channel Logout Actions) and 4 (Security Considerations)"
+    url: https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
+    date: 2023-12-15
+  - id: saml-2-0-profiles
+    title: "Profiles for the OASIS Security Assertion Markup Language (SAML) V2.0, sections 4.4.3.1, 4.4.3.3 and 4.4.4.1 (LogoutRequest)"
+    url: https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
+    date: 2005-03-15
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -1647,15 +1795,12 @@ findings:
   - id: urllib3-checks-certificates-by-default-from-1-25
     claim: >-
       `urllib3` requires and checks a server's certificate by default from 1.25
-      on. At 1.24.3 a request given no `cert_reqs`, CA bundle or `ssl_context`
-      checks none, while a CA bundle makes it required and a context's own
-      verify mode is used. At every release read a `cert_reqs` of `CERT_NONE` or
-      a context with `CERT_NONE` turns the check off, and
-      `assert_hostname=False` turns the host name match off; a context whose
-      `check_hostname` is false does not, since `urllib3` then matches the name
-      itself.
+      on. A `cert_reqs` of `CERT_NONE` or a context with `CERT_NONE` turns the
+      check off, and `assert_hostname=False` turns the host name match off; a
+      context whose `check_hostname` is false does not, since `urllib3` then
+      matches the name itself.
     confidence: evidenced
-    sources: [urllib3-2-8-0-changes, urllib3-1-24-3-connection-source, urllib3-1-24-3-connectionpool-source, urllib3-1-26-20-connection-source, urllib3-2-8-0-connection-source]
+    sources: [urllib3-2-8-0-changes, urllib3-1-26-20-connection-source, urllib3-2-8-0-connection-source]
   - id: dpop-proof-age-is-bounded-by-its-creation-time
     claim: >-
       A DPoP proof must carry `jti`, `htm`, `htu` and `iat`, and need carry
@@ -1665,6 +1810,160 @@ findings:
       after it was created, on the order of seconds or minutes.
     confidence: strong
     sources: [rfc-9449]
+  - id: python-jws-calls-check-the-signature-alone
+    claim: >-
+      python-jose's `jws.verify`, PyJWT's `PyJWS` `decode` and
+      `decode_complete`, `joserfc`'s `jws.deserialize_compact` and Authlib's
+      `JsonWebSignature.deserialize_compact` check a token's signature and
+      read no claim, `exp`, `nbf` and `aud` included. The first two libraries
+      return the payload's bytes, PyJWT's `decode_complete` beside the header
+      and signature, and the other two an object that holds them, so a caller
+      that parses them as claims must check each itself. `verify=False` in
+      python-jose's, and the `verify_signature` option set false in PyJWT's,
+      skip the signature too.
+    confidence: evidenced
+    sources: [python-jose-jws-source, pyjwt-2-15-1-jws-source, joserfc-1-8-0-jws, authlib-1-10-0-jws]
+  - id: turning-off-exp-leaves-the-not-before-check-on
+    claim: >-
+      With `verify_exp` set false and signature verification left on, PyJWT
+      2.15.1 and python-jose 3.5.0 still refuse a token whose `nbf` is in the
+      future, each claim having its own option, on by default. PyJWT also
+      refuses an `iat` in the future from 2.6.0, and at 1.7.1 only one that
+      does not read as a number; python-jose checks only that `iat` reads as
+      a number. Each claim is checked only when the token carries it.
+    confidence: evidenced
+    sources: [pyjwt-2-15-1-jwt-source, pyjwt-1-7-1-jwt-source, pyjwt-changelog, python-jose-3-5-0-jwt-source]
+  - id: a-security-event-token-is-advised-against-an-expiry
+    claim: >-
+      RFC 8417 does not recommend an `exp` in a Security Event Token, since the
+      token describes something that has already happened, and since leaving it
+      out keeps the token from passing for an ID token. What happened is named
+      in its `events` claim.
+    confidence: strong
+    sources: [rfc-8417-security-event-token]
+  - id: a-stores-signed-transaction-names-its-app-and-no-expiry
+    claim: >-
+      Apple's documented fields for an App Store signed transaction and for a
+      version 2 server notification hold no `exp` and no `aud`. The
+      transaction names its app by `bundleId`, and the notification by the
+      `bundleId` and, outside the sandbox, the `appAppleId` of the one object
+      it carries, such as `data`; signed renewal information names no app. A
+      subscription's `expiresDate` is when the subscription ends or renews,
+      not when the signed data lapses. Apple's own server library, outside its
+      Xcode and local-testing environments, checks the `x5c` certificate chain
+      to a root the caller gives it, and the signature. It then refuses a
+      transaction or notification that names another app, and any signed data
+      of another environment.
+    confidence: evidenced
+    sources: [apple-jws-transaction-decoded-payload, apple-jws-renewal-info-decoded-payload, apple-jws-decoded-header, apple-notification-v2-decoded-payload, apple-notification-v2-data, apple-app-store-server-library-4-0-0-verifier]
+  - id: a-supabase-projects-keys-sign-its-own-tokens
+    claim: >-
+      A Supabase project that uses asymmetric signing keys publishes its own key
+      set, at an address under its own issuer; one still on a shared secret
+      publishes none. The `aud` of a signed-in user's access token is
+      `authenticated` by default in every project, unless a hook the project
+      adds changes it, so it names no application. No page read says outright
+      that two projects never share a key, and a project can be given an
+      imported private key, so the project's own key set is what ties a token to
+      it only where that key was not reused.
+    confidence: evidenced
+    sources: [supabase-jwts, supabase-signing-keys, supabase-jwt-fields, supabase-oauth-token-security]
+  - id: a-supabase-project-can-issue-tokens-to-other-clients
+    claim: >-
+      Supabase's OAuth 2.1 server, a feature a project turns on, lets other
+      applications use the project as their identity provider, and can let
+      clients register themselves. Their access tokens are signed with the
+      project's same key and carry the same `aud`, by default `authenticated`;
+      only the `client_id` claim, which a direct user session's token does not
+      carry, names the client. So with that feature on, and no hook that sets
+      another `aud` for a client, a check of signature, `iss` and `aud` accepts
+      another client's token.
+    confidence: evidenced
+    sources: [supabase-oauth-server, supabase-oauth-token-security, supabase-auth-2-201-0-tokens]
+  - id: supabase-get-user-asks-the-projects-auth-server
+    claim: >-
+      `supabase-py`'s `auth.get_user(jwt)` sends the token to the project's Auth
+      server at `/user`. That server verifies the signature with the project's
+      own keys and a present `exp`, requires a `sub` that is a user in its
+      database and any session the token names to exist, and refuses a banned
+      user; it compares no `iss`, and the token's `aud`, which must be there,
+      only with an `X-JWT-AUD` header the request may carry, so without that
+      header any `aud` passes. So, by the module's reading, another project's
+      token fails there on its signature. At v2.201.0 it still accepts an OAuth
+      client's token, which its source calls temporary. Given no token, or an
+      empty one, `get_user` sends the stored session's, and returns `None` where
+      there is none. `get_claims` checks `exp` and, for an asymmetric key, the
+      signature against the project's key set, and compares no `aud`, `iss` or
+      client.
+    confidence: evidenced
+    sources: [supabase-py-2-34-3-auth, supabase-auth-2-201-0-auth, supabase-auth-2-201-0-api, supabase-auth-2-201-0-user]
+  - id: a-clerk-instances-keys-sign-its-own-tokens
+    claim: >-
+      Clerk gives each instance signing keys of its own, and an application's
+      development and production instances have separate ones. A session token
+      carries no `aud` by default; its `azp` is the `Origin` of the request that
+      obtained it, not a client id, and may be missing. Clerk highly recommends
+      comparing `azp` with the application's own origins, against cross-site
+      request forgery, and its guide skips the check where the claim is missing,
+      while `@clerk/backend` 3.41.0 refuses a missing one once
+      `authorizedParties` is set.
+    confidence: evidenced
+    sources: [clerk-signing-keys, clerk-manual-jwt, clerk-session-tokens, clerk-backend-3-41-0-verify]
+  - id: a-clerk-instance-can-issue-tokens-to-other-clients
+    claim: >-
+      Clerk can act as an OAuth and OpenID Connect provider for other parties'
+      applications, which an administrator registers or, where turned on,
+      register themselves. Their ID tokens, and their access tokens, JWTs by
+      default, are signed with the instance's same keys. Such an access token
+      names its client in `client_id`, has the header `typ` `at+jwt`, and
+      carries an `aud` only where the instance includes one and the client asked
+      for a resource. `verifyToken` in `@clerk/backend` 3.41.0 refuses both
+      kinds, which a plain signature check accepts.
+    confidence: evidenced
+    sources: [clerk-single-sign-on, clerk-oauth-applications, clerk-verify-oauth-tokens, clerk-backend-3-41-0-verify, clerk-backend-3-41-0-oauth-token]
+  - id: these-providers-key-sets-sign-for-many-applications
+    claim: >-
+      One key set signs for many applications at each of these. Google signs
+      every client's ID tokens with the keys of one address and has the `aud`
+      compared. Firebase publishes one set of ID token keys, at an address that
+      names no project, and the project is in `aud` and `iss`. An Amazon Cognito
+      user pool has one key set and can hold several app clients. Auth0 has one
+      key set for each tenant, for all the tenant's JWTs. A Keycloak realm has
+      one active key pair of its own, which signs all its new tokens, whichever
+      of its clients they are for. Microsoft Entra has keys common across
+      tenants, at a tenant-independent address too, and has an API accept only
+      its own `aud`; an application with custom signing keys has its own.
+    confidence: evidenced
+    sources: [google-openid-connect, firebase-verify-id-tokens, cognito-verify-jwt, cognito-app-clients, auth0-json-web-key-sets, keycloak-26-8-4-realm-keys, keycloak-26-8-4-concepts, entra-access-tokens, entra-key-rollover]
+  - id: some-metadata-claims-are-written-by-the-user
+    claim: >-
+      A signed token can carry values its own user wrote. Supabase documents
+      that any signed-in user can change their `user_metadata`, unchecked, and
+      that neither it nor its claim in the token belongs in authorization logic,
+      while `app_metadata` is changed only from a trusted server. Clerk's
+      `unsafeMetadata` can be written from the frontend, and its
+      `publicMetadata` only from the backend. Auth0 says that its
+      `user_metadata` can be edited by logged-in users, where the application
+      builds a form for it, and is no secure data store, and that its
+      `app_metadata` cannot be edited by users.
+    confidence: evidenced
+    sources: [supabase-user-data, supabase-auth-2-201-0-user, clerk-user-metadata, auth0-user-metadata]
+  - id: a-logout-token-is-validated-before-a-session-ends
+    claim: >-
+      OpenID Connect Back-Channel Logout requires a logout token to be signed,
+      and the application to validate its signature, refusing `alg` `none`, its
+      `iss`, `aud`, `iat` and `exp`, a `sub` or `sid`, and its `events`, and to
+      reject one holding a `nonce`, before it ends any session (sections 2.4,
+      2.6 and 2.7). It gives the reason as denial of service: the signature
+      shows that the request comes from a legitimate party (section 4). A token
+      with no `sid` asks for every session of the user its `iss` and `sub` name
+      to end. SAML 2.0 likewise has the sender of a `LogoutRequest`
+      authenticated, by a signature or its binding. So, by the module's reading,
+      ending a user's sessions on an unverified logout token is a decision taken
+      on that token, and anyone who can send one could end another user's
+      sessions.
+    confidence: strong
+    sources: [oidc-back-channel-logout, saml-2-0-profiles]
 ---
 
 # Research: Python security defaults
@@ -1729,10 +2028,14 @@ protection that ships off and fails once it is turned on, read in the CVSS 3.1
 user guide and the two advisories the finding on such a setting cites, and to
 say which files are a declared start. The long conditions of the three token
 checks then moved to `token-rules.md`, approved the same way, with no verdict
-meant to change; a condition there is part of the `evidence` that names it. A
-provider page that shows when it was last updated is dated so, each library
-source and advisory as published, and the rest as read. How each was narrowed is
-below.
+meant to change; a condition there is part of the `evidence` that names it. The
+three JWT checks were then corrected together, approved the same way, to pass
+uses shown safe and to report forms they had missed, read on 2026-12-31 in the
+source of the libraries the `evidence` names and in the documentation of
+Supabase, Clerk, Firebase, Amazon Cognito, Auth0, Keycloak and Microsoft Entra,
+with OpenID Connect Back-Channel Logout for a session ended. A provider page
+that shows when it was last updated is dated so, each library source and
+advisory as published, and the rest as read. How each was narrowed is below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
@@ -1759,27 +2062,27 @@ repositories.
   operating system's source, the one `secrets` uses, so it is excluded.
 - **A JWT algorithm taken from the token.** The literal defect, an `algorithms`
   list chosen from the unverified header or a key chosen by its `alg`, or by its
-  `kid` from keys that do not each carry one algorithm, is always reported, as
-  is a list that admits `none` or every algorithm. An absent `algorithms` turns
-  on the library. python-jose's source skips the allow-list when none is given,
-  in the latest release, so it is reported in any version. PyJWT refuses such a
-  call from 2.0.0, so it is reported only below that version, read from the
-  lockfile; an unreadable version leaves the case unresolved. A PyJWT 2 key read
-  as a `PyJWK`, a `cryptography` key object or a `PyJWK`'s loaded `key` is
-  exempt even when the header picks the algorithm: the library's own key
-  preparation leaves the header only algorithms that key already allows, so
-  neither `none` nor a public key used as an HMAC secret can occur. A key passed
-  as text is still read, since that is the form the confusion needs. A decode
-  that turns signature verification off is a different defect, an unverified
-  token, read by its own check. Authlib's default `jwt` instance accepts every
-  algorithm it supports and takes the header's `alg`, so a decode by it, or by
-  an instance whose list mixes HMAC with an asymmetric algorithm, given one
-  static key, is the same defect; it is reported only below 1.3.1, where the
-  advisory shows a public key verifying as an HMAC secret, read from the
-  lockfile. Whether a mixed list is still exploitable from 1.3.1 no source read
-  states, so that case is not reported. `joserfc`, which replaces
-  `authlib.jose`, allows only its recommended algorithms by default, and is not
-  read.
+  `kid` from keys that do not each carry one algorithm, is reported unless each
+  key it picks from is bound to one algorithm or family, and a list that admits
+  `none` or every algorithm always is. An absent `algorithms` turns on the
+  library. python-jose's source skips the allow-list when none is given, in the
+  latest release, so it is reported in any version. PyJWT refuses such a call
+  from 2.0.0, so it is reported only below that version, read from the lockfile;
+  an unreadable version leaves the case unresolved. A PyJWT 2 key read as a
+  `PyJWK`, a `cryptography` key object or a `PyJWK`'s loaded `key` is exempt
+  even when the header picks the algorithm: the library's own key preparation
+  leaves the header only algorithms that key already allows, so neither `none`
+  nor a public key used as an HMAC secret can occur. A key passed as text is
+  still read, since that is the form the confusion needs. A decode that turns
+  signature verification off is a different defect, an unverified token, read by
+  its own check. Authlib's default `jwt` instance accepts every algorithm it
+  supports and takes the header's `alg`, so a decode by it, or by an instance
+  whose list mixes HMAC with an asymmetric algorithm, given one static key, is
+  the same defect; it is reported only below 1.3.1, where the advisory shows a
+  public key verifying as an HMAC secret, read from the lockfile. Whether a
+  mixed list is still exploitable from 1.3.1 no source read states, so that case
+  is not reported. `joserfc`, which replaces `authlib.jose`, allows only its
+  recommended algorithms by default, and is not read.
 - **A JWT decoded unverified.** A decode with signature verification off is a
   quotable option or call, but reading any claim or header value to choose the
   key before a verifying decode is legitimate, such as a user or client id whose
@@ -1836,25 +2139,24 @@ repositories.
   `assert_fingerprint` given the same way, with `verify` on, pins the
   certificate's digest in place of the name match, and an `assert_hostname`
   naming a host matches against that fixed name, so neither is a switch.
-  `urllib3` called directly checks certificates by default from 1.25 on, so
-  below it a request given no `cert_reqs`, CA bundle or context fails the
-  condition, and a version nothing shows leaves the case unresolved, save that a
-  manifest range admitting no older one settles it. `google_auth_oauthlib`'s
-  `Flow` reads its token URL from the client file Google issues, or the same
-  mapping, a secret rightly kept out of the repository, so its absence does not
-  leave the case unresolved. The access token in the same response is exempt
-  with it, by the module's reasoning rather than a sentence of the
-  specification: the defect is a token an attacker wrote, and the channel that
-  vouches for one field of the response vouches for the field beside it. Core
-  makes `at_hash` optional in a hybrid flow's token response for that reason,
-  while its waiver names the ID token alone and Amazon Cognito's guide asks for
-  every access token's signature to be checked, so the finding is marked
-  directional. RFC 9068 tells a client not to read an access token at all, but
-  because its format may change, which breaks such code without letting anyone
-  forge a token, so the read is not reported as something milder either. A
-  device or client credentials grant is the server's own request like the
-  others, so any grant counts. The token may also reach the decode through a
-  library that makes the request, such as `python-keycloak` or
+  `urllib3` called directly checks certificates by default from 1.25, of 2019,
+  and the check does not read its version, so a request given no `cert_reqs`, CA
+  bundle or context is passed even below 1.25, a limit accepted because such
+  versions are rare. `google_auth_oauthlib`'s `Flow` reads its token URL from
+  the client file Google issues, or the same mapping, a secret rightly kept out
+  of the repository, so its absence does not leave the case unresolved. The
+  access token in the same response is exempt with it, by the module's reasoning
+  rather than a sentence of the specification: the defect is a token an attacker
+  wrote, and the channel that vouches for one field of the response vouches for
+  the field beside it. Core makes `at_hash` optional in a hybrid flow's token
+  response for that reason, while its waiver names the ID token alone and Amazon
+  Cognito's guide asks for every access token's signature to be checked, so the
+  finding is marked directional. RFC 9068 tells a client not to read an access
+  token at all, but because its format may change, which breaks such code
+  without letting anyone forge a token, so the read is not reported as something
+  milder either. A device or client credentials grant is the server's own
+  request like the others, so any grant counts. The token may also reach the
+  decode through a library that makes the request, such as `python-keycloak` or
   `mozilla-django-oidc`, a field of a server-side store or of a checked cookie,
   and is still the server's own as long as nothing else is written to that field
   and, for a cookie, its key is not in the code, where anyone who reads it could
@@ -2001,87 +2303,93 @@ repositories.
   nothing of how the feature behaves where another start turns it on, so the
   second decides, while two starts that treat the same token in two ways stay
   unresolved, save where one of them turns on a sign-in or a kind of access and
-  the decode runs only then, since that start ships it. Each HTTP client named
-  checks certificates unless told not to, so a request that names no switch
-  keeps the check on. Outside the code, only `requests` below 2.28.0 has a
-  switch that turns the check off, an empty `CURL_CA_BUNDLE` with
-  `REQUESTS_CA_BUNDLE` unset or empty, gated on the lockfile as PyJWT's
-  `verify=False` is; it counts where the code read or the environment the
-  repository starts the service with sets it, its declared start, the Dockerfile
-  that builds the image it runs or a `.env` file that start or the code loads,
-  and a variable the repository does not set is unset, so the default holds. A
-  widened or replaced trust store, such as `REQUESTS_CA_BUNDLE` naming a bundle
-  gives, still performs the certificate check OpenID Connect asks for, so only a
-  switch that turns the check off undoes the exemption, and a switch only a test
-  run sets is read as a decode in a test is. A signed UserInfo response the
-  server fetched itself is exempt by the same reasoning, though it is no ID
-  token: OpenID Connect requires TLS for every call to the UserInfo endpoint,
-  makes a certificate check of the responding provider the first step in
-  validating any UserInfo response, and asks for a signed one's signature only
-  as a recommended addition, while its default response is plain JSON trusted on
-  that check alone. A response traced to the server's own request to the
-  userinfo endpoint is therefore tied to the issuer, which is what the
-  `rationale` says is missing, and one traced to the request, such as one a
-  browser posts, is still reported. Its conditions are named in `token-rules.md`
-  by reference to the token-endpoint case's, read with the userinfo request and
-  URL in their place, so one list governs both channels and a later change to it
-  reaches both. A userinfo URL taken from a discovery document leaves the case
-  unresolved, as a token URL does. The response's `sub` is not required to match
-  the ID token's: that comparison guards against a response about another user,
-  not a forged one, and the check of the token's client reads it where it ties
-  the answer to an ID token. The exemption also asks whose access token fetched
-  the response, since the channel shows who answered and not whom the token was
-  issued to: a backend that forwards a token the caller sent accepts one issued
-  to any other application of the provider. It holds where the token is the
-  server's own, or where one of five checks shows, before a session or access is
-  granted, that the provider issued it to this application, since requiring its
-  own token alone would report code that makes the check, and requiring the
-  check alone would report code that uses its own token, which OpenID Connect
-  allows. The five are the provider's own word on the token's client, the
-  response's `aud`, a call that answers only for this application's tokens, an
-  ID token issued to it and either tied to the response or the token or the only
-  source of the user, and a response encrypted under a key derived from its
-  client secret. An `aud` on the access token is not among them, because it
-  names an API, and Keycloak and ZITADEL put other clients' ids there; a match
-  on it alone leaves a sign-in unresolved, unless it names the provider's own
-  API, which is no match, or the provider documents that no other client's token
-  carries that value, which counts. It counts too for an API that identifies its
-  own caller and creates nothing. A response encrypted to a public key is not
-  either, since another client could register that key. A response the code also
-  reads as plain JSON is judged branch by branch, the plain one by the check of
-  the token's client, so one flaw is reported once. An API that identifies its
-  caller by a signed response, with none of the five and no `aud` match, is
-  reported, though the same API reading a plain response is read by none of the
-  three: the JWT checks start from a decode, and the check of the token's client
-  from a sign-in. A framework is judged by the path the code uses, not by what
-  else its package can do. A token whose origin, or whose check, cannot be read,
-  one a gateway supplies, or one got by exchanging the caller's, leaves the case
-  unresolved, since a check of the new token says nothing about the old one's
-  client. An exchange counts where the caller's own token passed a check, or the
-  provider documents that it refuses another client's. An unverified decode that
-  only refuses an access token, or only picks one of the providers the server
-  lists, passes whatever form the response takes, because the provider that is
-  then sent the same token refuses a forged one. An ID token the provider's own
-  endpoint checked has had its signature checked there, so its other claims pass
-  too once the code compares its audience. A role or group read from an access
-  token decoded that way is still reported, though the provider accepted the
-  token, since no source read says that such a claim may grant access
-  unverified. The claims check reads the same condition, from the parts of
-  `token-rules.md` that both checks name; where a response to a caller's token
-  is decoded unverified, this check reports it at `critical`, and where it is
-  verified, the claims check reports it at `high`, a split accepted as the price
-  of leaving neither path unread. Some packages feed the request's token into a
-  callback that looks like a framework's own, `mozilla-django-oidc` through its
-  Django REST framework class, `dj-rest-auth` through a posted `access_token`
-  and `drf-social-oauth2` through a posted `token`, so the `evidence` names
-  those read and says there may be others, or a reader of the callback alone
-  would take the token for the server's. The first of them, from 5.0.0 on, takes
-  a signed or a plain response alike, so its own call is left to the check of
-  the token's client, as `go-oidc`'s is in the Go module, and a project's
-  override that verifies a signed one is reported. **Severity `critical`**,
-  matching `jwt-algorithm-not-pinned` here and in the TypeScript and Go modules:
-  the consequence is the same, a token the attacker wrote accepted with any
-  identity they chose, and needs less of them, no algorithm trick at all.
+  the decode runs only then, since that start ships it. Each HTTP client named,
+  `urllib3` from 1.25 on, checks certificates unless told not to, so a request
+  that names no switch is read as keeping the check on. Outside the code, only
+  `requests` below 2.28.0 has a switch that turns the check off, an empty
+  `CURL_CA_BUNDLE` with `REQUESTS_CA_BUNDLE` unset or empty, gated on the
+  lockfile as PyJWT's `verify=False` is; it counts where the code read or the
+  environment the repository starts the service with sets it, its declared
+  start, the Dockerfile that builds the image it runs or a `.env` file that
+  start or the code loads, and a variable the repository does not set is unset,
+  so the default holds. A widened or replaced trust store, such as
+  `REQUESTS_CA_BUNDLE` naming a bundle gives, still performs the certificate
+  check OpenID Connect asks for, so only a switch that turns the check off
+  undoes the exemption, and a switch only a test run sets is read as a decode in
+  a test is. A signed UserInfo response the server fetched itself is exempt by
+  the same reasoning, though it is no ID token: OpenID Connect requires TLS for
+  every call to the UserInfo endpoint, makes a certificate check of the
+  responding provider the first step in validating any UserInfo response, and
+  asks for a signed one's signature only as a recommended addition, while its
+  default response is plain JSON trusted on that check alone. A response traced
+  to the server's own request to the userinfo endpoint is therefore tied to the
+  issuer, which is what the `rationale` says is missing, and one traced to the
+  request, such as one a browser posts, is still reported. Its conditions are
+  named in `token-rules.md` by reference to the token-endpoint case's, read with
+  the userinfo request and URL in their place, so one list governs both channels
+  and a later change to it reaches both. A userinfo URL taken from a discovery
+  document leaves the case unresolved, as a token URL does. The response's `sub`
+  is not required to match the ID token's: that comparison guards against a
+  response about another user, not a forged one, and the check of the token's
+  client reads it where it ties the answer to an ID token. The exemption also
+  asks whose access token fetched the response, since the channel shows who
+  answered and not whom the token was issued to: a backend that forwards a token
+  the caller sent accepts one issued to any other application of the provider.
+  It holds where the token is the server's own, or where one of five checks
+  shows, before a session or access is granted, that the provider issued it to
+  this application, since requiring its own token alone would report code that
+  makes the check, and requiring the check alone would report code that uses its
+  own token, which OpenID Connect allows. The five are the provider's own word
+  on the token's client, the response's `aud`, a call that answers only for this
+  application's tokens, an ID token issued to it and either tied to the response
+  or the token or the only source of the user, and a response encrypted under a
+  key derived from its client secret. An `aud` on the access token is not among
+  them, because it names an API, and Keycloak and ZITADEL put other clients' ids
+  there; a match on it alone leaves a sign-in unresolved, unless it names the
+  provider's own API, which is no match, or the provider documents that no other
+  client's token carries that value, which counts. It counts too for an API that
+  identifies its own caller and creates nothing. A response encrypted to a
+  public key is not either, since another client could register that key. A
+  response the code also reads as plain JSON is judged branch by branch, the
+  plain one by the check of the token's client, so one flaw is reported once. An
+  API that identifies its caller by a signed response, with none of the five and
+  no `aud` match, is reported, though the same API reading a plain response is
+  read by none of the three: the JWT checks start from a decode, and the check
+  of the token's client from a sign-in. A framework is judged by the path the
+  code uses, not by what else its package can do. A token whose origin, or whose
+  check, cannot be read, one a gateway supplies, or one got by exchanging the
+  caller's, leaves the case unresolved, since a check of the new token says
+  nothing about the old one's client. An exchange counts where the caller's own
+  token passed a check, or the provider documents that it refuses another
+  client's. An unverified decode that only refuses an access token, or only
+  picks one of the providers the server lists, passes whatever form the response
+  takes, because the provider that is then sent the same token refuses a forged
+  one. An ID token the provider's own endpoint checked has had its signature
+  checked there, so its other claims pass too once the code compares its
+  audience. An access token's other claims, a role or group included, pass once
+  the provider has accepted the token and either its client is compared or the
+  provider is the application's own login service, where no other client
+  registers. A provider whose server was read, such as Supabase's, checks the
+  signature before it answers, so the answer vouches for the claims, though not
+  for whom the token was issued to. A claim the user can write, such as
+  Supabase's `user_metadata`, passes on neither, since a genuine token carries
+  whatever its user put there. The claims check reads the same condition, from
+  the parts of `token-rules.md` that both checks name; where a response to a
+  caller's token is decoded unverified, this check reports it at `critical`, and
+  where it is verified, the claims check reports it at `high`, a split accepted
+  as the price of leaving neither path unread. Some packages feed the request's
+  token into a callback that looks like a framework's own, `mozilla-django-oidc`
+  through its Django REST framework class, `dj-rest-auth` through a posted
+  `access_token` and `drf-social-oauth2` through a posted `token`, so the
+  `evidence` names those read and says there may be others, or a reader of the
+  callback alone would take the token for the server's. The first of them, from
+  5.0.0 on, takes a signed or a plain response alike, so its own call is left to
+  the check of the token's client, as `go-oidc`'s is in the Go module, and a
+  project's override that verifies a signed one is reported. **Severity
+  `critical`**, matching `jwt-algorithm-not-pinned` here and in the TypeScript
+  and Go modules: the consequence is the same, a token the attacker wrote
+  accepted with any identity they chose, and needs less of them, no algorithm
+  trick at all.
 - **A library that only decodes.** The named calls cannot be complete, so any
   other call counts where its source or documentation, read and quoted, shows it
   returns the claims with no signature check and no decryption with a symmetric
@@ -2164,81 +2472,86 @@ repositories.
   forms rather than made a third, and every exemption keyed to those forms
   reaches it as it reaches an unchecked expiry. A `now` fixed to a literal time
   or the request, which only Authlib and `joserfc` take, is folded in beside it,
-  since it holds the compared time still; a callable `now` whose source is not
-  read leaves the case unresolved, as the TypeScript and Go modules read an
-  injected clock. An allowance read from configuration, a library's leeway
-  included, is read by the default the code read gives it. A leeway or `now`
-  passed in as a parameter is read by each caller's argument instead, followed
-  to where it is set: a parameter's default is the value only for a call that
-  omits it, so the decode runs with what each caller passes, and a library whose
-  callers are outside the code read gives its default to every caller that omits
-  it, as the module already reads a library's pass-through of a groups or curve
-  option. Clearing `verify_exp` opens no audience gap, because PyJWT and
-  python-jose still refuse a token carrying `aud` when no audience is passed.
-  Clearing the first form does need an audience branch: Authlib's
-  `JWTClaims.validate()` and `joserfc`'s `JWTClaimsRegistry` `validate` compare
-  `exp` and `nbf` with the current time but check no audience unless an `aud`
-  option names an expected value, so a bare `validate()` on a third-party
-  identity provider's token leaves the gap RFC 8725 names open. That branch is
-  read as the TypeScript module's audience form is, on a key set whose URL in
-  the code read names a provider the repository does not run, a URL read from
-  configuration leaving the case unresolved, and it covers a decode with no
-  `validate()` call too, which names no audience either. An own-issued token's
-  expiry turned off is still reported, because a leaked one then keeps working,
-  and the only read passed for it is one whose claims only choose what to revoke
-  or end, since that lets no lapsed token act as its user; with Authlib or
-  `joserfc` it is passed only where the issuer's parties are bounded as for the
-  audience form, since the audience is unchecked there too. An OpenID Connect
-  `id_token_hint` decoded at the provider's logout endpoint with expiry off is
-  excluded when its signature, issuer and audience are still checked:
-  RP-Initiated Logout requires the provider to validate that it issued the hint
-  and has it accept one whose `exp` has passed, and the hint's claims grant no
-  identity or access, only choose the session to end. With its audience or
-  issuer off as well, it is reported. A token the server fetched itself from the
-  token endpoint, over a validated TLS channel, is exempt under every form, a
-  leeway, a fixed clock and the audience branch included, by the trace the
-  signature check uses, as the Go module reads it: the rationale is a token
-  someone presents, and no one presents that one, which was issued to this
-  client at that moment. OpenID Connect still asks the client to check its `aud`
-  and `exp`, so the exemption departs from the specification's letter where no
-  attack is in reach, and keeps the two checks from disagreeing about one token.
-  The access token of that response is read the same way as its ID token, and
-  one kept in a store or checked cookie is exempt only under the audience form,
-  since a token kept and read later can have lapsed. One tied to an ID token by
-  `at_hash` is exempt under that form too, since the ID token's audience, which
-  the code checked, then names the client both were issued to. The request must
-  not name the client the token is fetched for, unless the server's own secret
-  goes with the request, or a page that signed the user in to another client
-  could pass its code here. The channel, a sign-in call to the provider's own
-  API or the application's own, and a URL's tenant are judged as the signature
-  check judges them, by the parts of `token-rules.md` that both checks name. The
-  clients an ID token's audience is accepted for must stand in a list no user
-  can add to, or anyone could add the client the token was issued to, and that
-  ID token's own verify is still read by this check where only its `at_hash` is
-  used. A signed UserInfo response the server fetched itself from the userinfo
-  endpoint is exempt the same way, under every form and the same conditions, as
-  long as the access token that fetched it is the server's own or is shown to be
-  issued for this application, the condition the signature check reads: no one
-  presents such a response, or the code has refused any fetched with another
-  application's token. A response to a token the caller sent is presented by
-  that caller, so it is reported, the attack this check's audience form exists
-  for. OpenID Connect lists no `aud` or `exp` check among the steps that
-  validate a UserInfo response, but has a signed one's `aud` be or include the
-  client's own id, so skipping that comparison departs from the specification's
-  letter only where the server's own token leaves no attack in reach. Exempting
-  its unverified decode while reporting a verifying one with the audience off
-  would be the disagreement the two checks avoid. A decode no path can reach,
-  because every one before it in its function returns or raises, accepts no
-  token, so nothing the `rationale` names can happen there and it is not
-  reported; dead code is a maintainability question, not this defect.
-  `google.oauth2.id_token` is named beside the audience branch because its
-  source settles it: the verify fixes Google's keys, so no key-set URL has to be
-  shown, and compares an audience only when given one, except that
-  `verify_token` with a JWK set refuses a token that carries `aud`. An expected
-  audience read from the token itself compares the token with itself, so it
-  counts as none given. A DPoP proof whose creation time is held to 5 minutes is
-  exempt under every form, as in the Go module: RFC 9449 bounds a proof's age by
-  `iat` or a nonce the server issued, asks for neither `exp` nor `aud`, and a
+  since it holds the compared time still; a callable `now` leaves the case
+  unresolved only until its source is read, as the TypeScript and Go modules
+  read an injected clock, and is then judged by what that shows: a time moved
+  back by more than the 5 minutes widens the check as a leeway does. An
+  allowance read from configuration, a library's leeway included, is read by the
+  default the code read gives it. A leeway or `now` passed in as a parameter is
+  read by each caller's argument instead, followed to where it is set: a
+  parameter's default is the value only for a call that omits it, so the decode
+  runs with what each caller passes, and a library whose callers are outside the
+  code read gives its default to every caller that omits it, as the module
+  already reads a library's pass-through of a groups or curve option. Clearing
+  `verify_exp` opens no audience gap, because PyJWT and python-jose still refuse
+  a token carrying `aud` when no audience is passed. Clearing the first form
+  does need an audience branch: Authlib's `JWTClaims.validate()` and `joserfc`'s
+  `JWTClaimsRegistry` `validate` compare `exp` and `nbf` with the current time
+  but check no audience unless an `aud` option names an expected value, so a
+  bare `validate()` on a third-party identity provider's token leaves the gap
+  RFC 8725 names open. That branch is read as the TypeScript module's audience
+  form is, on a key set whose URL in the code read names a provider the
+  repository does not run, a URL read from configuration leaving the case
+  unresolved, and it covers a decode with no `validate()` call too, which names
+  no audience either. An own-issued token's expiry turned off is still reported,
+  because a leaked one then keeps working, and the only read passed for it is
+  one whose claims only choose what to revoke or end, since that lets no lapsed
+  token act as its user; with Authlib or `joserfc` it is passed only where the
+  issuer's parties are bounded as for the audience form, since the audience is
+  unchecked there too. An OpenID Connect `id_token_hint` decoded at the
+  provider's logout endpoint with expiry off is excluded when its signature,
+  issuer and audience are still checked: RP-Initiated Logout requires the
+  provider to validate that it issued the hint and has it accept one whose `exp`
+  has passed, and the hint's claims grant no identity or access, only choose the
+  session to end. With its audience or issuer off as well, it is reported. A
+  token the server fetched itself from the token endpoint, over a validated TLS
+  channel, is exempt under every form, a leeway, a fixed clock and the audience
+  branch included, by the trace the signature check uses, as the Go module reads
+  it: the rationale is a token someone presents, and no one presents that one,
+  which was issued to this client at that moment. OpenID Connect still asks the
+  client to check its `aud` and `exp`, so the exemption departs from the
+  specification's letter where no attack is in reach, and keeps the two checks
+  from disagreeing about one token. The access token of that response is read
+  the same way as its ID token, and one kept in a store or checked cookie is
+  exempt only under the audience form, since a token kept and read later can
+  have lapsed. One tied to an ID token by `at_hash` is exempt under that form
+  too, since the ID token's audience, which the code checked, then names the
+  client both were issued to. The request must not name the client the token is
+  fetched for, unless the server's own secret goes with the request, or a page
+  that signed the user in to another client could pass its code here. The
+  channel, a sign-in call to the provider's own API or the application's own,
+  and a URL's tenant are judged as the signature check judges them, by the parts
+  of `token-rules.md` that both checks name. The clients an ID token's audience
+  is accepted for must stand in a list no user can add to, or anyone could add
+  the client the token was issued to, and that ID token's own verify is still
+  read by this check where only its `at_hash` is used. A signed UserInfo
+  response the server fetched itself from the userinfo endpoint is exempt the
+  same way, under every form and the same conditions, as long as the access
+  token that fetched it is the server's own or is shown to be issued for this
+  application, the condition the signature check reads: no one presents such a
+  response, or the code has refused any fetched with another application's
+  token. A response to a token the caller sent is presented by that caller, so
+  it is reported, the attack this check's audience form exists for. OpenID
+  Connect lists no `aud` or `exp` check among the steps that validate a UserInfo
+  response, but has a signed one's `aud` be or include the client's own id, so
+  skipping that comparison departs from the specification's letter only where
+  the server's own token leaves no attack in reach. Exempting its unverified
+  decode while reporting a verifying one with the audience off would be the
+  disagreement the two checks avoid. A decode no path can reach, because every
+  one before it in its function returns or raises, accepts no token, so nothing
+  the `rationale` names can happen there and it is not reported; dead code is a
+  maintainability question, not this defect. `google.oauth2.id_token` is named
+  beside the audience branch because its source settles it: the verify fixes
+  Google's keys, so no key-set URL has to be shown, and compares an audience
+  only when given one, except that `verify_token` with a JWK set refuses a token
+  that carries `aud`. An expected audience read from the token itself compares
+  the token with itself, so it counts as none given. So does one read from the
+  request that brings a third-party provider's token and compared with no list
+  of the application's own, since whoever sends the token writes it, and one
+  naming only the provider's own API, such as Keycloak's `account`, which other
+  clients' tokens carry. A DPoP proof whose creation time is held to 5 minutes
+  is exempt under every form, as in the Go module: RFC 9449 bounds a proof's age
+  by `iat` or a nonce the server issued, asks for neither `exp` nor `aud`, and a
   proof shows, for one request, that the client holds a key. A setting that
   turns one of these checks off is read by the start the repository declares and
   then by the code's default, as the signature check reads a setting. An
@@ -2250,6 +2563,42 @@ repositories.
   in the code read calls may be called from outside it, and a branch a
   configuration value turns off runs once the value changes, so neither is
   unreachable in this sense.
+- **Keys bound to one algorithm.** A key chosen by the header's `kid` or `alg`
+  is not the defect where each key is bound to one algorithm or family, as an
+  HMAC secret used only for `HS256` and the issuer's public keys for the rest,
+  since the header then never pairs public key material with an HMAC algorithm.
+- **A verify that checks a signature alone, in Python.** python-jose's
+  `jws.verify` returns the payload and reads no claim, and PyJWT's, `joserfc`'s
+  and Authlib's own JWS calls do the same, so such a call is read as a decode
+  with `verify_exp` and `verify_aud` both off. Only a payload used as a token's
+  claims counts, since a signed value that is one bare id has no claims to
+  check. Where the issuer writes the end time under a name of its own, no
+  library compares it, so the code must.
+- **A signed record of something that happened.** A store's transaction carries
+  no `exp`, by Apple's documentation, and RFC 8417 advises against one in a
+  Security Event Token. So its expiry or audience may go unchecked where its
+  signature, any issuer it names and its audience or the app it names are still
+  compared, a missing one refused. Without that comparison a genuine record of
+  another application counts as this one's, so a `jwt.decode` with its expiry or
+  audience check off that does not refuse a record naming another app, or none,
+  is reported.
+- **A key set that signs for one application.** The audience is asked for
+  because one issuer serves many applications, so a key set that signs for this
+  application's own project alone needs none. Supabase's documentation shows one
+  for each project and Clerk's one for each instance, and with Supabase the
+  `aud` is `authenticated` by default in every project, so comparing it would
+  tell nothing apart. Both can issue tokens to other parties' clients once a
+  feature is turned on, signed with the same keys, so the pass ends where the
+  code read shows that, or shows the repository's own sign-in front handing such
+  tokens to clients that register with it. Google's, Firebase's included, and a
+  Cognito pool's, an Auth0 or Entra tenant's and a Keycloak realm's sign for
+  many applications, by their own documentation, so those stay in the form.
+- **Another user's session ended.** A session ended on a logout token nobody
+  verified is named as a decision beside a session granted, since OpenID
+  Connect's back-channel logout has the token validated before any session ends,
+  and gives denial of service as the reason. That anyone who can post one could
+  sign another user out is this module's reading. A logout that only lists the
+  id of the token sent to it ends no one else's session, so it stays clear.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives

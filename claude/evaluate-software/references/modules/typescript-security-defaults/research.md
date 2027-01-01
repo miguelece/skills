@@ -89,7 +89,7 @@ sources:
     url: https://github.com/panva/node-openid-client/blob/v5.7.1/docs/README.md
     date: 2024-11-22
   - id: cognito-access-token
-    title: "Amazon Cognito developer guide, Understanding the access token (aud, client_id, and verifying the signature)"
+    title: "Amazon Cognito developer guide, Understanding the access token (aud, client_id, scope, and verifying the signature)"
     url: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-access-token.html
     date: 2026-12-30
   - id: openid-client-6-9-1
@@ -185,7 +185,7 @@ sources:
     url: https://github.com/libxmljs/libxmljs/blob/v1.0.11/lib/parse.ts
     date: 2023-10-18
   - id: jsonwebtoken-verify-source
-    title: "jsonwebtoken v9.0.3 source, verify.js (nbf, exp and aud checks, and the accepted algorithms by key type)"
+    title: "jsonwebtoken v9.0.3 source, verify.js (the signature required by key, the accepted algorithms by key type, and the nbf, exp and aud checks)"
     url: https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/verify.js
     date: 2025-12-04
   - id: jose-decode-jwt
@@ -309,7 +309,7 @@ sources:
     url: https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8547.ipd.pdf
     date: 2024-11-12
   - id: node-crypto-v24
-    title: "Node.js v24.24.0 documentation, doc/api/crypto.md (OpenSSL options: SSL_OP_NO_TLSv1_3 turns off TLS 1.3; crypto.verify: verifies a signature for the data with the given key, returning true or false; generateKeyPair, sign, diffieHellman, publicEncrypt, privateEncrypt and encapsulate, by key type)"
+    title: "Node.js v24.24.0 documentation, doc/api/crypto.md (OpenSSL options: SSL_OP_NO_TLSv1_3 turns off TLS 1.3; crypto.verify: verifies a signature for the data with the given key, returning true or false; createSecretKey, generateKeyPair, sign, diffieHellman, publicEncrypt, privateEncrypt and encapsulate, by key type)"
     url: https://github.com/nodejs/node/blob/v24.24.0/doc/api/crypto.md
     date: 2026-12-11
   - id: rfc-8446
@@ -493,7 +493,7 @@ sources:
     url: https://github.com/octokit/oauth-app.js/blob/v8.0.4/src/methods/check-token.ts
     date: 2026-08-02
   - id: aws-jwt-verify-5-2-1
-    title: "aws-jwt-verify v5.2.1 source, src/jwt-verifier.ts (verify, verifySync)"
+    title: "aws-jwt-verify v5.2.1 source, src/jwt-verifier.ts (verify, verifySync, getVerifyParameters)"
     url: https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt-verifier.ts
     date: 2026-06-05
   - id: next-15-1-0-command
@@ -533,7 +533,7 @@ sources:
     url: https://firebase.google.com/docs/reference/rest/auth
     date: 2026-12-18
   - id: supabase-js-2-121-0-auth
-    title: "supabase-js v2.121.0 source, packages/core/auth-js/src/GoTrueClient.ts (signInWithPassword, getSession)"
+    title: "supabase-js v2.121.0 source, packages/core/auth-js/src/GoTrueClient.ts (signInWithPassword, getSession, getUser, getClaims)"
     url: https://github.com/supabase/supabase-js/blob/v2.121.0/packages/core/auth-js/src/GoTrueClient.ts
     date: 2026-12-21
   - id: aws-sdk-endpoints
@@ -573,13 +573,229 @@ sources:
     url: https://github.com/centrifugal/centrifugo/security/advisories/GHSA-q926-c743-49qj
     date: 2026-03-12
   - id: aws-jwt-verify-5-2-1-cognito
-    title: "aws-jwt-verify v5.2.1 source, src/cognito-verifier.ts (CognitoVerifyProperties.clientId)"
+    title: "aws-jwt-verify v5.2.1 source, src/cognito-verifier.ts (CognitoVerifyProperties.clientId, validateCognitoJwtFields)"
     url: https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/cognito-verifier.ts
     date: 2026-06-05
   - id: aws-jwt-verify-4-0-1-jwt-rsa
     title: "aws-jwt-verify v4.0.1 source, src/jwt-rsa.ts (JwtRsaVerifier)"
     url: https://github.com/awslabs/aws-jwt-verify/blob/v4.0.1/src/jwt-rsa.ts
     date: 2024-02-12
+  - id: nestjs-jwt-11-0-2-service
+    title: "@nestjs/jwt 11.0.2 source, lib/jwt.service.ts (verify, verifyAsync, mergeJwtOptions, getSecretKey)"
+    url: https://github.com/nestjs/jwt/blob/11.0.2/lib/jwt.service.ts
+    date: 2025-12-05
+  - id: nestjs-jwt-10-2-0-service
+    title: "@nestjs/jwt 10.2.0 source, lib/jwt.service.ts (verify, verifyAsync, mergeJwtOptions, getSecretKey)"
+    url: https://github.com/nestjs/jwt/blob/10.2.0/lib/jwt.service.ts
+    date: 2023-11-09
+  - id: nestjs-jwt-12-0-6-service
+    title: "@nestjs/jwt 12.0.6 source, lib/jwt.service.ts (mergeJwtOptions, getSecretKey)"
+    url: https://github.com/nestjs/jwt/blob/12.0.6/lib/jwt.service.ts
+    date: 2026-12-22
+  - id: passport-jwt-4-0-1-strategy
+    title: "passport-jwt v4.0.1 source, lib/strategy.js (JwtStrategy's verify options, authenticate)"
+    url: https://github.com/mikenicholson/passport-jwt/blob/v4.0.1/lib/strategy.js
+    date: 2022-12-24
+  - id: passport-jwt-4-0-2-strategy
+    title: "passport-jwt v4.0.2 source, lib/strategy.js (JwtStrategy's verify options)"
+    url: https://github.com/mikenicholson/passport-jwt/blob/v4.0.2/lib/strategy.js
+    date: 2026-12-31
+  - id: nestjs-passport-11-0-5-strategy
+    title: "@nestjs/passport 11.0.5 source, lib/passport/passport.strategy.ts (PassportStrategy)"
+    url: https://github.com/nestjs/passport/blob/11.0.5/lib/passport/passport.strategy.ts
+    date: 2025-01-23
+  - id: nestjs-passport-11-0-5-auth-guard
+    title: "@nestjs/passport 11.0.5 source, lib/auth.guard.ts (AuthGuard, handleRequest)"
+    url: https://github.com/nestjs/passport/blob/11.0.5/lib/auth.guard.ts
+    date: 2025-01-23
+  - id: passport-0-7-0-authenticate
+    title: "passport v0.7.0 source, lib/middleware/authenticate.js (allFailed)"
+    url: https://github.com/jaredhanson/passport/blob/v0.7.0/lib/middleware/authenticate.js
+    date: 2023-11-27
+  - id: jsonwebtoken-8-5-1-verify-source
+    title: "jsonwebtoken v8.5.1 source, verify.js (the unsigned-token branches and the signature check)"
+    url: https://github.com/auth0/node-jsonwebtoken/blob/v8.5.1/verify.js
+    date: 2019-03-18
+  - id: jsonwebtoken-token-expired-error-source
+    title: "jsonwebtoken v9.0.3 source, lib/TokenExpiredError.js"
+    url: https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/lib/TokenExpiredError.js
+    date: 2025-12-04
+  - id: jwa-2-0-2-source
+    title: "jwa v2.0.2 source, index.js (createNoneVerifier)"
+    url: https://github.com/auth0/node-jwa/blob/v2.0.2/index.js
+    date: 2026-12-21
+  - id: jose-6-3-1-jwt-verify
+    title: "jose v6.3.1 source, src/jwt/verify.ts (jwtVerify)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/jwt/verify.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-compact-verify
+    title: "jose v6.3.1 source, src/jws/compact/verify.ts (compactVerify)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/jws/compact/verify.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-claims-set
+    title: "jose v6.3.1 source, src/lib/jwt_claims_set.ts (validateClaimsSet)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/lib/jwt_claims_set.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-errors
+    title: "jose v6.3.1 source, src/util/errors.ts (JWTExpired, JWTClaimValidationFailed)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/util/errors.ts
+    date: 2026-12-08
+  - id: jose-5-4-0-errors
+    title: "jose v5.4.0 source, src/util/errors.ts (JWTExpired's payload), and v5.3.0 for the error without it"
+    url: https://github.com/panva/jose/blob/v5.4.0/src/util/errors.ts
+    date: 2024-06-03
+  - id: jose-6-3-1-unsecured
+    title: "jose v6.3.1 source, src/jwt/unsecured.ts (UnsecuredJWT.decode)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/jwt/unsecured.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-jws-verify
+    title: "jose v6.3.1 source, src/lib/jws_verify.ts (verifySignature, verifyCompact)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/lib/jws_verify.ts
+    date: 2026-12-08
+  - id: jose-6-3-1-key
+    title: "jose v6.3.1 source, src/lib/key.ts (prepareKey, checkCryptoKey)"
+    url: https://github.com/panva/jose/blob/v6.3.1/src/lib/key.ts
+    date: 2026-12-08
+  - id: aws-jwt-verify-5-2-1-jwt
+    title: "aws-jwt-verify v5.2.1 source, src/jwt.ts (validateJwtFields, the scope check)"
+    url: https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt.ts
+    date: 2026-06-05
+  - id: aws-jwt-verify-5-2-1-readme
+    title: "aws-jwt-verify v5.2.1 README (CognitoJwtVerifier's parameters, Checking scope)"
+    url: https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/README.md
+    date: 2026-06-05
+  - id: cognito-resource-servers
+    title: "Amazon Cognito developer guide, Scopes, M2M, and resource servers (custom scopes and the app clients they are associated with)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-define-resource-servers.html
+    date: 2026-12-31
+  - id: cognito-token-endpoint
+    title: "Amazon Cognito developer guide, The token endpoint (the scope parameter)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/token-endpoint.html
+    date: 2026-12-31
+  - id: cognito-create-user-pool-client
+    title: "Amazon Cognito user pools API reference, CreateUserPoolClient (AllowedOAuthScopes)"
+    url: https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_CreateUserPoolClient.html
+    date: 2026-12-31
+  - id: cognito-pre-token-generation
+    title: "Amazon Cognito developer guide, Pre token generation Lambda trigger (Claims and scopes reference, scopesToAdd)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-token-generation.html
+    date: 2026-12-31
+  - id: supabase-jwts
+    title: "Supabase documentation, JSON Web Token (the iss claim; verifying a token against the project's key set)"
+    url: https://supabase.com/docs/guides/auth/jwts
+    date: 2026-11-24
+  - id: supabase-signing-keys
+    title: "Supabase documentation, JWT Signing Keys (the project's key set; importing a private key)"
+    url: https://supabase.com/docs/guides/auth/signing-keys
+    date: 2026-12-23
+  - id: supabase-jwt-fields
+    title: "Supabase documentation, JWT Claims Reference (the aud and iss values)"
+    url: https://supabase.com/docs/guides/auth/jwt-fields
+    date: 2025-07-14
+  - id: supabase-oauth-server
+    title: "Supabase documentation, OAuth 2.1 Server (a project as an identity provider; dynamic client registration)"
+    url: https://supabase.com/docs/guides/auth/oauth-server
+    date: 2026-11-18
+  - id: supabase-oauth-token-security
+    title: "Supabase documentation, Token Security and Row Level Security (an OAuth client's access token, its aud and client_id)"
+    url: https://supabase.com/docs/guides/auth/oauth-server/token-security
+    date: 2026-12-02
+  - id: supabase-auth-2-201-0-tokens
+    title: "Supabase Auth v2.201.0 source, internal/tokens/service.go (GenerateAccessToken, GenerateIDToken, SignJWT)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/tokens/service.go
+    date: 2026-12-29
+  - id: supabase-auth-2-201-0-auth
+    title: "Supabase Auth v2.201.0 source, internal/api/auth.go (authenticateBearerToken, parseJWTClaims, maybeLoadUserOrSession)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/auth.go
+    date: 2026-12-29
+  - id: supabase-auth-2-201-0-api
+    title: "Supabase Auth v2.201.0 source, internal/api/api.go (the routes of /user, and what authenticates each)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/api.go
+    date: 2026-12-29
+  - id: clerk-signing-keys
+    title: "Clerk documentation, Signing keys and key rotation (each instance's own keys)"
+    url: https://clerk.com/docs/guides/sessions/signing-keys
+    date: 2026-12-18
+  - id: clerk-manual-jwt
+    title: "Clerk documentation, Manual JWT verification (the instance's public key; the azp step)"
+    url: https://clerk.com/docs/guides/sessions/manual-jwt-verification
+    date: 2026-12-18
+  - id: clerk-session-tokens
+    title: "Clerk documentation, Session tokens (the azp and iss claims)"
+    url: https://clerk.com/docs/guides/sessions/session-tokens
+    date: 2026-12-18
+  - id: clerk-backend-3-41-0-verify
+    title: "@clerk/backend 3.41.0 source (985ed9be), tokens/verify.ts (verifyToken); jwt/assertions.ts (the aud and azp checks) and tokens/jwtCategories.ts read beside it"
+    url: https://github.com/clerk/javascript/blob/985ed9be05fb3d105bce9fd33563139ee0a60328/packages/backend/src/tokens/verify.ts
+    date: 2026-12-18
+  - id: clerk-single-sign-on
+    title: "Clerk documentation, Use OAuth for Single Sign-On (Clerk as an identity provider; the ID token's key)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/single-sign-on
+    date: 2026-12-18
+  - id: clerk-oauth-applications
+    title: "Clerk documentation, How Clerk implements OAuth (dynamic client registration; access token format)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/how-clerk-implements-oauth
+    date: 2026-12-18
+  - id: clerk-verify-oauth-tokens
+    title: "Clerk documentation, Verify OAuth tokens (the instance's public key; the typ and aud checks)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens
+    date: 2026-12-18
+  - id: clerk-backend-3-41-0-oauth-token
+    title: "@clerk/backend 3.41.0 source (985ed9be), api/resources/IdPOAuthAccessToken.ts (fromJwtPayload, client_id)"
+    url: https://github.com/clerk/javascript/blob/985ed9be05fb3d105bce9fd33563139ee0a60328/packages/backend/src/api/resources/IdPOAuthAccessToken.ts
+    date: 2026-12-18
+  - id: firebase-verify-id-tokens
+    title: "Firebase documentation, Verify ID Tokens (the public keys, aud and iss of an ID token)"
+    url: https://firebase.google.com/docs/auth/admin/verify-id-tokens
+    date: 2026-12-18
+  - id: cognito-app-clients
+    title: "Amazon Cognito developer guide, Application-specific settings with app clients (several app clients in one user pool)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html
+    date: 2026-12-31
+  - id: auth0-json-web-key-sets
+    title: "Auth0 documentation, JSON Web Key Sets (one key set for each tenant)"
+    url: https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
+    date: 2026-11-12
+  - id: keycloak-26-8-4-realm-keys
+    title: "Keycloak 26.8.4 server administration documentation, keys.adoc (Configuring realm keys)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/realms/keys.adoc
+    date: 2026-12-21
+  - id: keycloak-26-8-4-concepts
+    title: "Keycloak 26.8.4 server administration documentation, concepts.adoc (realms and clients)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/overview/concepts.adoc
+    date: 2026-12-21
+  - id: entra-access-tokens
+    title: "Microsoft identity platform, Access tokens (validating aud; the tenant-independent key endpoint)"
+    url: https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+    date: 2026-12-17
+  - id: entra-key-rollover
+    title: "Microsoft identity platform, Signing key rollover (a key common across tenants)"
+    url: https://learn.microsoft.com/en-us/entra/identity-platform/signing-key-rollover
+    date: 2026-12-05
+  - id: supabase-user-data
+    title: "Supabase documentation, User Management (who can write user_metadata and app_metadata)"
+    url: https://supabase.com/docs/guides/auth/managing-user-data
+    date: 2026-12-02
+  - id: supabase-auth-2-201-0-user
+    title: "Supabase Auth v2.201.0 source, internal/api/user.go (UserGet; UserUpdate, and its refusal of app_metadata); helpers.go (requestAud) read beside it"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/user.go
+    date: 2026-12-29
+  - id: clerk-user-metadata
+    title: "Clerk documentation, Extend User objects with metadata (public, private and unsafe metadata)"
+    url: https://clerk.com/docs/guides/users/extending
+    date: 2026-12-18
+  - id: auth0-user-metadata
+    title: "Auth0 documentation, Understand How Metadata Works in User Profiles (user_metadata and app_metadata)"
+    url: https://auth0.com/docs/manage-users/user-accounts/metadata
+    date: 2026-10-02
+  - id: oidc-back-channel-logout
+    title: "OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1, sections 2.4 (Logout Token), 2.6 (Logout Token Validation), 2.7 (Back-Channel Logout Actions) and 4 (Security Considerations)"
+    url: https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
+    date: 2023-12-15
+  - id: saml-2-0-profiles
+    title: "Profiles for the OASIS Security Assertion Markup Language (SAML) V2.0, sections 4.4.3.1, 4.4.3.3 and 4.4.4.1 (LogoutRequest)"
+    url: https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
+    date: 2005-03-15
 findings:
   - id: math-random-is-not-for-secrets
     claim: >-
@@ -1518,6 +1734,237 @@ findings:
       from the issuer it is given.
     confidence: evidenced
     sources: [aws-jwt-verify-5-2-1, aws-jwt-verify-5-2-1-cognito, aws-jwt-verify-4-0-1-jwt-rsa]
+  - id: nestjs-jwt-verify-merges-the-modules-verify-options
+    claim: >-
+      `@nestjs/jwt`'s `JwtService.verify` and `verifyAsync` pass
+      `jsonwebtoken`'s `verify` the module's `verifyOptions` spread first and
+      the call's options after, without `secret` and `publicKey`, so an
+      `audience`, `issuer` or `algorithms` set in `JwtModule`'s
+      `verifyOptions` is checked at a call that names none. The call wins
+      option by option, and one it gives as `undefined` removes the module's.
+      The module's `signOptions` are read only when signing, so an `audience`
+      or `issuer` set there is written into tokens and never checked. The
+      merge is the same in 10.2.0, 11.0.2 and 12.0.6.
+    confidence: evidenced
+    sources: [nestjs-jwt-11-0-2-service, nestjs-jwt-10-2-0-service, nestjs-jwt-12-0-6-service]
+  - id: nestjs-jwt-secret-provider-changes-only-the-key
+    claim: >-
+      `@nestjs/jwt`'s `secretOrKeyProvider` chooses only the key: it is called
+      with the request type, the token and the call's options, and what it
+      returns is the key handed to `jsonwebtoken`'s `verify`, beside the same
+      merged options. Where it is set it wins over a `secret` or `publicKey`
+      given at the call. Without it, 11.0.2 takes the call's `secret`, the
+      module's `secret`, the call's `publicKey`, then the module's. The
+      deprecated module option `secretOrPrivateKey`, where set, replaces the
+      key either way.
+    confidence: evidenced
+    sources: [nestjs-jwt-11-0-2-service]
+  - id: passport-jwt-4-0-1-drops-checks-named-in-json-web-token-options
+    claim: >-
+      `passport-jwt` 4.0.1's strategy copies `jsonWebTokenOptions` and then
+      writes its own top-level `audience`, `issuer`, `algorithms` and
+      `ignoreExpiration` over it, unset ones included. So the first three
+      given only inside `jsonWebTokenOptions` reach `jsonwebtoken`'s `verify`
+      as `undefined`: the audience and issuer are not checked, and the
+      accepted algorithms fall back to those of the key's type.
+      `ignoreExpiration` there has no effect. Any other option there, such as
+      `maxAge`, `clockTolerance` or `ignoreNotBefore`, is passed on. 4.0.2
+      overrides the first three only where the top-level option is set, and
+      still ignores `ignoreExpiration` there.
+    confidence: evidenced
+    sources: [passport-jwt-4-0-1-strategy, passport-jwt-4-0-2-strategy, jsonwebtoken-verify-source]
+  - id: passport-jwt-fails-the-request-when-verify-fails
+    claim: >-
+      `passport-jwt`'s strategy calls its verify callback only with the
+      payload `jsonwebtoken`'s `verify` returned, and where that call errors
+      it calls `fail`, which Passport answers with a 401 unless another
+      strategy succeeds, `failureRedirect` is set or the application passed
+      `authenticate` its own callback. `@nestjs/passport`'s `PassportStrategy`
+      passes the constructor's arguments on unchanged, adding only a callback
+      that runs `validate`, and its `AuthGuard` throws `UnauthorizedException`
+      where no user results, unless `handleRequest` is overridden.
+    confidence: evidenced
+    sources: [passport-jwt-4-0-1-strategy, passport-0-7-0-authenticate, nestjs-passport-11-0-5-strategy, nestjs-passport-11-0-5-auth-guard]
+  - id: jsonwebtoken-none-accepts-only-without-a-key
+    claim: >-
+      `jsonwebtoken`'s `verify`, given `algorithms: ['none']`, refuses every
+      token where the key is truthy: one without a signature because a signature
+      is required, and a signed one because its algorithm is not `none` or,
+      where its header says `none`, because a signature is there. Where the key
+      is `undefined` or `null`, it refuses a signed token and returns the
+      payload of an unsigned one whose header says `none`, after the time and
+      claim checks alone. An empty string counts as no key too, in 9.x where
+      Node accepts a zero-length secret (16.18.0 and 18.8.0 on). So `none`
+      beside other algorithms opens the call only where the key can be missing.
+      8.5.1 does the same, and also falls back to `none` for an unsigned token
+      where no `algorithms` and no key are given.
+    confidence: evidenced
+    sources: [jsonwebtoken-verify-source, jsonwebtoken-8-5-1-verify-source, jwa-2-0-2-source, node-crypto-v24]
+  - id: jsonwebtoken-expired-error-follows-the-signature
+    claim: >-
+      `jsonwebtoken`'s `verify` raises `TokenExpiredError` only after the
+      signature has matched, in 8.5.1 as in 9.0.3, so the error shows that the
+      token was genuine and has expired, or is older than the `maxAge` asked
+      for; only an unsigned token accepted under `none` without a key reaches
+      it with nothing to match. For `exp` it is raised before the audience,
+      issuer and subject are compared, so it says nothing about them, and it
+      carries `expiredAt` but no payload.
+    confidence: evidenced
+    sources: [jsonwebtoken-verify-source, jsonwebtoken-8-5-1-verify-source, jsonwebtoken-token-expired-error-source]
+  - id: jose-expired-error-carries-verified-claims
+    claim: >-
+      `jose`'s `jwtVerify` verifies the signature before it reads the claims,
+      so the `JWTExpired` it throws follows a signature that matched, and the
+      error's `payload`, present since 5.4.0, holds the token's claims. Its
+      `exp` check comes after the `typ`, required-claim, issuer, subject,
+      audience and `nbf` checks the options ask for, so those have passed too.
+      The same error from `UnsecuredJWT.decode` follows no signature check.
+    confidence: evidenced
+    sources: [jose-6-3-1-jwt-verify, jose-6-3-1-claims-set, jose-6-3-1-errors, jose-5-4-0-errors, jose-6-3-1-unsecured]
+  - id: jose-header-alg-checked-against-an-asymmetric-list-is-safe
+    claim: >-
+      `jose`'s `jwtVerify` and `compactVerify` compare the header's `alg` by
+      exact match with the `algorithms` they are given, then look it up in a
+      table that has no `none`. So code that refuses any header `alg` outside
+      a list of asymmetric ones, and passes the one it accepted, cannot reach
+      an HMAC or an unsigned token. An asymmetric `alg` is also refused a
+      byte-array, `secret` or `oct` key, and an HMAC one a public key object,
+      so the key type is checked apart from the list.
+    confidence: evidenced
+    sources: [jose-6-3-1-jwt-verify, jose-6-3-1-compact-verify, jose-6-3-1-jws-verify, jose-6-3-1-jws-algorithms, jose-6-3-1-key, jose-verify-options]
+  - id: aws-jwt-verify-scope-and-groups-accept-any-one
+    claim: >-
+      `CognitoJwtVerifier`'s `scope` option splits the token's `scope` claim
+      on spaces and requires at least one of the scopes given, by exact match,
+      and refuses a token without the claim; `groups` asks the same of the
+      names in the `cognito:groups` array. Neither is checked where it is
+      unset or `null`, and each is checked whatever the token's use and
+      whatever `clientId` is, `null` included, though the README calls `scope`
+      of use only for access tokens, the ones Cognito gives the claim. An
+      option at the call replaces the verifier's, so a `null` there turns the
+      check off.
+    confidence: evidenced
+    sources: [aws-jwt-verify-5-2-1-jwt, aws-jwt-verify-5-2-1, aws-jwt-verify-5-2-1-cognito, aws-jwt-verify-5-2-1-readme, cognito-access-token]
+  - id: cognito-custom-scopes-are-granted-per-app-client
+    claim: >-
+      Amazon Cognito grants a requested custom scope of a resource server only
+      to an app client it has been associated with (`AllowedOAuthScopes`); the
+      token endpoint rejects a request for one the client is not allowed. So,
+      unless a pre token generation Lambda trigger adds the scope itself, a
+      required custom scope limits an access token to the clients the pool's
+      owner gave it, without comparing `client_id`, and does not tell two such
+      clients apart. `aws.cognito.signin.user.admin` does not limit it the
+      same way: every user pools API sign-in gets it.
+    confidence: evidenced
+    sources: [cognito-resource-servers, cognito-create-user-pool-client, cognito-token-endpoint, cognito-access-token, cognito-pre-token-generation]
+  - id: a-supabase-projects-keys-sign-its-own-tokens
+    claim: >-
+      A Supabase project that uses asymmetric signing keys publishes its own key
+      set, at an address under its own issuer; one still on a shared secret
+      publishes none. The `aud` of a signed-in user's access token is
+      `authenticated` by default in every project, unless a hook the project
+      adds changes it, so it names no application. No page read says outright
+      that two projects never share a key, and a project can be given an
+      imported private key, so the project's own key set is what ties a token to
+      it only where that key was not reused.
+    confidence: evidenced
+    sources: [supabase-jwts, supabase-signing-keys, supabase-jwt-fields, supabase-oauth-token-security]
+  - id: a-supabase-project-can-issue-tokens-to-other-clients
+    claim: >-
+      Supabase's OAuth 2.1 server, a feature a project turns on, lets other
+      applications use the project as their identity provider, and can let
+      clients register themselves. Their access tokens are signed with the
+      project's same key and carry the same `aud`, by default `authenticated`;
+      only the `client_id` claim, which a direct user session's token does not
+      carry, names the client. So with that feature on, and no hook that sets
+      another `aud` for a client, a check of signature, `iss` and `aud` accepts
+      another client's token.
+    confidence: evidenced
+    sources: [supabase-oauth-server, supabase-oauth-token-security, supabase-auth-2-201-0-tokens]
+  - id: supabase-get-user-asks-the-projects-auth-server
+    claim: >-
+      `supabase-js`'s `auth.getUser(jwt)` sends the token to the project's Auth
+      server at `/user`. That server verifies the signature with the project's
+      own keys and a present `exp`, requires a `sub` that is a user in its
+      database and any session the token names to exist, and refuses a banned
+      user; it compares no `iss`, and the token's `aud`, which must be there,
+      only with an `X-JWT-AUD` header the request may carry, so without that
+      header any `aud` passes. So, by the module's reading, another project's
+      token fails there on its signature. At v2.201.0 it still accepts an OAuth
+      client's token, which its source calls temporary. Given no token, or an
+      empty one, `getUser` sends the stored session's. `getClaims` checks `exp`,
+      unless told to allow an expired token, and, for an asymmetric key, the
+      signature against the project's key set, and compares no `aud`, `iss` or
+      client.
+    confidence: evidenced
+    sources: [supabase-js-2-121-0-auth, supabase-auth-2-201-0-auth, supabase-auth-2-201-0-api, supabase-auth-2-201-0-user]
+  - id: a-clerk-instances-keys-sign-its-own-tokens
+    claim: >-
+      Clerk gives each instance signing keys of its own, and an application's
+      development and production instances have separate ones. A session token
+      carries no `aud` by default; its `azp` is the `Origin` of the request that
+      obtained it, not a client id, and may be missing. Clerk highly recommends
+      comparing `azp` with the application's own origins, against cross-site
+      request forgery, and its guide skips the check where the claim is missing,
+      while `@clerk/backend` 3.41.0 refuses a missing one once
+      `authorizedParties` is set.
+    confidence: evidenced
+    sources: [clerk-signing-keys, clerk-manual-jwt, clerk-session-tokens, clerk-backend-3-41-0-verify]
+  - id: a-clerk-instance-can-issue-tokens-to-other-clients
+    claim: >-
+      Clerk can act as an OAuth and OpenID Connect provider for other parties'
+      applications, which an administrator registers or, where turned on,
+      register themselves. Their ID tokens, and their access tokens, JWTs by
+      default, are signed with the instance's same keys. Such an access token
+      names its client in `client_id`, has the header `typ` `at+jwt`, and
+      carries an `aud` only where the instance includes one and the client asked
+      for a resource. `verifyToken` in `@clerk/backend` 3.41.0 refuses both
+      kinds, which a plain signature check accepts.
+    confidence: evidenced
+    sources: [clerk-single-sign-on, clerk-oauth-applications, clerk-verify-oauth-tokens, clerk-backend-3-41-0-verify, clerk-backend-3-41-0-oauth-token]
+  - id: these-providers-key-sets-sign-for-many-applications
+    claim: >-
+      One key set signs for many applications at each of these. Google signs
+      every client's ID tokens with the keys of one address and has the `aud`
+      compared. Firebase publishes one set of ID token keys, at an address that
+      names no project, and the project is in `aud` and `iss`. An Amazon Cognito
+      user pool has one key set and can hold several app clients. Auth0 has one
+      key set for each tenant, for all the tenant's JWTs. A Keycloak realm has
+      one active key pair of its own, which signs all its new tokens, whichever
+      of its clients they are for. Microsoft Entra has keys common across
+      tenants, at a tenant-independent address too, and has an API accept only
+      its own `aud`; an application with custom signing keys has its own.
+    confidence: evidenced
+    sources: [google-openid-connect, firebase-verify-id-tokens, cognito-verify-jwt, cognito-app-clients, auth0-json-web-key-sets, keycloak-26-8-4-realm-keys, keycloak-26-8-4-concepts, entra-access-tokens, entra-key-rollover]
+  - id: some-metadata-claims-are-written-by-the-user
+    claim: >-
+      A signed token can carry values its own user wrote. Supabase documents
+      that any signed-in user can change their `user_metadata`, unchecked, and
+      that neither it nor its claim in the token belongs in authorization logic,
+      while `app_metadata` is changed only from a trusted server. Clerk's
+      `unsafeMetadata` can be written from the frontend, and its
+      `publicMetadata` only from the backend. Auth0 says that its
+      `user_metadata` can be edited by logged-in users, where the application
+      builds a form for it, and is no secure data store, and that its
+      `app_metadata` cannot be edited by users.
+    confidence: evidenced
+    sources: [supabase-user-data, supabase-auth-2-201-0-user, clerk-user-metadata, auth0-user-metadata]
+  - id: a-logout-token-is-validated-before-a-session-ends
+    claim: >-
+      OpenID Connect Back-Channel Logout requires a logout token to be signed,
+      and the application to validate its signature, refusing `alg` `none`, its
+      `iss`, `aud`, `iat` and `exp`, a `sub` or `sid`, and its `events`, and to
+      reject one holding a `nonce`, before it ends any session (sections 2.4,
+      2.6 and 2.7). It gives the reason as denial of service: the signature
+      shows that the request comes from a legitimate party (section 4). A token
+      with no `sid` asks for every session of the user its `iss` and `sub` name
+      to end. SAML 2.0 likewise has the sender of a `LogoutRequest`
+      authenticated, by a signature or its binding. So, by the module's reading,
+      ending a user's sessions on an unverified logout token is a decision taken
+      on that token, and anyone who can send one could end another user's
+      sessions.
+    confidence: strong
+    sources: [oidc-back-channel-logout, saml-2-0-profiles]
 ---
 
 # Research: TypeScript security defaults
@@ -1605,9 +2052,14 @@ ships off and fails once it is turned on, read in the CVSS 3.1 user guide and
 the two advisories the finding on such a setting cites, and to say which files
 are a declared start. The long conditions of the three token checks then moved
 to `token-rules.md`, approved the same way, with no verdict meant to change; a
-condition there is part of the `evidence` that names it. A provider page that
-shows when it was last updated is dated so, each library source and advisory as
-published, and the rest as read. How each was narrowed is below.
+condition there is part of the `evidence` that names it. The three JWT checks
+were then corrected together, approved the same way, to pass uses shown safe and
+to report forms they had missed, read on 2026-12-31 in the source of the
+libraries the `evidence` names and in the documentation of Supabase, Clerk,
+Firebase, Amazon Cognito, Auth0, Keycloak and Microsoft Entra, with OpenID
+Connect Back-Channel Logout for a session ended. A provider page that shows when
+it was last updated is dated so, each library source and advisory as published,
+and the rest as read. How each was narrowed is below.
 
 The list of quantum-vulnerable algorithms was read at Node's `v24.24.0` crypto
 and Web Crypto documentation, the sources of `jsonwebtoken` v9.0.3, `jose`
@@ -1624,15 +2076,16 @@ public repositories.
   or documentation says so, as Nano ID's does for its non-secure variant.
 - **A JWT algorithm taken from the token.** The literal defect, an `algorithms`
   list chosen from the unverified header or a key chosen by its `alg`, or by its
-  `kid` from keys that do not each carry one algorithm, is always reported. An
-  absent `algorithms` is reported only for `jsonwebtoken` below 9.0.0: from
-  9.0.0 that library refuses `none` and binds the default list to the key's
-  type, and `jose` has always defaulted to the key, so in both an absent list
-  does not let the header choose. The version is read from the lockfile, and an
-  unreadable one leaves the case unresolved. RFC 8725 still asks for each key to
-  carry one algorithm; a module that reported every absent list would report the
-  current libraries' documented safe default as a defect, so that is left to a
-  reviewer.
+  `kid` from keys that do not each carry one algorithm, is reported unless each
+  key it picks from is bound to one algorithm or family, or the code first
+  refuses any `alg` outside the asymmetric ones it fixes. An absent `algorithms`
+  is reported only for `jsonwebtoken` below 9.0.0: from 9.0.0 that library
+  refuses `none` and binds the default list to the key's type, and `jose` has
+  always defaulted to the key, so in both an absent list does not let the header
+  choose. The version is read from the lockfile, and an unreadable one leaves
+  the case unresolved. RFC 8725 still asks for each key to carry one algorithm;
+  a module that reported every absent list would report the current libraries'
+  documented safe default as a defect, so that is left to a reviewer.
 - **A JWT decoded and never verified.** `jsonwebtoken`'s `decode` and `jose`'s
   `decodeJwt` are quotable calls, but reading any claim or header value to
   choose the key before a verify is legitimate, such as a user or client id
@@ -1655,19 +2108,18 @@ public repositories.
   type-safety module's check on untrusted data reads a type given to unchecked
   data, not whether a signature was checked, so the two may both report the same
   decode, each for its own defect.
-- **Which JWT libraries the two forged-token checks name.** CodeQL's JWT
-  model, the basis of the query the signature check already cites, lists
-  four libraries, and the checks name the same four: `jsonwebtoken` and
-  `jose`, the two most downloaded verifiers, and `jwt-simple` and
-  `jwt-decode`. `jwt-decode` decodes in the browser by design, so its
-  `jwtDecode` is reported only through the check's trace to an identity
-  decision, which keeps a page reading its own session token quiet.
-  `jwt-simple` is small, but its `decode` both verifies and skips
-  verification, and lets the header choose the algorithm unless the
-  caller pins one, so it reaches both checks. A call through any other
-  library is not named as unresolved, as the Go module's checks name one:
-  that would make every safe call through a library outside the four an
-  entry a reader must settle.
+- **Which JWT libraries the two forged-token checks name.** CodeQL's JWT model,
+  the basis of the query the signature check already cites, lists four
+  libraries, and the checks name the same four: `jsonwebtoken` and `jose`, the
+  two most downloaded verifiers, and `jwt-simple` and `jwt-decode`. `jwt-decode`
+  decodes in the browser by design, so its `jwtDecode` is reported only where
+  its claims reach a decision, and a page reading its own user's session token
+  passes by the rule on a decode in the user's own browser. `jwt-simple` is
+  small, but its `decode` both verifies and skips verification, and lets the
+  header choose the algorithm unless the caller pins one, so it reaches both
+  checks. A call through any other library is not named as unresolved, as the Go
+  module's checks name one: that would make every safe call through a library
+  outside the four an entry a reader must settle.
 - **A library that only decodes.** The named calls cannot be complete, so any
   other call counts where its source or documentation, read and quoted, shows it
   returns the claims with no signature check and no decryption with a symmetric
@@ -1957,15 +2409,20 @@ public repositories.
   passes whatever form the response takes, because the provider that is then
   sent the same token refuses a forged one. An ID token the provider's own
   endpoint checked has had its signature checked there, so its other claims pass
-  too once the code compares its audience. A role or group read from an access
-  token decoded that way is still reported, though the provider accepted the
-  token, since no source read says that such a claim may grant access
-  unverified. `openid-client` 5's `callback` is a path that returns a token from
-  the request unless told to check the `response_type`. The claims check reads
-  the same condition, from the parts of `token-rules.md` that both checks name;
-  where a response to a caller's token is decoded unverified, this check reports
-  it at `critical`, and where it is verified, the claims check reports it at
-  `high`, a split accepted as the price of leaving neither path unread.
+  too once the code compares its audience. An access token's other claims, a
+  role or group included, pass once the provider has accepted the token and
+  either its client is compared or the provider is the application's own login
+  service, where no other client registers. A provider whose server was read,
+  such as Supabase's, checks the signature before it answers, so the answer
+  vouches for the claims, though not for whom the token was issued to. A claim
+  the user can write, such as Supabase's `user_metadata`, passes on neither,
+  since a genuine token carries whatever its user put there. `openid-client` 5's
+  `callback` is a path that returns a token from the request unless told to
+  check the `response_type`. The claims check reads the same condition, from the
+  parts of `token-rules.md` that both checks name; where a response to a
+  caller's token is decoded unverified, this check reports it at `critical`, and
+  where it is verified, the claims check reports it at `high`, a split accepted
+  as the price of leaving neither path unread.
 - **A JWT's expiry or audience left unchecked.** Named as the Python module's
   claims check is, and at its severity, **`high`**, one below the forged-token
   checks: the attacker needs a token once validly issued, so the defect extends
@@ -1979,90 +2436,150 @@ public repositories.
   with the current time, and `jose`'s `currentDate` and `jsonwebtoken`'s
   `clockTimestamp` replace it, so a literal time or one the request supplies is
   not the current one. An injected clock, the common legitimate use, is
-  unresolved until its source is read. The large clock tolerance is reported
-  above 5 minutes, and that threshold is the module's judgement, reading the
-  RFC's "usually no more than a few minutes", not a number any source gives: the
-  RFC's leeway sits under a MAY, and no library, guide or scanner read states a
-  limit. Both libraries' options are read by one rule, since their semantics are
-  the same. Both stay `high`, because the module grades the expiry by the harm,
-  a captured credential's life extended, not by how long. The second kind, the
-  audience, is narrowed: RFC 8725 requires the check only where one issuer
-  serves more than one relying party, which one repository rarely shows, so an
-  absent `audience` is reported only on a verify against a third-party identity
-  provider's key set. That issuer serves many applications by design, and
-  Google's guide states the harm: a token issued to another, possibly malicious,
-  app is accepted as the user it names. The audience is `high` like the expiry,
-  not lower, because the harm is the same, a validly issued token accepted where
-  it was not meant to be; it is not `critical`, because the attacker still needs
-  a token the provider issued for that user. A token the repository's own
-  service issues and verifies is excluded from the audience form only, since
-  there the issuer serves only this one party. Each expiry form is cleared by a
-  later check of the token's time claims before its other claims are used, a
-  second verify given none of the expiry options or `exp` and `nbf` compared by
-  hand with the current time, whoever issued the token, since a check that
-  refuses a lapsed token answers the `rationale`; the expiry options leave the
-  `audience` option alone, so clearing them opens no audience gap. A hand
-  comparison may allow at most 5 minutes of skew, the same reading of the RFC's
-  "few minutes" as the tolerance threshold, so a comparison never clears what a
-  `clockTolerance` of the same width is reported under; a `maxAge` bounds `iat`,
-  not `exp`, so it is not one. An own-issued token's unchecked expiry is still
-  reported, because a leaked one then keeps working, and the only read passed
-  for it is one whose claims only choose what to revoke or end, since that lets
-  no lapsed token act as its user. A key-set URL read from configuration does
-  not show whose provider it is, so it is unresolved. An OpenID Connect
-  `id_token_hint` verified at the provider's logout endpoint with expiry off, by
-  `ignoreExpiration` or a fixed clock, is excluded when its signature, issuer
-  and audience are still checked: RP-Initiated Logout requires the provider to
-  validate that it issued the hint and has it accept one whose `exp` has passed,
-  and the hint's claims grant no identity or access, only choose the session to
-  end. With its audience or issuer unchecked as well, it is reported. A token
-  the server fetched itself from the token endpoint, over a validated TLS
-  channel, is exempt under the audience form by the trace the signature check
-  uses, as the Go module reads it: the rationale is a token someone presents,
-  and no one presents that one, which was issued to this client at that moment.
-  OpenID Connect still asks the client to check its `aud` and `exp`, so the
-  exemption departs from the specification's letter where no attack is in reach,
-  and keeps the two checks from disagreeing about one token. The access token of
-  that response is read the same way as its ID token, from a library, a store or
-  a checked cookie included, and one tied to an ID token by `at_hash` is exempt
-  too, since the ID token's audience, which the code checked, then names the
-  client both were issued to. The request must not name the client the token is
-  fetched for, unless the server's own secret goes with the request, or a page
-  that signed the user in to another client could pass its code here. The
-  channel, a sign-in call to the provider's own API or the application's own,
-  and a URL's tenant are judged as the signature check judges them, by the parts
-  of `token-rules.md` that both checks name. The clients an ID token's audience
-  is accepted for must stand in a list no user can add to, or anyone could add
-  the client the token was issued to, and that ID token's own verify is still
-  read by this check where only its `at_hash` is used. A signed UserInfo
-  response the server fetched itself is exempt the same way and under the same
-  conditions, as long as the access token that fetched it is the server's own or
-  is shown to be issued for this application, the condition the signature check
-  reads: no one presents such a response, or the code has refused any fetched
-  with another application's token. A response to a token the caller sent is
-  presented by that caller, so it is reported, the attack this check's audience
-  form exists for. OpenID Connect lists no `aud` or `exp` check among the steps
-  that validate a UserInfo response, but has a signed one's `aud` be or include
-  the client's own id, so skipping that comparison departs from the
-  specification's letter only where the server's own token leaves no attack in
-  reach. The expiry forms need no such clause, since each already needs a token
-  traced to the request. `google-auth-library` and `aws-jwt-verify` are named
-  beside the audience form because their source settles what they compare. The
-  first compares no audience below 11.4.1 when the call gives none, though the
-  client was built with an id, and falls back to that id from 11.4.1 on, so the
-  version decides. The second makes the caller write `null` to skip the
-  comparison, and is reported even where every client of the pool may be the
+  unresolved until its source is read, and is then judged by what that shows: a
+  time moved back by more than the tolerance allowed below widens the check as a
+  tolerance does. The large clock tolerance is reported above 5 minutes, and
+  that threshold is the module's judgement, reading the RFC's "usually no more
+  than a few minutes", not a number any source gives: the RFC's leeway sits
+  under a MAY, and no library, guide or scanner read states a limit. Both
+  libraries' options are read by one rule, since their semantics are the same.
+  Both stay `high`, because the module grades the expiry by the harm, a captured
+  credential's life extended, not by how long. The second kind, the audience, is
+  narrowed: RFC 8725 requires the check only where one issuer serves more than
+  one relying party, which one repository rarely shows, so an absent `audience`
+  is reported only on a verify against a third-party identity provider's key
+  set. That issuer serves many applications by design, and Google's guide states
+  the harm: a token issued to another, possibly malicious, app is accepted as
+  the user it names. The audience is `high` like the expiry, not lower, because
+  the harm is the same, a validly issued token accepted where it was not meant
+  to be; it is not `critical`, because the attacker still needs a token the
+  provider issued for that user. A token the repository's own service issues and
+  verifies is excluded from the audience form only, since there the issuer
+  serves only this one party. Each expiry form is cleared by a later check of
+  the token's time claims before its other claims are used, a second verify
+  given none of the expiry options, or `exp` compared by hand with the current
+  time, and `nbf` too where the call leaves that unchecked, whoever issued the
+  token, since a check that refuses a lapsed token answers the `rationale`; the
+  expiry options leave the `audience` option alone, so clearing them opens no
+  audience gap. A hand comparison may allow at most 5 minutes of skew, the same
+  reading of the RFC's "few minutes" as the tolerance threshold, so a comparison
+  never clears what a `clockTolerance` of the same width is reported under; a
+  `maxAge` bounds `iat`, not `exp`, so it is not one. An own-issued token's
+  unchecked expiry is still reported, because a leaked one then keeps working,
+  and the only read passed for it is one whose claims only choose what to revoke
+  or end, since that lets no lapsed token act as its user. A key-set URL read
+  from configuration does not show whose provider it is, so it is unresolved. An
+  OpenID Connect `id_token_hint` verified at the provider's logout endpoint with
+  expiry off, by `ignoreExpiration` or a fixed clock, is excluded when its
+  signature, issuer and audience are still checked: RP-Initiated Logout requires
+  the provider to validate that it issued the hint and has it accept one whose
+  `exp` has passed, and the hint's claims grant no identity or access, only
+  choose the session to end. With its audience or issuer unchecked as well, it
+  is reported. A token the server fetched itself from the token endpoint, over a
+  validated TLS channel, is exempt under the audience form by the trace the
+  signature check uses, as the Go module reads it: the rationale is a token
+  someone presents, and no one presents that one, which was issued to this
+  client at that moment. OpenID Connect still asks the client to check its `aud`
+  and `exp`, so the exemption departs from the specification's letter where no
+  attack is in reach, and keeps the two checks from disagreeing about one token.
+  The access token of that response is read the same way as its ID token, from a
+  library, a store or a checked cookie included, and one tied to an ID token by
+  `at_hash` is exempt too, since the ID token's audience, which the code
+  checked, then names the client both were issued to. The request must not name
+  the client the token is fetched for, unless the server's own secret goes with
+  the request, or a page that signed the user in to another client could pass
+  its code here. The channel, a sign-in call to the provider's own API or the
+  application's own, and a URL's tenant are judged as the signature check judges
+  them, by the parts of `token-rules.md` that both checks name. The clients an
+  ID token's audience is accepted for must stand in a list no user can add to,
+  or anyone could add the client the token was issued to, and that ID token's
+  own verify is still read by this check where only its `at_hash` is used. A
+  signed UserInfo response the server fetched itself is exempt the same way and
+  under the same conditions, as long as the access token that fetched it is the
+  server's own or is shown to be issued for this application, the condition the
+  signature check reads: no one presents such a response, or the code has
+  refused any fetched with another application's token. A response to a token
+  the caller sent is presented by that caller, so it is reported, the attack
+  this check's audience form exists for. OpenID Connect lists no `aud` or `exp`
+  check among the steps that validate a UserInfo response, but has a signed
+  one's `aud` be or include the client's own id, so skipping that comparison
+  departs from the specification's letter only where the server's own token
+  leaves no attack in reach. The expiry forms need no such clause, since each
+  already needs a token traced to the request. `google-auth-library` and
+  `aws-jwt-verify` are named beside the audience form because their source
+  settles what they compare. The first compares no audience below 11.4.1 when
+  the call gives none, though the client was built with an id, and falls back to
+  that id from 11.4.1 on, so the version decides. The second makes the caller
+  write `null` to skip the comparison, and, unless it requires a scope of this
+  service's own API, is reported even where every client of the pool may be the
   application's own, as the same pool read through `jose` is, since nothing in
   the code says so. An expected audience read from the token itself compares the
-  token with itself, so it counts as none. In both Google's and the Cognito
-  library the call's own value replaces the id the client was built with. A
-  setting that turns one of these checks off is read by the start the repository
-  declares and then by the code's default, as the signature check reads a
-  setting. An audience a setting may leave empty is outside the check, an option
-  or a branch of the code that skips the audience only while it is empty
-  included, though not a comparison the code writes itself, which counts only
-  where a value that makes it run is shown, since one repository rarely shows
-  what a deployment sets.
+  token with itself, so it counts as none. So does one read from the request
+  that brings a third-party provider's token and compared with no list of the
+  application's own, since whoever sends the token writes it, and one naming
+  only the provider's own API, such as Keycloak's `account`, which other
+  clients' tokens carry. In both Google's and the Cognito library the call's own
+  value replaces the id the client was built with. A setting that turns one of
+  these checks off is read by the start the repository declares and then by the
+  code's default, as the signature check reads a setting. An audience a setting
+  may leave empty is outside the check, an option or a branch of the code that
+  skips the audience only while it is empty included, though not a comparison
+  the code writes itself, which counts only where a value that makes it run is
+  shown, since one repository rarely shows what a deployment sets.
+- **Safe algorithm choices, and a list of `none`.** A key chosen by the header
+  is not the defect where each key is bound to one algorithm or family, nor is a
+  list holding the header's `alg` once the code has refused any outside
+  asymmetric ones it fixes, since `jose` compares the two by exact match and
+  binds the key's type apart from the list. `none` is reported wherever the list
+  holds it, alone included, because `jsonwebtoken` given `none` and no key
+  returns the payload of an unsigned token.
+- **A decode in the user's own browser.** A decode there reads the token that
+  signs that same user in, so whoever forges it deceives no one but themself,
+  and every request is still checked by the server. It is passed only where no
+  claim read from it is sent to a server that decides by it without checking the
+  token, and only in the browser's own code, a client component a server merely
+  renders first included, so a helper both sides import is judged by its server
+  side. Choosing which links to show the token's own user, on either side, is
+  display: a forged token changes only what its sender sees, so a link that is
+  itself the grant, such as a pre-signed download, is left out.
+- **`@nestjs/jwt` and `passport-jwt`.** Both hand a token to `jsonwebtoken`'s
+  `verify`, so each is read as the call it makes, with the options it gives it.
+  `@nestjs/jwt` spreads the call's options over the module's `verifyOptions`,
+  and never reads `signOptions` when verifying. `passport-jwt` takes its own
+  top-level options, and before 4.0.2 wrote them, unset ones included, over an
+  `audience` given in `jsonWebTokenOptions`, so that one is checked only from
+  4.0.2 on. The algorithm check does not name them: one whose lockfile resolves
+  `jsonwebtoken` below 9.0.0 would be reported for an absent `algorithms`, with
+  no real risk shown.
+- **A Cognito scope in place of a client.** Cognito grants a custom scope of a
+  resource server only to an app client its pool's owner gave it, so a
+  `CognitoJwtVerifier` that requires a scope of this service's own API refuses
+  the other clients without naming one. A scope every client can ask for, such
+  as `openid`, or that every sign-in gets, such as
+  `aws.cognito.signin.user.admin`, limits nothing.
+- **Going on after an expired-token error.** `jsonwebtoken` and `jose` raise an
+  expiry error only once the signature has matched, so code that catches that
+  one error and goes on with the claims accepts a lapsed token as surely as
+  `ignoreExpiration` does. It is read as that option, whatever call reads the
+  claims afterwards, and a refresh flow that reissues only after a separate
+  valid record still clears it.
+- **A key set that signs for one application.** The audience is asked for
+  because one issuer serves many applications, so a key set that signs for this
+  application's own project alone needs none. Supabase's documentation shows one
+  for each project and Clerk's one for each instance, and with Supabase the
+  `aud` is `authenticated` by default in every project, so comparing it would
+  tell nothing apart. Both can issue tokens to other parties' clients once a
+  feature is turned on, signed with the same keys, so the pass ends where the
+  code read shows that, or shows the repository's own sign-in front handing such
+  tokens to clients that register with it. Google's, Firebase's included, and a
+  Cognito pool's, an Auth0 or Entra tenant's and a Keycloak realm's sign for
+  many applications, by their own documentation, so those stay in the form.
+- **Another user's session ended.** A session ended on a logout token nobody
+  verified is named as a decision beside a session granted, since OpenID
+  Connect's back-channel logout has the token validated before any session ends,
+  and gives denial of service as the reason. That anyone who can post one could
+  sign another user out is this module's reading. A logout that only lists the
+  id of the token sent to it ends no one else's session, so it stays clear.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives

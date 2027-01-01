@@ -95,6 +95,50 @@ function readSession(token: string): SessionClaims {
 }
 ```
 
+**Good, a key for each algorithm.** The header only picks between two keys,
+each given to the verify with its own algorithm fixed, and the list holds no
+HMAC algorithm beside the public key:
+
+```typescript
+import { decodeProtectedHeader, jwtVerify } from "jose";
+
+async function readSession(token: string) {
+  const { alg } = decodeProtectedHeader(token);
+  if (alg === "HS256") {
+    return jwtVerify(token, legacySecret, { algorithms: ["HS256"] });
+  }
+  return jwtVerify(token, issuerKeys, {
+    algorithms: ["RS256"],
+    audience: "orders-api",
+  });
+}
+```
+
+**Good, the header's algorithm limited first.** The verify is given the
+header's own algorithm, but any outside two signature algorithms has been
+refused by then:
+
+```typescript
+const ALLOWED = new Set(["RS256", "ES256"]);
+
+function readSession(token: string) {
+  const alg = jwt.decode(token, { complete: true })?.header.alg;
+  if (!alg || !ALLOWED.has(alg)) throw new Error("unexpected algorithm");
+  return jwt.verify(token, publicKeyPem, {
+    algorithms: [alg as jwt.Algorithm],
+  });
+}
+```
+
+**Bad, unsigned tokens alone.** The one algorithm the verify accepts is
+`none`, so it returns the claims of any token without a signature:
+
+```typescript
+function readSession(token: string) {
+  return jwt.verify(token, "", { algorithms: ["none"] });
+}
+```
+
 ## typescript-security-defaults/jwt-signature-not-verified
 
 **Bad.** The bearer token is decoded, never verified, and its `sub` and
@@ -656,6 +700,57 @@ function claimsOf(token: string): jwt.JwtPayload {
 }
 ```
 
+**Good, a role the provider vouched for.** Supabase, this application's own
+project, accepts the token first, and the role is read from `app_metadata`,
+which a user cannot write:
+
+```typescript
+async function isAdmin(token: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data.user) return false;
+  const claims = decodeJwt(token);
+  const meta = claims.app_metadata as { role?: string } | undefined;
+  return meta?.role === "admin";
+}
+```
+
+**Good, a page's own route guard.** The component runs only in the browser of
+the user the token signs in, and the role is sent to no server:
+
+```tsx
+function AdminRoute({ children }: { children: ReactNode }) {
+  const token = localStorage.getItem("token");
+  const role = token ? jwtDecode<{ role: string }>(token).role : null;
+  return role === "admin" ? children : <Navigate to="/login" />;
+}
+```
+
+**Bad, another's session ended.** The logout token is decoded, never verified,
+so anyone who knows or guesses a session id can end that session:
+
+```typescript
+app.post("/backchannel-logout", async (req, res) => {
+  const { sid } = decodeJwt(req.body.logout_token);
+  await sessions.deleteByProviderId(sid as string);
+  res.sendStatus(200);
+});
+```
+
+**Good, another's session ended.** The same route verifies the logout token
+before it ends the session:
+
+```typescript
+app.post("/backchannel-logout", async (req, res) => {
+  const { payload } = await jwtVerify(req.body.logout_token, providerKeys, {
+    algorithms: ["RS256"],
+    issuer: PROVIDER_ISSUER,
+    audience: CLIENT_ID,
+  });
+  await sessions.deleteByProviderId(payload.sid as string);
+  res.sendStatus(200);
+});
+```
+
 ## typescript-security-defaults/jwt-claims-not-validated
 
 **Bad, expiry.** The session cookie's token is verified with its expiry
@@ -814,6 +909,134 @@ const verifier = CognitoJwtVerifier.create({
   tokenUse: "access",
   clientId: COGNITO_CLIENT_ID,
 });
+```
+
+**Good, client id given as null.** No client is compared, but the verifier
+requires a scope of this service's own API, which Cognito puts only in tokens
+of the clients allowed to ask for it:
+
+```typescript
+const verifier = CognitoJwtVerifier.create({
+  userPoolId: "eu-west-1_example",
+  tokenUse: "access",
+  clientId: null,
+  scope: "orders/write",
+});
+```
+
+**Bad, an audience from the request.** The audience the ID token must name is
+the client id the same request posts, so a token of any other application
+passes with that application's id beside it:
+
+```typescript
+app.post("/login/google", async (req, res) => {
+  const ticket = await google.verifyIdToken({
+    idToken: req.body.credential,
+    audience: req.body.clientId,
+  });
+  await signIn(res, ticket.getPayload()!.email!);
+});
+```
+
+**Good, an audience from the request.** The id the request posts is refused
+unless it is one of this application's own:
+
+```typescript
+const OUR_CLIENT_IDS = [WEB_CLIENT_ID, IOS_CLIENT_ID];
+
+app.post("/login/google", async (req, res) => {
+  if (!OUR_CLIENT_IDS.includes(req.body.clientId)) return res.sendStatus(401);
+  const ticket = await google.verifyIdToken({
+    idToken: req.body.credential,
+    audience: req.body.clientId,
+  });
+  await signIn(res, ticket.getPayload()!.email!);
+});
+```
+
+**Good, a key set for one application.** No audience is given, but the key set
+is this application's own Supabase project's, which signs for no one else:
+
+```typescript
+const projectKeys = createRemoteJWKSet(
+  new URL("https://example-project.supabase.co/auth/v1/.well-known/jwks.json"),
+);
+
+async function caller(token: string): Promise<string> {
+  const { payload } = await jwtVerify(token, projectKeys, {
+    algorithms: ["ES256"],
+    issuer: "https://example-project.supabase.co/auth/v1",
+  });
+  return payload.sub as string;
+}
+```
+
+**Bad, a passport strategy.** The strategy tells the `verify` it makes to ignore
+the expiry, so a token that lapsed long ago still logs in:
+
+```typescript
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      secretOrKey: process.env.JWT_SECRET,
+      ignoreExpiration: true,
+    });
+  }
+
+  validate(payload: { sub: string }) {
+    return { id: payload.sub };
+  }
+}
+```
+
+**Good, a passport strategy.** The same strategy, with the expiry checked:
+
+```typescript
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      secretOrKey: process.env.JWT_SECRET,
+    });
+  }
+
+  validate(payload: { sub: string }) {
+    return { id: payload.sub };
+  }
+}
+```
+
+**Bad, an expired token passed over.** The failure the verify reports for an
+expired token is caught, and the user it names is signed in all the same:
+
+```typescript
+function currentUser(token: string): string {
+  try {
+    return (jwt.verify(token, secret, { algorithms: ["HS256"] }) as Claims).sub;
+  } catch (err) {
+    if (err instanceof jwt.TokenExpiredError) {
+      return (jwt.decode(token) as Claims).sub;
+    }
+    throw err;
+  }
+}
+```
+
+**Good, expiry compared by hand.** The verify is told to ignore the expiry, and
+the code then compares `exp` with the current time itself:
+
+```typescript
+function currentUser(token: string): string {
+  const claims = jwt.verify(token, secret, {
+    algorithms: ["HS256"],
+    ignoreExpiration: true,
+  }) as Claims;
+  if (!claims.exp || claims.exp <= Date.now() / 1000) {
+    throw new Error("expired");
+  }
+  return claims.sub;
+}
 ```
 
 ## typescript-security-defaults/access-token-client-not-checked

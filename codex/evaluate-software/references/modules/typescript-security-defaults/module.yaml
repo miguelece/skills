@@ -73,7 +73,7 @@ checks:
         `decode(token, { complete: true }).header.alg` or
         `decodeProtectedHeader`. One public key only imported under the header's
         `alg` is not a key it chose.
-      - `none` is listed in `algorithms` beside a signing algorithm.
+      - `none` is listed in `algorithms`.
       - For `jsonwebtoken`, there is no `algorithms` option while the version
         the lockfile resolves is below 9.0.0:
         - the version is quoted from the lockfile, or the manifest where it pins
@@ -92,8 +92,19 @@ checks:
         certificate passed there is not one. The version is read as
         `jsonwebtoken`'s is.
 
-      A key chosen by the header's `kid` from keys that each carry one algorithm
-      is not this defect.
+      These are not this defect:
+
+      - A key chosen by the header's `kid` from keys that each carry one
+        algorithm.
+      - A key chosen by the header's `kid` or `alg` from keys each bound to one
+        algorithm or family, such as an HMAC secret used only for `HS256` and
+        the issuer's public keys for the rest. This clears the first form alone,
+        for the key and for an `algorithms` list holding only what the chosen
+        key is bound to. A public key passed as text fits neither this item nor
+        the one above where an HMAC algorithm the call accepts can be used with
+        it.
+      - An `algorithms` list holding the header's `alg`, once the code has
+        refused any outside a list of asymmetric algorithms it fixes.
 
       Whether the token may supply the key, as in its `x5c`, `jwk` or `jku`
       header, is read by
@@ -113,7 +124,11 @@ checks:
       - https://github.com/auth0/node-jsonwebtoken/security/advisories/GHSA-hjrf-2m68-5959
       - https://github.com/panva/jose/blob/main/docs/jwt/verify/interfaces/JWTVerifyOptions.md
       - https://github.com/hokaccha/node-jwt-simple/blob/v0.6.1/lib/jwt.js
-    findings: [jwt-header-names-its-own-algorithm, jsonwebtoken-defaults-before-9, jose-defaults-to-the-key, jwt-simple-takes-the-algorithm-from-the-header]
+      - https://github.com/auth0/node-jsonwebtoken/blob/v9.0.3/verify.js
+      - https://github.com/auth0/node-jsonwebtoken/blob/v8.5.1/verify.js
+      - https://github.com/panva/jose/blob/v6.3.1/src/jwt/verify.ts
+      - https://github.com/panva/jose/blob/v6.3.1/src/jws/compact/verify.ts
+    findings: [jwt-header-names-its-own-algorithm, jsonwebtoken-defaults-before-9, jose-defaults-to-the-key, jwt-simple-takes-the-algorithm-from-the-header, jsonwebtoken-none-accepts-only-without-a-key, jose-header-alg-checked-against-an-asymmetric-list-is-safe]
   - id: typescript-security-defaults/jwt-signature-not-verified
     statement: >-
       A JWT's claims are read from a decode that skips signature verification,
@@ -200,7 +215,12 @@ checks:
 
       - a user looked up or logged in by `sub`;
       - a role, scope or tenant checked;
-      - a session or permission granted;
+      - a session or permission granted, or another's session ended, as by a
+        logout token a provider sends. A user's own logout that only revokes the
+        token sent to it by that token's own id, in a list of revoked tokens or
+        by deleting that id's row, ends no one else's. One that ends sessions by
+        a user's id, or by a session's id such as the `sid` claim, is such a
+        decision, unless that id is the token's own, such as its `jti`;
       - something sold given or taken away, such as paid access, a plan, credits
         or an enrolment, a plan, balance or end date written to an account
         included. Telling an app or another program, from the claims or from a
@@ -214,7 +234,8 @@ checks:
         `token-rules.md#earlier-verify`.
       - Claims read before the verify only to choose its key or to refuse the
         token: `token-rules.md#read-to-choose-key`.
-      - Claims only logged, displayed or stored: `token-rules.md#no-access-use`.
+      - Claims only logged, displayed or stored, or read only in the user's own
+        browser or app: `token-rules.md#no-access-use`.
       - A signed statement about a purchase or another transaction, confirmed by
         its signer's API: `token-rules.md#transaction-statement`.
       - An access token or ID token the provider itself accepted:
@@ -327,6 +348,12 @@ checks:
       - https://github.com/googleapis/google-cloud-node/blob/google-auth-library-v11.4.1/core/packages/google-auth-library-nodejs/src/auth/oauth2client.ts
       - https://github.com/expressjs/cookie-session/blob/v2.1.1/README.md
       - https://github.com/expressjs/session/blob/v1.18.2/README.md
+      - https://github.com/supabase/auth/blob/v2.201.0/internal/api/auth.go
+      - https://supabase.com/docs/guides/auth/managing-user-data
+      - https://clerk.com/docs/guides/users/extending
+      - https://auth0.com/docs/manage-users/user-accounts/metadata
+      - https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
+      - https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
     findings:
       - unverified-jwt-must-be-rejected
       - received-jwt-claims-may-choose-the-key
@@ -363,6 +390,9 @@ checks:
       - openid-client-5-ties-a-querys-access-token-to-its-id-token
       - aws-jwt-verify-and-google-auth-library-verify-the-signature
       - cookie-session-keeps-the-session-on-the-client
+      - supabase-get-user-asks-the-projects-auth-server
+      - some-metadata-claims-are-written-by-the-user
+      - a-logout-token-is-validated-before-a-session-ends
   - id: typescript-security-defaults/jwt-claims-not-validated
     statement: >-
       A JWT's signature is verified but its expiry, not-before time or
@@ -376,6 +406,19 @@ checks:
 
       Quote the verify call with its file and line. It is this defect where it
       shows one of the *Expiry forms* or the *Audience form*.
+
+      Two libraries are read here as the `jsonwebtoken` `verify` they make:
+
+      - **`@nestjs/jwt`'s `JwtService.verify` or `verifyAsync`.** Its options
+        are the module's `verifyOptions` with the call's own over them. Quote
+        the module's options beside the call.
+      - **A `passport-jwt` strategy**, quoted in place of a call. Its options
+        are its own and those in its `jsonWebTokenOptions`. Inside
+        `jsonWebTokenOptions` alone, an `audience` is not checked before version
+        4.0.2, and an `ignoreExpiration` does nothing at any version. The
+        version is read from the lockfile, or from the manifest where its whole
+        range falls on one side of 4.0.2, and the case is unresolved where
+        neither shows it.
 
       Read these before dropping a place, since each can add or keep a report:
 
@@ -412,8 +455,14 @@ checks:
       form only where no later check of the token's time claims, by
       `token-rules.md#later-time-check`, comes before its other claims are used.
 
-      - **Turned off.** A `jsonwebtoken` `verify` given `ignoreExpiration: true`
-        or `ignoreNotBefore: true`.
+      - **Turned off.** One of these:
+        - a `jsonwebtoken` `verify` given `ignoreExpiration: true` or
+          `ignoreNotBefore: true`;
+        - a verify, such as a `jsonwebtoken` `verify`, a `jose` `jwtVerify` or a
+          `CognitoJwtVerifier`'s, after whose failure for an expired token the
+          code goes on without refusing the request, using that token's claims,
+          however it then reads them, to say who is calling or what they may do,
+          to end another's session, or to give or take away something sold.
       - **A fixed verification time.** One of these, whose value is a literal
         constant time or is traced to the request:
         - a `jose` `jwtVerify` given `currentDate`;
@@ -423,8 +472,11 @@ checks:
         300 or, for `jose`, a duration string longer than 5 minutes.
 
       An injected or computed clock, such as a `now` passed in, leaves the case
-      unresolved unless its source is read and shows a literal time or the
-      request.
+      unresolved unless its source is read:
+
+      - One that shows a literal time, the request, or the current time moved
+        back by more than 5 minutes is a fixed verification time.
+      - One that shows the current time otherwise is not.
 
       ## Audience form
 
@@ -446,11 +498,25 @@ checks:
         - a `CognitoJwtVerifier`: its `clientId`;
         - a `JwtVerifier`, or `JwtRsaVerifier`, its older name: its `audience`.
 
-      An expected audience read from the token itself counts as none in each of
-      these calls. It makes the call this form whatever id its client or
-      verifier was built with, since the call's own value replaces that id.
-      Neither holds where the code checks it against a list the service holds
-      that no user can add to.
+        A `CognitoJwtVerifier` that requires a `scope` of this service's own
+        API, such as `orders/write`, is not this form. One that also accepts a
+        scope every client can ask for, such as `openid`, still is.
+
+      An expected audience counts as none in each of these calls where it is one
+      of these:
+
+      - read from the token itself, or from the request that brings it, unless
+        the code checks it against this application's own id or a list the
+        service holds that no user can add to. One whose fixed part names this
+        application, that the request only picks from such a list, or that the
+        service keeps for the tenant the request is for, is not read from the
+        request;
+      - naming the provider's own API, such as Keycloak's `account`, alone or in
+        a list where that value is enough.
+
+      Such a value makes the call this form whatever id its client or verifier
+      was built with, since the call's own value replaces that id, save a
+      `CognitoJwtVerifier` its required `scope` takes out of this form.
 
       The key set is shown by its URL in the code read, as passed to `jose`'s
       `createRemoteJWKSet` or to a JWKS client such as `jwks-rsa`. The URL names
@@ -482,6 +548,9 @@ checks:
         `token-rules.md#key-supplier`. One whose key passes that part is still
         read here.
       - A decode with no verify.
+      - A verify that check reports the code for going on after. One whose
+        failure the code may go on after, by `token-rules.md#survived-failure`,
+        is still read here.
 
       ## What can clear it, under some forms only
 
@@ -491,6 +560,8 @@ checks:
         holds or a key set it publishes.
       - The token's audience or client, or a UserInfo response's `aud`, compared
         by the code itself: `token-rules.md#own-client-compared`.
+      - A key set that signs for this application alone, such as a Supabase or
+        Clerk project's: `token-rules.md#one-application-key-set`.
       - An access token matched by `at_hash` before its claims are used:
         `token-rules.md#at-hash-match`. Here also:
         - it clears only where the code checked the ID token's audience against
@@ -531,8 +602,8 @@ checks:
       - A key set URL, or an issuer that stands for it, read from configuration
         whose value is not in the code read.
       - An audience checked in a helper whose source cannot be read.
-      - An injected or computed clock, or a `google-auth-library` version, as
-        its form says.
+      - An injected or computed clock, or a `google-auth-library` or
+        `passport-jwt` version, as the text on it says.
       - A tolerance, or a comparison's skew, whose value is not in the code
         read: `token-rules.md#validation-setting`.
       - Any other case a part named here calls unresolved. Two things come
@@ -594,6 +665,30 @@ checks:
       - https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt-verifier.ts
       - https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/cognito-verifier.ts
       - https://github.com/awslabs/aws-jwt-verify/blob/v4.0.1/src/jwt-rsa.ts
+      - https://github.com/nestjs/jwt/blob/11.0.2/lib/jwt.service.ts
+      - https://github.com/nestjs/jwt/blob/10.2.0/lib/jwt.service.ts
+      - https://github.com/mikenicholson/passport-jwt/blob/v4.0.1/lib/strategy.js
+      - https://github.com/mikenicholson/passport-jwt/blob/v4.0.2/lib/strategy.js
+      - https://github.com/nestjs/passport/blob/11.0.5/lib/auth.guard.ts
+      - https://github.com/auth0/node-jsonwebtoken/blob/v8.5.1/verify.js
+      - https://github.com/panva/jose/blob/v6.3.1/src/jwt/verify.ts
+      - https://github.com/panva/jose/blob/v6.3.1/src/lib/jwt_claims_set.ts
+      - https://github.com/awslabs/aws-jwt-verify/blob/v5.2.1/src/jwt.ts
+      - https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-define-resource-servers.html
+      - https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_CreateUserPoolClient.html
+      - https://supabase.com/docs/guides/auth/signing-keys
+      - https://supabase.com/docs/guides/auth/jwt-fields
+      - https://supabase.com/docs/guides/auth/oauth-server
+      - https://supabase.com/docs/guides/auth/oauth-server/token-security
+      - https://clerk.com/docs/guides/sessions/signing-keys
+      - https://clerk.com/docs/guides/sessions/session-tokens
+      - https://clerk.com/docs/guides/configure/auth-strategies/oauth/single-sign-on
+      - https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens
+      - https://firebase.google.com/docs/auth/admin/verify-id-tokens
+      - https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html
+      - https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
+      - https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/realms/keys.adoc
+      - https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
     findings:
       - jwt-expiry-must-be-enforced
       - jwt-time-claims-use-the-current-time
@@ -628,6 +723,19 @@ checks:
       - openid-client-5-ties-a-querys-access-token-to-its-id-token
       - typescript-clients-send-a-given-token-and-compare-no-client
       - aws-jwt-verify-compares-no-client-when-given-null
+      - nestjs-jwt-verify-merges-the-modules-verify-options
+      - nestjs-jwt-secret-provider-changes-only-the-key
+      - passport-jwt-4-0-1-drops-checks-named-in-json-web-token-options
+      - passport-jwt-fails-the-request-when-verify-fails
+      - jsonwebtoken-expired-error-follows-the-signature
+      - jose-expired-error-carries-verified-claims
+      - aws-jwt-verify-scope-and-groups-accept-any-one
+      - cognito-custom-scopes-are-granted-per-app-client
+      - a-supabase-projects-keys-sign-its-own-tokens
+      - a-supabase-project-can-issue-tokens-to-other-clients
+      - a-clerk-instances-keys-sign-its-own-tokens
+      - a-clerk-instance-can-issue-tokens-to-other-clients
+      - these-providers-key-sets-sign-for-many-applications
   - id: typescript-security-defaults/access-token-client-not-checked
     statement: >-
       A server signs a user in from the profile an access token fetches, without

@@ -36,8 +36,8 @@ Contents, parts that more than one check or part uses:
 - `skipped-check`: does a check that a setting can skip count?
 - `other-access-token`: what holds for any other access token?
 
-Contents, parts only the signature check uses, whose forms and decisions they
-speak of:
+Contents, parts only the signature check uses, save where an entry says so,
+whose forms and decisions they speak of:
 
 - `verifying-parse`: does a verify count?
 - `survived-failure`: does a verify count when the code goes on after it fails?
@@ -45,7 +45,8 @@ speak of:
 - `read-to-choose-key`: does a read made before the verify only serve it?
 - `no-access-use`: do the claims give no one anything?
 - `transaction-statement`: is a purchase or the like confirmed by its signer?
-- `provider-accepted-token`: did the provider accept the decoded token?
+- `provider-accepted-token`: did the provider accept the decoded token? A part
+  of the claims check reads its list of refusals too.
 - `signature-fetched-token`: what else holds for a token the server fetched?
 - `kept-claims`: how are claims the server kept or signed itself judged?
 - `deciding-setting`: does the service as started take the branch?
@@ -53,11 +54,13 @@ speak of:
 
 Contents, parts only the claims check uses, whose three forms they speak of:
 
-- `later-time-check`: does a later check of `exp` and `nbf` count?
+- `later-time-check`: does a later check of `exp` count?
 - `validation-setting`: how is a configured allowance, switch or audience read?
 - `own-client-compared`: does the code itself compare the token's client?
+- `one-application-key-set`: does the key set sign for this application alone?
 - `refused-only-access-token`: are the claims used only to refuse the token?
-- `unchecked-expiry`: is this a token whose expiry may go unchecked?
+- `unchecked-expiry`: may this kind of token, or a signed record, go without its
+  expiry or audience checked by the call?
 - `claims-fetched-token`: what else holds for a token the server fetched?
 
 Contents, parts only the client check uses:
@@ -844,13 +847,31 @@ The claims may be used for these:
 
 These may be used too:
 
-- Such an ID token's other claims, once that endpoint has accepted it and its
-  `aud` has been compared, whole value against whole value, with this
-  application's own client id or one it lists as accepted, in a list no user can
-  add to. A mismatch and a missing `aud` are refused.
+- The token's other claims, once the provider has accepted it and one of the two
+  cases here holds. They include a role, group, scope or tenant and, of an ID
+  token, the claims that name the user.
+  - Its client, or an `aud` naming this application or its own API, has been
+    compared, whole value against whole value, with this application's own id,
+    its own API's identifier or one it lists as accepted, in a list no user can
+    add to. A mismatch and a missing value are refused.
+  - The provider is the application's own login service, such as its Supabase
+    project reached through that host's own client library or API, and nothing
+    in the code read lets another application register a client with it, or with
+    a sign-in front in the repository that hands out its tokens. Save a login
+    service the repository contains, an issuer a general OAuth or OpenID Connect
+    client reaches by a configured URL is not one.
+
+  Neither case covers a claim that the provider's documentation or the code read
+  shows the user can write, such as Supabase's `user_metadata`.
 - A claim of the access token that names the user, such as its subject, email or
   Microsoft Entra's `oid`, once it is shown equal to the same value in that
-  provider's answer about it.
+  provider's answer about it. Such a claim is judged by this line alone: neither
+  case of the token's other claims clears it.
+
+Unless another part clears it or leaves it unresolved, a claim used in a way
+none of these lists is this defect whatever the provider answers. So a request
+to the provider that cannot be read does not by itself leave the case
+unresolved, save where a verify of the token may sit in it.
 
 ## signature-fetched-token
 
@@ -1069,14 +1090,16 @@ fixed clock:
 
 - a validation call on the claims, such as `go-jose`'s `Claims.Validate` or
   `Claims.ValidateWithLeeway` or `jwx`'s `jwt.Validate`;
-- the `exp` and `nbf` the token carries compared, in the code read, with the
-  current time and a token outside them refused.
+- a second verify of the same token that is itself in none of those forms, whose
+  failure for an expired token is refused;
+- the `exp` the token carries compared, in the code read, with the current time
+  and a token past it refused.
 
 It comes before the token's other claims are used.
 
 A comparison counts when it is made whenever the token carries the claim, as the
-libraries make theirs. None is needed of a claim the code read shows its issuer
-never sets.
+libraries make theirs. None is needed of `nbf`, or of a claim the code read
+shows its issuer never sets.
 
 A check of the token's audience, issuer, `iat` or any other claim alone is not
 one.
@@ -1102,13 +1125,16 @@ what the code does with it unset.
 - It is never judged as if turned on.
 
 **An audience a call is given** from a setting is not reported by the claims
-check, though the setting may be empty. Nor is a call that goes without one, by
-its own option or by a branch of the code, only while that setting is empty.
-This wins over the rule on a setting that turns a check off.
+check, though the setting may be empty, save where its default in the code names
+the provider's own API and no start gives it another value. Nor is a call that
+goes without one, by its own option or by a branch of the code, only while that
+setting is empty. This wins over the rule on a setting that turns a check off.
 
-The rules on a skipped check, and on an `aud` naming the provider's own API, are
-not read for an audience a call is given. They are read for a comparison the
-code itself makes, each as far as `#own-client-compared` says.
+The rule on a skipped check is not read for an audience a call is given. The
+rule on an `aud` naming the provider's own API is read for one the code writes,
+a setting's default in the code included where no start gives it another value,
+as the third form says, and not for one only a setting gives. Both are read for
+a comparison the code itself makes, each as far as `#own-client-compared` says.
 
 ## own-client-compared
 
@@ -1147,13 +1173,39 @@ it.
 - The access token that fetched it came from no exchange of one the request
   supplies.
 
+## one-application-key-set
+
+Decides whether a key set signs tokens for this application alone, so that an
+audience left unchecked lets no other application's token in.
+
+This is about the third form. It is not this defect where both hold:
+
+- The provider's documentation or source, read here, shows that the key set
+  signs only for this application's own project. A Supabase project's key set
+  and a Clerk instance's are such.
+- Nothing in the code read has that project issue tokens to other parties'
+  clients, as its own OAuth server or registered OAuth applications would, or a
+  sign-in front in the repository that hands the project's own tokens to clients
+  that register with it.
+
+A host read from configuration does not leave this open where the path the code
+writes, or the library that reads the key set, shows the provider. This wins
+over the unresolved case for a key set URL read from configuration.
+
+These are not such key sets, since each signs for other applications too:
+
+- a Google key set, the one for Firebase ID tokens included;
+- an Amazon Cognito pool's;
+- an Auth0 or Microsoft Entra tenant's;
+- a Keycloak realm's.
+
 ## refused-only-access-token
 
 Decides whether an access token's claims are used for nothing but refusing it.
 
 Under any of the three forms, an access token whose claims are used for nothing
-but refusing it on its client, issuer or type is not this defect where both
-hold:
+but refusing it, on a claim `#provider-accepted-token` lists as one a token may
+be refused on, is not this defect where both hold:
 
 - The code sends that same token to the provider that issued it, over no failed
   channel (`#server-channel`).
@@ -1163,9 +1215,10 @@ hold:
 ## unchecked-expiry
 
 Decides whether a token is of a kind whose expiry may go unchecked, or is
-bounded another way.
+bounded another way, and whether a signed record's audience may too.
 
-This is about the first and second forms. Each kind has its own conditions.
+This is about the first and second forms, and for a signed record about the
+third too. Each kind has its own conditions.
 
 **A logout hint.** An OpenID Connect `id_token_hint` read at the provider's own
 logout endpoint, with its expiry unchecked. RP-Initiated Logout lets the
@@ -1198,11 +1251,18 @@ these hold:
 - a token with no `iat`, or more than 5 minutes old, is refused;
 - its claims only choose the sessions to end.
 
-**A Security Event Token** other than a logout token, with its expiry unchecked.
-RFC 8417 advises its issuer to set no `exp`. All of these hold:
+**A signed record of something that happened**, such as a store's transaction or
+a Security Event Token other than a logout token, with its expiry or audience
+left unchecked by the call. Such a record often carries no `exp`, and RFC 8417
+advises the issuer of a Security Event Token to set none. All of these hold:
 
-- its `events` claim is read to learn what happened;
-- its signature, issuer and audience are still checked.
+- its claims, such as the `events` of a Security Event Token, are read to learn
+  what happened, never to sign anyone in, to say who is calling or to give a
+  role;
+- its signature is still checked, and any issuer it names still compared;
+- its audience or the app it names, such as `bundleId`, is still compared with
+  this application's own, by the call or by the code, a mismatch and a missing
+  one refused.
 
 ## claims-fetched-token
 

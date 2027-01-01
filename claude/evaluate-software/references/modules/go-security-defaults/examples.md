@@ -132,6 +132,23 @@ func parseSession(raw string) (*jwt.Token, error) {
 }
 ```
 
+**Good, a key for each algorithm.** The header only picks between two keys, and
+each goes with one family: a secret for `HS256`, an `*rsa.PublicKey` for the
+rest:
+
+```go
+func keyFor(t *jwt.Token) (interface{}, error) {
+    if t.Header["alg"] == "HS256" {
+        return legacySecret, nil
+    }
+    return issuerKey, nil // *rsa.PublicKey
+}
+
+func readSession(raw string) (*jwt.Token, error) {
+    return jwt.Parse(raw, keyFor)
+}
+```
+
 ## go-security-defaults/jwt-signature-not-verified
 
 **Bad.** The bearer token is parsed without verification, and its `role` and
@@ -866,6 +883,41 @@ func callerOf(raw string) (jwt.MapClaims, error) {
 }
 ```
 
+**Bad, another's session ended.** The logout token is parsed without
+verification, so anyone who knows or guesses a session id can end that session:
+
+```go
+func backchannelLogout(w http.ResponseWriter, r *http.Request) {
+    claims := jwt.MapClaims{}
+    _, _, err := jwt.NewParser().ParseUnverified(r.FormValue("logout_token"), claims)
+    if err != nil {
+        http.Error(w, "bad token", http.StatusBadRequest)
+        return
+    }
+    sid, _ := claims["sid"].(string)
+    sessions.DeleteByProviderID(sid)
+}
+```
+
+**Good, another's session ended.** The same route verifies the logout token
+before it ends the session:
+
+```go
+func backchannelLogout(w http.ResponseWriter, r *http.Request) {
+    claims := jwt.MapClaims{}
+    _, err := jwt.ParseWithClaims(r.FormValue("logout_token"), claims, providerKey,
+        jwt.WithValidMethods([]string{"RS256"}),
+        jwt.WithIssuer(providerIssuer),
+        jwt.WithAudience(clientID))
+    if err != nil {
+        http.Error(w, "bad token", http.StatusBadRequest)
+        return
+    }
+    sid, _ := claims["sid"].(string)
+    sessions.DeleteByProviderID(sid)
+}
+```
+
 ## go-security-defaults/jwt-claims-not-validated
 
 **Bad, unvalidated claims.** `go-jose`'s `Claims` verifies the signature and
@@ -1143,6 +1195,110 @@ func newVerifier(ctx context.Context) (*oidc.IDTokenVerifier, error) {
         return nil, err
     }
     return provider.Verifier(&oidc.Config{ClientID: googleClientID}), nil
+}
+```
+
+**Bad, the provider's own API as the audience.** Keycloak puts `account` in the
+audience of the tokens of most clients of a realm, so it does not show which
+application a token is for:
+
+```go
+var realmKeys = mustFetchKeys(
+    "https://id.example.com/realms/shop/protocol/openid-connect/certs")
+
+func parse(raw string) (*jwt.Token, error) {
+    return jwt.Parse(raw, realmKeys.Keyfunc,
+        jwt.WithValidMethods([]string{"RS256"}),
+        jwt.WithExpirationRequired(),
+        jwt.WithAudience("account"))
+}
+```
+
+**Good, the provider's own API as the audience.** The parse names this service's
+own API instead:
+
+```go
+func parse(raw string) (*jwt.Token, error) {
+    return jwt.Parse(raw, realmKeys.Keyfunc,
+        jwt.WithValidMethods([]string{"RS256"}),
+        jwt.WithExpirationRequired(),
+        jwt.WithAudience("orders-api"))
+}
+```
+
+**Bad, only the signature checked.** `go-jose`'s `Verify` checks the signature
+and no claim, so a token that lapsed long ago still logs in:
+
+```go
+func currentUser(raw string) (string, error) {
+    sig, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.RS256})
+    if err != nil {
+        return "", err
+    }
+    payload, err := sig.Verify(issuerKey)
+    if err != nil {
+        return "", err
+    }
+    var claims struct{ Sub string }
+    err = json.Unmarshal(payload, &claims)
+    return claims.Sub, err
+}
+```
+
+**Good, only the signature checked.** The same verify, and the code then
+compares `exp` with the current time itself:
+
+```go
+func currentUser(raw string) (string, error) {
+    sig, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.RS256})
+    if err != nil {
+        return "", err
+    }
+    payload, err := sig.Verify(issuerKey)
+    if err != nil {
+        return "", err
+    }
+    var claims struct {
+        Sub string
+        Aud string
+        Exp int64
+    }
+    if err := json.Unmarshal(payload, &claims); err != nil {
+        return "", err
+    }
+    if claims.Exp <= time.Now().Unix() || claims.Aud != "orders-api" {
+        return "", errors.New("expired, or a token for another service")
+    }
+    return claims.Sub, nil
+}
+```
+
+**Bad, an expired token passed over.** The error the parse returns for an
+expired token is ignored, and the user it names is signed in all the same:
+
+```go
+func currentUser(raw string) (string, error) {
+    claims := &jwt.RegisteredClaims{}
+    _, err := jwt.ParseWithClaims(raw, claims, sessionKey,
+        jwt.WithValidMethods([]string{"HS256"}))
+    if err != nil && !errors.Is(err, jwt.ErrTokenExpired) {
+        return "", err
+    }
+    return claims.Subject, nil
+}
+```
+
+**Good, an expired token passed over.** Any error refuses the token:
+
+```go
+func currentUser(raw string) (string, error) {
+    claims := &jwt.RegisteredClaims{}
+    _, err := jwt.ParseWithClaims(raw, claims, sessionKey,
+        jwt.WithValidMethods([]string{"HS256"}))
+    if err != nil {
+        return "", err
+    }
+    return claims.Subject, nil
 }
 ```
 

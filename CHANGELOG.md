@@ -16,6 +16,35 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2027-01-01 — software-evaluation (safe uses of a token, and checks that prove nothing)
+
+- **Behaviour change.** The three JWT checks of the Go, Python and TypeScript
+  security defaults modules stop reporting safe uses of a token:
+  - a role, tenant or other claim of a token the provider has just accepted,
+    where its client was compared or the provider is the application's own login
+    service. A field the user can edit is still reported;
+  - a token verified without an audience against a key set that signs for one
+    application alone, such as a Supabase project's;
+  - a key chosen by the header's algorithm from keys each bound to one
+    algorithm;
+  - in TypeScript, a decode that runs only in the user's own browser, and an
+    Amazon Cognito verifier that requires a scope of this service's own API;
+  - in Go and Python, a store's signed transaction or a security event with no
+    expiry, where the application it names is compared.
+- **Behaviour change.** They start reporting checks that prove nothing:
+  - an expected audience the request itself brings, or one that is only the
+    provider's own API, such as Keycloak's `account`;
+  - in Go and TypeScript, code that goes on with a token after the verify
+    refused it as expired;
+  - a call that checks the signature alone, its payload then trusted:
+    python-jose's `jws.verify`, `go-jose`'s `Verify` and `jwx`'s `jws.Verify`;
+  - in TypeScript, `@nestjs/jwt` and `passport-jwt` options that turn a check
+    off, and an `algorithms` list holding only `none`;
+  - another user's session ended on a logout token nobody verified.
+- **Behaviour change.** In Go, the algorithm check no longer leaves `go-oidc`
+  and Google's `idtoken` unresolved. In Python, `urllib3` below 1.25 is no
+  longer read as an unchecked connection.
+
 ### 2026-12-31 — software-evaluation (long conditions in files of their own)
 
 - **Behaviour change.** A check in `evaluate-software` can leave a long

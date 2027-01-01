@@ -313,7 +313,7 @@ sources:
     url: https://github.com/golang/go/blob/go1.27.4/src/net/http/client.go
     date: 2026-12-29
   - id: go-oidc-v3-22-0-oidc
-    title: "go-oidc v3.22.0 source, oidc/oidc.go (Provider.UserInfo, IDToken.VerifyAccessToken)"
+    title: "go-oidc v3.22.0 source, oidc/oidc.go (NewProvider, ProviderConfig, supportedAlgorithms, Provider.UserInfo, IDToken.VerifyAccessToken)"
     url: https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/oidc.go
     date: 2026-12-03
   - id: oidc-rp-initiated-logout
@@ -325,11 +325,11 @@ sources:
     url: https://www.rfc-editor.org/rfc/rfc9449.html
     date: 2026-12-09
   - id: golang-jwt-v5-validator-source
-    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), validator.go (leeway, timeFunc, verifyExpiresAt, verifyIssuedAt, verifyNotBefore)"
+    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), validator.go (Validate, leeway, timeFunc, verifyExpiresAt, verifyIssuedAt, verifyNotBefore, verifyAudience, verifyIssuer); errors.go (newError, joinErrors) read beside it"
     url: https://github.com/golang-jwt/jwt/blob/v5.4.0/validator.go
     date: 2026-11-30
   - id: golang-jwt-v5-parser-option-source
-    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), parser_option.go (WithLeeway, WithTimeFunc)"
+    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), parser_option.go (WithoutClaimsValidation, WithLeeway, WithTimeFunc)"
     url: https://github.com/golang-jwt/jwt/blob/v5.4.0/parser_option.go
     date: 2026-11-30
   - id: golang-jwt-v4-token-source
@@ -337,7 +337,7 @@ sources:
     url: https://github.com/golang-jwt/jwt/blob/v4.5.2/token.go
     date: 2025-03-21
   - id: golang-jwt-v4-claims-source
-    title: "golang-jwt/jwt source at v4.5.2 (2f0e9ad), claims.go (RegisteredClaims.Valid, StandardClaims.Valid)"
+    title: "golang-jwt/jwt source at v4.5.2 (2f0e9ad), claims.go (RegisteredClaims.Valid, StandardClaims.Valid); map_claims.go (MapClaims.Valid) read beside it"
     url: https://github.com/golang-jwt/jwt/blob/v4.5.2/claims.go
     date: 2025-03-21
   - id: go-jose-v4-validation-source
@@ -437,7 +437,7 @@ sources:
     url: https://github.com/search?q=%22MaxVersion%3A+tls.VersionTLS12%22+language%3AGo&type=code
     date: 2026-12-11
   - id: golang-jwt-v5-parser-source
-    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), parser.go (ParseUnverified, splitToken, DecodeSegment)"
+    title: "golang-jwt/jwt source at v5.4.0 (2f702c7), parser.go (ParseWithClaims, ParseUnverified, splitToken, DecodeSegment)"
     url: https://github.com/golang-jwt/jwt/blob/v5.4.0/parser.go
     date: 2026-11-30
   - id: codeql-go-missing-jwt-customizations-source
@@ -633,7 +633,7 @@ sources:
     url: https://github.com/advisories/GHSA-r657-33vp-gp22
     date: 2022-09-21
   - id: go-oidc-v3-22-0-verify
-    title: "go-oidc v3.22.0 source, oidc/verify.go (Config.ClientID, SkipClientIDCheck)"
+    title: "go-oidc v3.22.0 source, oidc/verify.go (Config.ClientID, SkipClientIDCheck, SupportedSigningAlgs, SkipExpiryCheck, InsecureSkipSignatureCheck, newVerifier, Verify, verifyJWT)"
     url: https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/verify.go
     date: 2026-12-03
   - id: go-google-api-v0-319-0-oauth2
@@ -721,7 +721,7 @@ sources:
     url: https://github.com/golang-jwt/jwt/security/advisories/GHSA-29wx-vh33-7x7r
     date: 2024-11-04
   - id: jwx-v1-jws-source
-    title: "lestrrat-go/jwx source at v1.2.29 (1025f8e), jws/jws.go (VerifyAuto)"
+    title: "lestrrat-go/jwx source at v1.2.29 (1025f8e), jws/jws.go (Verify, VerifySet, VerifyAuto)"
     url: https://github.com/lestrrat-go/jwx/blob/v1.2.29/jws/jws.go
     date: 2024-03-07
   - id: openid4vci-1-0
@@ -749,13 +749,181 @@ sources:
     url: https://github.com/coreos/go-oidc/blob/v2.2.1/verify.go
     date: 2020-01-27
   - id: oidc-back-channel-logout
-    title: "OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1, sections 2.4 (Logout Token) and 2.6 (Logout Token Validation)"
+    title: "OpenID Connect Back-Channel Logout 1.0 incorporating errata set 1, sections 2.4 (Logout Token), 2.6 (Logout Token Validation), 2.7 (Back-Channel Logout Actions) and 4 (Security Considerations)"
     url: https://openid.net/specs/openid-connect-backchannel-1_0.html#LogoutToken
     date: 2023-12-15
   - id: rfc-8417-security-event-token
     title: "RFC 8417, Security Event Token (SET), sections 2.2 (Core SET Claims) and 4.1 (Distinguishing SETs from ID Tokens)"
     url: https://www.rfc-editor.org/rfc/rfc8417#section-2.2
     date: 2018-07-01
+  - id: go-oidc-v3-22-0-jwks
+    title: "go-oidc v3.22.0 source, oidc/jwks.go (StaticKeySet, RemoteKeySet.VerifySignature); oidc/jose.go (allAlgs) read beside it"
+    url: https://github.com/coreos/go-oidc/blob/v3.22.0/oidc/jwks.go
+    date: 2026-12-03
+  - id: go-jose-v4-1-9-signing
+    title: "go-jose v4.1.9 source, signing.go (newVerifier, Verify, VerifyMulti, DetachedVerify, DetachedVerifyMulti); asymmetric.go, mldsa.go and jws.go (ParseSignedCompact) read beside it"
+    url: https://github.com/go-jose/go-jose/blob/v4.1.9/signing.go
+    date: 2026-11-05
+  - id: go-jose-v3-0-5-signing
+    title: "go-jose v3.0.5 source, signing.go (newVerifier, Verify, VerifyMulti, DetachedVerify, DetachedVerifyMulti)"
+    url: https://github.com/go-jose/go-jose/blob/v3.0.5/signing.go
+    date: 2026-03-31
+  - id: go-jose-v3-0-5-jws
+    title: "go-jose v3.0.5 source, jws.go (ParseSigned, mergedHeaders, sanitized); shared.go (rawHeader.merge) and jwt/jwt.go (ParseSigned, Headers) read beside it"
+    url: https://github.com/go-jose/go-jose/blob/v3.0.5/jws.go
+    date: 2026-03-31
+  - id: jwx-v3-6-3-jws-verify
+    title: "jwx v3.6.3 source, jws/verify_context.go (ProcessOptions, VerifyMessage, tryKey); jws/jws.go (Verify) and jws/streaming_detached.go (verifyStreaming) read beside it"
+    url: https://github.com/lestrrat-go/jwx/blob/v3.6.3/jws/verify_context.go
+    date: 2026-12-31
+  - id: golang-jwt-v4-5-2-parser
+    title: "golang-jwt/jwt v4.5.2 source, parser.go (ParseWithClaims, ParseUnverified); errors.go (ValidationError.Is) and parser_option.go (WithoutClaimsValidation) read beside it"
+    url: https://github.com/golang-jwt/jwt/blob/v4.5.2/parser.go
+    date: 2025-03-21
+  - id: golang-jwt-v5-4-0-signing-method
+    title: "golang-jwt/jwt v5.4.0 source, signing_method.go (RegisterSigningMethod, GetSigningMethod); the init of hmac.go, rsa.go, rsa_pss.go, ecdsa.go, ed25519.go and none.go, and the same files at v4.5.2, v3.2.2 and dgrijalva/jwt-go v3.2.0, read beside it"
+    url: https://github.com/golang-jwt/jwt/blob/v5.4.0/signing_method.go
+    date: 2026-11-30
+  - id: apple-jws-transaction-decoded-payload
+    title: "Apple Developer Documentation, App Store Server API: JWSTransactionDecodedPayload (bundleId, expiresDate, signedDate)"
+    url: https://developer.apple.com/documentation/appstoreserverapi/jwstransactiondecodedpayload
+    date: 2026-12-31
+  - id: apple-jws-renewal-info-decoded-payload
+    title: "Apple Developer Documentation, App Store Server API: JWSRenewalInfoDecodedPayload (names no app)"
+    url: https://developer.apple.com/documentation/appstoreserverapi/jwsrenewalinfodecodedpayload
+    date: 2026-12-31
+  - id: apple-jws-decoded-header
+    title: "Apple Developer Documentation, App Store Server API: JWSDecodedHeader (x5c, the certificate chain and its order)"
+    url: https://developer.apple.com/documentation/appstoreserverapi/jwsdecodedheader
+    date: 2026-12-31
+  - id: apple-notification-v2-decoded-payload
+    title: "Apple Developer Documentation, App Store Server Notifications: responseBodyV2DecodedPayload"
+    url: https://developer.apple.com/documentation/appstoreservernotifications/responsebodyv2decodedpayload
+    date: 2026-12-31
+  - id: apple-notification-v2-data
+    title: "Apple Developer Documentation, App Store Server Notifications: data (appAppleId, bundleId)"
+    url: https://developer.apple.com/documentation/appstoreservernotifications/data
+    date: 2026-12-31
+  - id: apple-app-store-server-library-4-0-0-verifier
+    title: "Apple app-store-server-library-python v4.0.0 source, appstoreserverlibrary/signed_data_verifier.py (SignedDataVerifier, _verify_notification, _ChainVerifier)"
+    url: https://github.com/apple/app-store-server-library-python/blob/v4.0.0/appstoreserverlibrary/signed_data_verifier.py
+    date: 2026-12-18
+  - id: supabase-jwts
+    title: "Supabase documentation, JSON Web Token (the iss claim; verifying a token against the project's key set)"
+    url: https://supabase.com/docs/guides/auth/jwts
+    date: 2026-11-24
+  - id: supabase-signing-keys
+    title: "Supabase documentation, JWT Signing Keys (the project's key set; importing a private key)"
+    url: https://supabase.com/docs/guides/auth/signing-keys
+    date: 2026-12-23
+  - id: supabase-jwt-fields
+    title: "Supabase documentation, JWT Claims Reference (the aud and iss values)"
+    url: https://supabase.com/docs/guides/auth/jwt-fields
+    date: 2025-07-14
+  - id: supabase-oauth-server
+    title: "Supabase documentation, OAuth 2.1 Server (a project as an identity provider; dynamic client registration)"
+    url: https://supabase.com/docs/guides/auth/oauth-server
+    date: 2026-11-18
+  - id: supabase-oauth-token-security
+    title: "Supabase documentation, Token Security and Row Level Security (an OAuth client's access token, its aud and client_id)"
+    url: https://supabase.com/docs/guides/auth/oauth-server/token-security
+    date: 2026-12-02
+  - id: supabase-auth-2-201-0-tokens
+    title: "Supabase Auth v2.201.0 source, internal/tokens/service.go (GenerateAccessToken, GenerateIDToken, SignJWT)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/tokens/service.go
+    date: 2026-12-29
+  - id: supabase-auth-go-1-5-0-user
+    title: "supabase-community/auth-go v1.5.0 source, endpoints/user.go (Client.GetUser); client.go (WithToken) and endpoints/request.go (newRequest) read beside it"
+    url: https://github.com/supabase-community/auth-go/blob/v1.5.0/endpoints/user.go
+    date: 2025-12-12
+  - id: supabase-auth-2-201-0-auth
+    title: "Supabase Auth v2.201.0 source, internal/api/auth.go (authenticateBearerToken, parseJWTClaims, maybeLoadUserOrSession)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/auth.go
+    date: 2026-12-29
+  - id: supabase-auth-2-201-0-api
+    title: "Supabase Auth v2.201.0 source, internal/api/api.go (the routes of /user, and what authenticates each)"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/api.go
+    date: 2026-12-29
+  - id: clerk-signing-keys
+    title: "Clerk documentation, Signing keys and key rotation (each instance's own keys)"
+    url: https://clerk.com/docs/guides/sessions/signing-keys
+    date: 2026-12-18
+  - id: clerk-manual-jwt
+    title: "Clerk documentation, Manual JWT verification (the instance's public key; the azp step)"
+    url: https://clerk.com/docs/guides/sessions/manual-jwt-verification
+    date: 2026-12-18
+  - id: clerk-session-tokens
+    title: "Clerk documentation, Session tokens (the azp and iss claims)"
+    url: https://clerk.com/docs/guides/sessions/session-tokens
+    date: 2026-12-18
+  - id: clerk-backend-3-41-0-verify
+    title: "@clerk/backend 3.41.0 source (985ed9be), tokens/verify.ts (verifyToken); jwt/assertions.ts (the aud and azp checks) and tokens/jwtCategories.ts read beside it"
+    url: https://github.com/clerk/javascript/blob/985ed9be05fb3d105bce9fd33563139ee0a60328/packages/backend/src/tokens/verify.ts
+    date: 2026-12-18
+  - id: clerk-single-sign-on
+    title: "Clerk documentation, Use OAuth for Single Sign-On (Clerk as an identity provider; the ID token's key)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/single-sign-on
+    date: 2026-12-18
+  - id: clerk-oauth-applications
+    title: "Clerk documentation, How Clerk implements OAuth (dynamic client registration; access token format)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/how-clerk-implements-oauth
+    date: 2026-12-18
+  - id: clerk-verify-oauth-tokens
+    title: "Clerk documentation, Verify OAuth tokens (the instance's public key; the typ and aud checks)"
+    url: https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens
+    date: 2026-12-18
+  - id: clerk-backend-3-41-0-oauth-token
+    title: "@clerk/backend 3.41.0 source (985ed9be), api/resources/IdPOAuthAccessToken.ts (fromJwtPayload, client_id)"
+    url: https://github.com/clerk/javascript/blob/985ed9be05fb3d105bce9fd33563139ee0a60328/packages/backend/src/api/resources/IdPOAuthAccessToken.ts
+    date: 2026-12-18
+  - id: firebase-verify-id-tokens
+    title: "Firebase documentation, Verify ID Tokens (the public keys, aud and iss of an ID token)"
+    url: https://firebase.google.com/docs/auth/admin/verify-id-tokens
+    date: 2026-12-18
+  - id: cognito-app-clients
+    title: "Amazon Cognito developer guide, Application-specific settings with app clients (several app clients in one user pool)"
+    url: https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html
+    date: 2026-12-31
+  - id: auth0-json-web-key-sets
+    title: "Auth0 documentation, JSON Web Key Sets (one key set for each tenant)"
+    url: https://auth0.com/docs/secure/tokens/json-web-tokens/json-web-key-sets
+    date: 2026-11-12
+  - id: keycloak-26-8-4-realm-keys
+    title: "Keycloak 26.8.4 server administration documentation, keys.adoc (Configuring realm keys)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/realms/keys.adoc
+    date: 2026-12-21
+  - id: keycloak-26-8-4-concepts
+    title: "Keycloak 26.8.4 server administration documentation, concepts.adoc (realms and clients)"
+    url: https://github.com/keycloak/keycloak/blob/26.8.4/docs/documentation/server_admin/topics/overview/concepts.adoc
+    date: 2026-12-21
+  - id: entra-access-tokens
+    title: "Microsoft identity platform, Access tokens (validating aud; the tenant-independent key endpoint)"
+    url: https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens
+    date: 2026-12-17
+  - id: entra-key-rollover
+    title: "Microsoft identity platform, Signing key rollover (a key common across tenants)"
+    url: https://learn.microsoft.com/en-us/entra/identity-platform/signing-key-rollover
+    date: 2026-12-05
+  - id: supabase-user-data
+    title: "Supabase documentation, User Management (who can write user_metadata and app_metadata)"
+    url: https://supabase.com/docs/guides/auth/managing-user-data
+    date: 2026-12-02
+  - id: supabase-auth-2-201-0-user
+    title: "Supabase Auth v2.201.0 source, internal/api/user.go (UserGet; UserUpdate, and its refusal of app_metadata); helpers.go (requestAud) read beside it"
+    url: https://github.com/supabase/auth/blob/v2.201.0/internal/api/user.go
+    date: 2026-12-29
+  - id: clerk-user-metadata
+    title: "Clerk documentation, Extend User objects with metadata (public, private and unsafe metadata)"
+    url: https://clerk.com/docs/guides/users/extending
+    date: 2026-12-18
+  - id: auth0-user-metadata
+    title: "Auth0 documentation, Understand How Metadata Works in User Profiles (user_metadata and app_metadata)"
+    url: https://auth0.com/docs/manage-users/user-accounts/metadata
+    date: 2026-10-02
+  - id: saml-2-0-profiles
+    title: "Profiles for the OASIS Security Assertion Markup Language (SAML) V2.0, sections 4.4.3.1, 4.4.3.3 and 4.4.4.1 (LogoutRequest)"
+    url: https://docs.oasis-open.org/security/saml/v2.0/saml-profiles-2.0-os.pdf
+    date: 2005-03-15
 findings:
   - id: math-rand-is-not-for-secrets
     claim: >-
@@ -1855,6 +2023,229 @@ findings:
       in its `events` claim.
     confidence: strong
     sources: [rfc-8417-security-event-token]
+  - id: go-oidc-verify-accepts-only-listed-algorithms
+    claim: >-
+      `go-oidc` v3.22.0's `IDTokenVerifier.Verify` and `VerifyLogout` refuse a
+      token whose header `alg` is not in one list: `Config`'s
+      `SupportedSigningAlgs`, else, for a verifier a `Provider` made, the
+      algorithms its discovery document names, else `RS256` alone. The header
+      chooses only within that list, to which `InsecureSkipSignatureCheck` adds
+      `none`. `NewProvider` keeps only the discovered algorithms on its own list
+      of public-key ones, so `HS256` and `none` are dropped, while
+      `SupportedSigningAlgs` and `ProviderConfig`'s `Algorithms` are taken as
+      written.
+    confidence: evidenced
+    sources: [go-oidc-v3-22-0-verify, go-oidc-v3-22-0-oidc, go-oidc-v3-22-0-logout]
+  - id: go-oidc-key-sets-never-use-a-public-key-as-an-hmac-secret
+    claim: >-
+      `go-oidc` v3.22.0's own key sets verify through `go-jose` v4, which picks
+      the verifier by the Go type of the key, and whose RSA, ECDSA, Ed25519 and
+      ML-DSA verifiers refuse an HMAC `alg`, so a public key is never an HMAC
+      secret, even where the caller lists `HS256`. `StaticKeySet` also refuses a
+      key that is not a public one, and every HMAC `alg`. `RemoteKeySet`
+      verifies a listed `HS256` only with a symmetric key that the fetched set
+      itself holds.
+    confidence: evidenced
+    sources: [go-oidc-v3-22-0-jwks, go-oidc-v3-22-0-verify, go-jose-v4-1-9-signing]
+  - id: google-idtoken-validate-accepts-rs256-and-es256-only
+    claim: >-
+      `google.golang.org/api/idtoken`'s `Validate` switches on the header's
+      `alg` and refuses all but `RS256` and `ES256`. Each is verified with a key
+      fetched from its own fixed Google address,
+      `www.googleapis.com/oauth2/v3/certs` for `RS256` and Identity-Aware
+      Proxy's keys for `ES256`, and no option changes the list. It checks
+      `exp`, and `aud` where it is given one, and compares no `iss`.
+    confidence: evidenced
+    sources: [go-google-api-v0-319-0-idtoken]
+  - id: go-jose-jws-verify-checks-no-claim
+    claim: >-
+      `go-jose` v3's and v4's `JSONWebSignature.Verify`, `VerifyMulti`,
+      `DetachedVerify` and `DetachedVerifyMulti` check the signature and the
+      `crit` header and never decode the payload as claims, so `exp`, `nbf`,
+      `iss` and `aud` are left to the caller. `Verify` and `VerifyMulti` return
+      the payload's bytes.
+    confidence: evidenced
+    sources: [go-jose-v3-0-5-signing, go-jose-v4-1-9-signing]
+  - id: jwx-jws-verify-checks-no-claim
+    claim: >-
+      `lestrrat-go/jwx`'s `jws.Verify`, in v1, v2 and v3, checks the signature
+      and returns the payload's bytes without decoding them as claims, so `exp`,
+      `nbf`, `iss` and `aud` are left to the caller. v1's `VerifySet` and
+      `VerifyAuto` return the same bytes, and v3's `Verify` an empty slice where
+      `WithDetachedPayloadReader` gives it the payload.
+    confidence: evidenced
+    sources: [jwx-v1-jws-source, jwx-v2-jws-source, jwx-v3-6-3-jws-verify]
+  - id: golang-jwt-expired-token-comes-back-verified-beside-its-error
+    claim: >-
+      `golang-jwt/jwt` v5, and v4 from 4.5.1, check the claims only after the
+      signature has matched, so the error `errors.Is` matches as
+      `ErrTokenExpired`, unless the key function returned it, comes with a token
+      whose signature matched, its claims filled in and `Valid` false. v5's
+      validator joins every claim failure in that one error, so the same error
+      can also hold `ErrTokenInvalidAudience` or `ErrTokenInvalidIssuer`, or
+      `ErrTokenRequiredClaimMissing` where the token has no such claim; v4's can
+      also hold an `iat` or `nbf` failure.
+    confidence: evidenced
+    sources: [golang-jwt-v5-parser-source, golang-jwt-v5-validator-source, golang-jwt-v4-5-1-parser, golang-jwt-v4-5-2-parser, golang-jwt-v4-claims-source]
+  - id: golang-jwt-without-claims-validation-still-verifies
+    claim: >-
+      Under `WithoutClaimsValidation`, `golang-jwt/jwt` v5's and v4's parse
+      still checks the listed methods and the signature, then skips every claim
+      check, and returns an expired token with `Valid` true and no error. In v5
+      the skip covers `WithAudience`, `WithIssuer` and the other claim options
+      given to the same parser.
+    confidence: evidenced
+    sources: [golang-jwt-v5-parser-source, golang-jwt-v5-parser-option-source, golang-jwt-v4-5-2-parser]
+  - id: go-oidc-skip-expiry-check-skips-not-before-too
+    claim: >-
+      `go-oidc`'s `Config.SkipExpiryCheck` turns off `Verify`'s check of `nbf`
+      as well as of `exp`. Without it, `Verify` refuses a token once its `exp`
+      has passed, with no leeway, or where it has no `exp`, and one whose `nbf`
+      is more than a fixed leeway ahead, five minutes in v3.22.0 and one in
+      v2.2.1. `VerifyLogout` reads no `nbf` under either setting.
+    confidence: evidenced
+    sources: [go-oidc-v3-22-0-verify, go-oidc-v3-22-0-logout, go-oidc-v2-2-1-verify]
+  - id: golang-jwt-method-is-the-one-the-header-names
+    claim: >-
+      `golang-jwt/jwt` v3 to v5 and `dgrijalva/jwt-go` v3 set `token.Method`
+      by looking the header's `alg` up, as an exact string, in the registered
+      methods, and refuse a token whose `alg` names no registered method before
+      the key function runs. The library registers each method under its own
+      `Alg()`, so a key function that refuses by `token.Header["alg"]` refuses
+      what one comparing `token.Method.Alg()` does, unless the program itself
+      registers a method under another name.
+    confidence: evidenced
+    sources: [golang-jwt-v5-4-0-signing-method, golang-jwt-v5-parser-source, golang-jwt-v4-5-2-parser, golang-jwt-v3-2-2-parser, jwt-go-v3-2-0-parser]
+  - id: go-jose-v3-header-algorithm-can-be-empty
+    claim: >-
+      In `go-jose` v3.0.5, `Headers[i].Algorithm` of a compact token is the
+      algorithm its verify uses. `jwt.ParseSigned` also takes the JSON form,
+      and there an `alg` that a member of the `signatures` array holds only in
+      its unprotected header is left out of `Algorithm`, which is empty, while
+      the verify uses it. A test that accepts only named algorithms refuses the
+      empty one; a test that refuses only named ones lets it pass.
+    confidence: evidenced
+    sources: [go-jose-v3-0-5-jws, go-jose-v3-0-5-signing]
+  - id: a-stores-signed-transaction-names-its-app-and-no-expiry
+    claim: >-
+      Apple's documented fields for an App Store signed transaction and for a
+      version 2 server notification hold no `exp` and no `aud`. The
+      transaction names its app by `bundleId`, and the notification by the
+      `bundleId` and, outside the sandbox, the `appAppleId` of the one object
+      it carries, such as `data`; signed renewal information names no app. A
+      subscription's `expiresDate` is when the subscription ends or renews,
+      not when the signed data lapses. Apple's own server library, read in
+      Python, checks the `x5c` certificate chain to a root the caller gives it,
+      and the signature, outside its Xcode and local-testing environments. It
+      then refuses a transaction or notification that names another app, and
+      any signed data of another environment.
+    confidence: evidenced
+    sources: [apple-jws-transaction-decoded-payload, apple-jws-renewal-info-decoded-payload, apple-jws-decoded-header, apple-notification-v2-decoded-payload, apple-notification-v2-data, apple-app-store-server-library-4-0-0-verifier]
+  - id: a-supabase-projects-keys-sign-its-own-tokens
+    claim: >-
+      A Supabase project that uses asymmetric signing keys publishes its own key
+      set, at an address under its own issuer; one still on a shared secret
+      publishes none. The `aud` of a signed-in user's access token is
+      `authenticated` by default in every project, unless a hook the project
+      adds changes it, so it names no application. No page read says outright
+      that two projects never share a key, and a project can be given an
+      imported private key, so the project's own key set is what ties a token to
+      it only where that key was not reused.
+    confidence: evidenced
+    sources: [supabase-jwts, supabase-signing-keys, supabase-jwt-fields, supabase-oauth-token-security]
+  - id: a-supabase-project-can-issue-tokens-to-other-clients
+    claim: >-
+      Supabase's OAuth 2.1 server, a feature a project turns on, lets other
+      applications use the project as their identity provider, and can let
+      clients register themselves. Their access tokens are signed with the
+      project's same key and carry the same `aud`, by default `authenticated`;
+      only the `client_id` claim, which a direct user session's token does not
+      carry, names the client. So with that feature on, and no hook that sets
+      another `aud` for a client, a check of signature, `iss` and `aud` accepts
+      another client's token.
+    confidence: evidenced
+    sources: [supabase-oauth-server, supabase-oauth-token-security, supabase-auth-2-201-0-tokens]
+  - id: supabase-get-user-asks-the-projects-auth-server
+    claim: >-
+      `supabase-community/auth-go`'s `GetUser`, on a client given the token by
+      `WithToken`, sends the token to the project's Auth server at `/user`. That
+      server verifies the signature with the project's own keys and a present
+      `exp`, requires a `sub` that is a user in its database and any session the
+      token names to exist, and refuses a banned user; it compares no `iss`, and
+      the token's `aud`, which must be there, only with an `X-JWT-AUD` header
+      the request may carry, so without that header any `aud` passes. So, by the
+      module's reading, another project's token fails there on its signature. At
+      v2.201.0 it still accepts an OAuth client's token, which its source calls
+      temporary.
+    confidence: evidenced
+    sources: [supabase-auth-go-1-5-0-user, supabase-auth-2-201-0-auth, supabase-auth-2-201-0-api, supabase-auth-2-201-0-user]
+  - id: a-clerk-instances-keys-sign-its-own-tokens
+    claim: >-
+      Clerk gives each instance signing keys of its own, and an application's
+      development and production instances have separate ones. A session token
+      carries no `aud` by default; its `azp` is the `Origin` of the request that
+      obtained it, not a client id, and may be missing. Clerk highly recommends
+      comparing `azp` with the application's own origins, against cross-site
+      request forgery, and its guide skips the check where the claim is missing,
+      while `@clerk/backend` 3.41.0 refuses a missing one once
+      `authorizedParties` is set.
+    confidence: evidenced
+    sources: [clerk-signing-keys, clerk-manual-jwt, clerk-session-tokens, clerk-backend-3-41-0-verify]
+  - id: a-clerk-instance-can-issue-tokens-to-other-clients
+    claim: >-
+      Clerk can act as an OAuth and OpenID Connect provider for other parties'
+      applications, which an administrator registers or, where turned on,
+      register themselves. Their ID tokens, and their access tokens, JWTs by
+      default, are signed with the instance's same keys. Such an access token
+      names its client in `client_id`, has the header `typ` `at+jwt`, and
+      carries an `aud` only where the instance includes one and the client asked
+      for a resource. `verifyToken` in `@clerk/backend` 3.41.0 refuses both
+      kinds, which a plain signature check accepts.
+    confidence: evidenced
+    sources: [clerk-single-sign-on, clerk-oauth-applications, clerk-verify-oauth-tokens, clerk-backend-3-41-0-verify, clerk-backend-3-41-0-oauth-token]
+  - id: these-providers-key-sets-sign-for-many-applications
+    claim: >-
+      One key set signs for many applications at each of these. Google signs
+      every client's ID tokens with the keys of one address and has the `aud`
+      compared. Firebase publishes one set of ID token keys, at an address that
+      names no project, and the project is in `aud` and `iss`. An Amazon Cognito
+      user pool has one key set and can hold several app clients. Auth0 has one
+      key set for each tenant, for all the tenant's JWTs. A Keycloak realm has
+      one active key pair of its own, which signs all its new tokens, whichever
+      of its clients they are for. Microsoft Entra has keys common across
+      tenants, at a tenant-independent address too, and has an API accept only
+      its own `aud`; an application with custom signing keys has its own.
+    confidence: evidenced
+    sources: [google-openid-connect, firebase-verify-id-tokens, cognito-verify-jwt, cognito-app-clients, auth0-json-web-key-sets, keycloak-26-8-4-realm-keys, keycloak-26-8-4-concepts, entra-access-tokens, entra-key-rollover]
+  - id: some-metadata-claims-are-written-by-the-user
+    claim: >-
+      A signed token can carry values its own user wrote. Supabase documents
+      that any signed-in user can change their `user_metadata`, unchecked, and
+      that neither it nor its claim in the token belongs in authorization logic,
+      while `app_metadata` is changed only from a trusted server. Clerk's
+      `unsafeMetadata` can be written from the frontend, and its
+      `publicMetadata` only from the backend. Auth0 says that its
+      `user_metadata` can be edited by logged-in users, where the application
+      builds a form for it, and is no secure data store, and that its
+      `app_metadata` cannot be edited by users.
+    confidence: evidenced
+    sources: [supabase-user-data, supabase-auth-2-201-0-user, clerk-user-metadata, auth0-user-metadata]
+  - id: a-logout-token-is-validated-before-a-session-ends
+    claim: >-
+      OpenID Connect Back-Channel Logout requires a logout token to be signed,
+      and the application to validate its signature, refusing `alg` `none`, its
+      `iss`, `aud`, `iat` and `exp`, a `sub` or `sid`, and its `events`, and to
+      reject one holding a `nonce`, before it ends any session (sections 2.4,
+      2.6 and 2.7). It gives the reason as denial of service: the signature
+      shows that the request comes from a legitimate party (section 4). A token
+      with no `sid` asks for every session of the user its `iss` and `sub` name
+      to end. SAML 2.0 likewise has the sender of a `LogoutRequest`
+      authenticated, by a signature or its binding. So, by the module's reading,
+      ending a user's sessions on an unverified logout token is a decision taken
+      on that token, and anyone who can send one could end another user's
+      sessions.
+    confidence: strong
+    sources: [oidc-back-channel-logout, saml-2-0-profiles]
 ---
 
 # Research: Go security defaults
@@ -1937,9 +2328,14 @@ protection that ships off and fails once it is turned on, read in the CVSS 3.1
 user guide and the two advisories the finding on such a setting cites, and to
 say which files are a declared start. The long conditions of the three token
 checks then moved to `token-rules.md`, approved the same way, with no verdict
-meant to change; a condition there is part of the `evidence` that names it. A
-provider page that shows when it was last updated is dated so, each library
-source and advisory as published, and the rest as read.
+meant to change; a condition there is part of the `evidence` that names it. The
+three JWT checks were then corrected together, approved the same way, to pass
+uses shown safe and to report forms they had missed, read on 2026-12-31 in the
+source of the libraries the `evidence` names and in the documentation of
+Supabase, Clerk, Firebase, Amazon Cognito, Auth0, Keycloak and Microsoft Entra,
+with OpenID Connect Back-Channel Logout for a session ended. A provider page
+that shows when it was last updated is dated so, each library source and
+advisory as published, and the rest as read.
 
 The TLS check was read at the source of `crypto/tls` at go1.27.4, its
 package page and the release notes for Go 1.24, 1.26 and 1.27, with NIST IR
@@ -2276,25 +2672,30 @@ repositories.
   takes, because the provider that is then sent the same token refuses a forged
   one. An ID token the provider's own endpoint checked has had its signature
   checked there, so its other claims pass too once the code compares its
-  audience. A role or group read from an access token decoded that way is still
-  reported, though the provider accepted the token, since no source read says
-  that such a claim may grant access unverified. `go-oidc`'s `Provider.UserInfo`
-  verifies a signed response itself, so this check does not report it, and the
-  check of the token's client asks whose token it was given. The claims check
-  reads the same condition, from the parts of `token-rules.md` that both checks
-  name; where a response to a caller's token is decoded unverified, this check
-  reports it at `critical`, and where it is verified, the claims check reports
-  it at `high`, a split accepted as the price of leaving neither path unread. A
-  function that splits a token on `.` and base64-decodes its payload is the
-  library-free form of the parses named, since `golang-jwt/jwt`'s own unverified
-  parse is that split and decode, and CodeQL's model reads library calls and no
-  hand-written form, so the check reports it under the same trace. The trace,
-  and the exemption for claims only logged or displayed, or stored only to say
-  who did something where another check let the request in, which grants nothing
-  until code reads that name to give access, keep an ordinary base64 decode
-  quiet. Such a function often checks the signature by hand first, an HMAC
-  compared with `hmac.Equal` or a public key's verify, refusing a mismatch; when
-  the signed input holds the segment the claims are decoded from, or the bytes
+  audience. An access token's other claims, a role or group included, pass once
+  the provider has accepted the token and either its client is compared or the
+  provider is the application's own login service, where no other client
+  registers. A provider whose server was read, such as Supabase's, checks the
+  signature before it answers, so the answer vouches for the claims, though not
+  for whom the token was issued to. A claim the user can write, such as
+  Supabase's `user_metadata`, passes on neither, since a genuine token carries
+  whatever its user put there. `go-oidc`'s `Provider.UserInfo` verifies a signed
+  response itself, so this check does not report it, and the check of the
+  token's client asks whose token it was given. The claims check reads the same
+  condition, from the parts of `token-rules.md` that both checks name; where a
+  response to a caller's token is decoded unverified, this check reports it at
+  `critical`, and where it is verified, the claims check reports it at `high`, a
+  split accepted as the price of leaving neither path unread. A function that
+  splits a token on `.` and base64-decodes its payload is the library-free form
+  of the parses named, since `golang-jwt/jwt`'s own unverified parse is that
+  split and decode, and CodeQL's model reads library calls and no hand-written
+  form, so the check reports it under the same trace. The trace, and the
+  exemption for claims only logged or displayed, or stored only to say who did
+  something where another check let the request in, which grants nothing until
+  code reads that name to give access, keep an ordinary base64 decode quiet.
+  Such a function often checks the signature by hand first, an HMAC compared
+  with `hmac.Equal` or a public key's verify, refusing a mismatch; when the
+  signed input holds the segment the claims are decoded from, or the bytes
   decoded from it, that ties the claims to the key holder as a library verify
   does, so it counts as the verifying parse, except on a branch that skips it,
   while a check over input without that segment ties nothing the decision reads.
@@ -2375,16 +2776,16 @@ repositories.
   unchecked expiry is still reported, because a leaked one then keeps working,
   but a read whose claims only choose what to revoke or end is passed, since it
   lets no lapsed token act as its user. A later check of the time claims, a
-  validation call or `exp` and `nbf` compared by hand with a token outside them
-  refused, clears the first form and either switch, whoever issued the token,
-  since either refuses a lapsed token, and `go-jose`'s own `Validate`, given no
-  expected audience, checks no more than the hand comparison does. A hand
-  comparison counts when it is made whenever the token carries the claim, as
-  `golang-jwt/jwt`'s validator checks `exp` and `nbf`, and none is needed of a
-  claim the code read shows its issuer never sets. A check of the audience,
-  issuer or `iat` alone is not one, since it leaves a lapsed token working; a
-  comparison of `iat` alone ignores the lifetime the issuer set, and clears no
-  token but a DPoP proof. A third-party token's audience is the third form's,
+  validation call or a second full verify or `exp` compared by hand with a token
+  past it refused, clears the first form and either switch, whoever issued the
+  token, since each refuses a lapsed token. A hand comparison counts when it is
+  made whenever the token carries the claim, as `golang-jwt/jwt`'s validator
+  checks `exp` and `nbf`, and none is needed of `nbf`, since a token used before
+  its time is no captured one kept working, nor of a claim the code read shows
+  its issuer never sets. A check of the audience, issuer or `iat` alone is not
+  one, since it leaves a lapsed token working; a comparison of `iat` alone
+  ignores the lifetime the issuer set, and clears no token but a DPoP proof or a
+  back-channel logout token. A third-party token's audience is the third form's,
   which names a `go-jose` `Claims` call with no validation call, as it names a
   `jwx` v1 parse with neither option, so a hand comparison that clears the first
   form passes no token issued for another application. The later check may allow
@@ -2458,9 +2859,14 @@ repositories.
   an `exp`, so skipping it with nothing in its place is reported, but its claims
   only end sessions, and an `iat` held to 5 minutes leaves no old one working;
   the provider signs that `iat`, so only its age needs a bound, where a DPoP
-  proof's sender writes its own. Any other Security Event Token is exempt with
-  no bound, because RFC 8417 advises its issuer to set no `exp`, and `go-oidc`
-  refuses a token without one unless told to skip the check. `go-oidc` and
+  proof's sender writes its own. A signed record of something that happened,
+  such as a store's transaction or any other Security Event Token, is exempt
+  with no bound, because RFC 8417 advises the issuer of such a token to set no
+  `exp`, Apple documents none for its signed transactions, and `go-oidc` refuses
+  a token without one unless told to skip the check. Its signature, any issuer
+  it names and its audience or the app it names must still be compared, or a
+  genuine record of another application would count as this one's, and a record
+  used to sign someone in is a login token under another name. `go-oidc` and
   `google.golang.org/api/idtoken` are named because their source settles what
   they check: a `go-oidc` verifier refuses a token for another client, a lapsed
   one and another issuer's unless its `Config` says to skip that, so only the
@@ -2469,15 +2875,56 @@ repositories.
   key-set URL where the library uses it to find the keys or to refuse another
   issuer's token, and not where `NewVerifier` is told to skip that check, since
   it is then a label. An expected audience read from the token itself compares
-  the token with itself, so it counts as none. A setting that turns one of these
-  checks off is read by the start the repository declares and then by the code's
-  default, as the signature check reads a setting, since a check that is off
-  only in development reaches no one. An audience a setting may leave empty is
-  outside the check, an option or a branch of the code that skips the audience
-  only while it is empty included, though not a comparison the code writes
-  itself, which counts only where a value that makes it run is shown, since one
-  repository rarely shows what a deployment sets. No scanner read covers the
-  defect: `gosec` has no JWT rule, and no CodeQL Go query reads claims.
+  the token with itself, so it counts as none. So does one read from the request
+  that brings a third-party provider's token and compared with no list of the
+  application's own, since whoever sends the token writes it, and one naming
+  only the provider's own API, such as Keycloak's `account`, which other
+  clients' tokens carry. A setting that turns one of these checks off is read by
+  the start the repository declares and then by the code's default, as the
+  signature check reads a setting, since a check that is off only in development
+  reaches no one. An audience a setting may leave empty is outside the check, an
+  option or a branch of the code that skips the audience only while it is empty
+  included, though not a comparison the code writes itself, which counts only
+  where a value that makes it run is shown, since one repository rarely shows
+  what a deployment sets. No scanner read covers the defect: `gosec` has no JWT
+  rule, and no CodeQL Go query reads claims.
+- **Safe algorithm choices, in Go.** A key function that refuses every algorithm
+  but those, or the one family, the code names before it returns a key leaves
+  the header nothing to choose, and so do keys each bound to one algorithm or
+  family, save where an HMAC algorithm reaches public key bytes, which is the
+  forgery itself. `golang-jwt/jwt` looks the header's `alg` up by its exact
+  name, so a refusal by `token.Header["alg"]` is read as one by `token.Method`
+  is. `go-oidc`'s verifier and `idtoken.Validate` are passed because their
+  source settles it: each refuses an `alg` outside its own list, and neither
+  uses a public key as an HMAC secret.
+- **Verifies that check a signature alone, in Go.** `go-jose`'s
+  `JSONWebSignature.Verify` and `jwx`'s `jws.Verify` return the payload's bytes
+  and read no claim, so each is read as `go-oidc`'s `KeySet.VerifySignature` is,
+  under the second form for the expiry and the third for the audience, only
+  where the payload is used as a token's claims, since each library also signs
+  things that are not tokens.
+- **Going on after an expired-token error.** `golang-jwt/jwt` returns the token
+  and its claims beside an expiry error, so code that passes that one error over
+  accepts a lapsed token as surely as a parse told to skip the check. It is read
+  as that parse, whatever call reads the claims afterwards, and a refresh flow
+  that reissues only after a separate valid record still clears it.
+- **A key set that signs for one application.** The audience is asked for
+  because one issuer serves many applications, so a key set that signs for this
+  application's own project alone needs none. Supabase's documentation shows one
+  for each project and Clerk's one for each instance, and with Supabase the
+  `aud` is `authenticated` by default in every project, so comparing it would
+  tell nothing apart. Both can issue tokens to other parties' clients once a
+  feature is turned on, signed with the same keys, so the pass ends where the
+  code read shows that, or shows the repository's own sign-in front handing such
+  tokens to clients that register with it. Google's, Firebase's included, and a
+  Cognito pool's, an Auth0 or Entra tenant's and a Keycloak realm's sign for
+  many applications, by their own documentation, so those stay in the form.
+- **Another user's session ended.** A session ended on a logout token nobody
+  verified is named as a decision beside a session granted, since OpenID
+  Connect's back-channel logout has the token validated before any session ends,
+  and gives denial of service as the reason. That anyone who can post one could
+  sign another user out is this module's reading. A logout that only lists the
+  id of the token sent to it ends no one else's session, so it stays clear.
 - **An access token no one checked the client of.** Both JWT checks start from a
   decode, so neither sees the commoner form of the same attack, where a userinfo
   or profile endpoint answers in plain JSON, the default OpenID Connect gives
@@ -2694,8 +3141,7 @@ success path it rests on are read where they are.
   call through one as unresolved, except that the signature check passes one
   whose source, read, shows it verifies, and reports one whose source or
   documentation shows it does not, and the claims check reads one by the claims
-  its source shows it checks, a missing audience aside where the key set signs
-  tokens for the one application, since no other's token verifies with it.
+  its source shows it checks.
 - **A `GODEBUG` set in the environment at run time**, such as
   `GODEBUG=randautoseed=0` in a deployment file or a shell. It is not part
   of the program the static phase reads and may differ between
