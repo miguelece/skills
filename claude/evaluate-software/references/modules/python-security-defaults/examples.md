@@ -1058,6 +1058,84 @@ def list_repos():
     return answer.json(), answer.status_code
 ```
 
+**Bad, a credential for another service.** The caller's GitHub token must belong
+to somebody who can push to the repository. The server then hands over a token
+it got with its own App's key. Another application's token for that user gets it
+too, and what it gets may open more than that application was allowed:
+
+```python
+@app.post("/deploy-token")
+def deploy_token():
+    token = request.headers.get("X-GitHub-Token", "")
+    answer = requests.get(
+        "https://api.github.com/repos/example-org/website",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10,
+    )
+    if not answer.ok or not answer.json().get("permissions", {}).get("push"):
+        abort(403)
+    # installation_token asks GitHub, with this App's private key, for a token
+    # that can write to example-org/website for one hour.
+    return {"token": installation_token()}, 200, {"Cache-Control": "no-store"}
+```
+
+**Good, the App's own token required.** The same route, but before it reads the
+repository the server asks GitHub for the installations the token can see.
+GitHub lists those of the App the token was issued to, so a token of any other
+App is refused:
+
+```python
+    token = request.headers.get("X-GitHub-Token", "")
+    answer = requests.get(
+        "https://api.github.com/user/installations",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10,
+    )
+    if not answer.ok:
+        abort(403)
+    # GITHUB_APP_ID is a constant: this App's id, a number.
+    if not any(
+        entry["app_id"] == GITHUB_APP_ID for entry in answer.json()["installations"]
+    ):
+        abort(403)
+```
+
+**Good for this check, a link to one stored file.** The caller's Google token
+decides whose statement the link opens. The link lets its holder download that
+one file, as if the server had sent the file itself, so nobody is signed in. A
+token the user gave another application still gets the file here. Whether this
+API should take one is a separate question, which this check does not read:
+
+```python
+import boto3
+from botocore.config import Config
+
+# Unless signature_version is set, boto3 may sign the link with the older
+# Signature Version 2, which AWS's newer Regions do not accept. Version 4 also
+# needs the bucket's own Region.
+s3 = boto3.client(
+    "s3", region_name="eu-west-1", config=Config(signature_version="s3v4")
+)
+
+
+@app.get("/statement")
+def statement():
+    token = request.headers.get("X-Google-Token", "")
+    answer = requests.get(
+        "https://openidconnect.googleapis.com/v1/userinfo",
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=10,
+    )
+    if not answer.ok:
+        abort(401)
+    link = s3.generate_presigned_url(
+        "get_object",
+        Params={"Bucket": "example-statements", "Key": f"{answer.json()['sub']}.pdf"},
+        ExpiresIn=300,
+    )
+    return {"url": link}, 200, {"Cache-Control": "no-store"}
+```
+
 ## python-security-defaults/secret-compared-by-plain-equality
 
 **Bad.** The webhook's signature header is compared with the MAC the server

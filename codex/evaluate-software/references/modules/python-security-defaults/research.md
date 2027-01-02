@@ -868,6 +868,58 @@ sources:
     title: "RFC 6750: The OAuth 2.0 Authorization Framework: Bearer Token Usage, October 2012 (section 1.2, Terminology: Bearer Token)"
     url: https://www.rfc-editor.org/rfc/rfc6750.html#section-1.2
     date: 2027-01-01
+  - id: github-list-user-installations
+    title: "GitHub Docs, REST API endpoints for GitHub App installations (List app installations accessible to the user access token)"
+    url: https://docs.github.com/en/rest/apps/installations#list-app-installations-accessible-to-the-user-access-token
+    date: 2027-01-01
+  - id: github-installation-schema
+    title: "GitHub REST API description at f6e4f83c (the installation schema's app_id, client_id and app_slug)"
+    url: https://github.com/github/rest-api-description/blob/f6e4f83cce295bae027f1e53bb6d36c97c945f5e/descriptions/api.github.com/api.github.com.yaml
+    date: 2026-12-30
+  - id: github-create-installation-token
+    title: "GitHub Docs, REST API endpoints for GitHub Apps (Create an installation access token for an app)"
+    url: https://docs.github.com/en/rest/apps/apps#create-an-installation-access-token-for-an-app
+    date: 2027-01-01
+  - id: github-app-user-access-token
+    title: "GitHub Docs, Generating a user access token for a GitHub App"
+    url: https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
+    date: 2027-01-01
+  - id: github-app-setup-url
+    title: "GitHub Docs, About the setup URL (the installation_id parameter)"
+    url: https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/about-the-setup-url
+    date: 2027-01-01
+  - id: github-get-a-repository
+    title: "GitHub Docs, REST API endpoints for repositories (Get a repository)"
+    url: https://docs.github.com/en/rest/repos/repos#get-a-repository
+    date: 2027-01-01
+  - id: s3-presigned-urls
+    title: "Amazon S3 User Guide, Download and upload objects with presigned URLs"
+    url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
+    date: 2027-01-01
+  - id: cloud-storage-signed-urls
+    title: "Google Cloud documentation, Signed URLs (Cloud Storage)"
+    url: https://docs.cloud.google.com/storage/docs/access-control/signed-urls
+    date: 2026-12-28
+  - id: aws-custom-identity-broker
+    title: "AWS IAM User Guide, Enable custom identity broker access to the AWS console"
+    url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_enable-console-custom-url.html
+    date: 2027-01-01
+  - id: livekit-token-endpoint
+    title: "LiveKit documentation, Endpoint token generation"
+    url: https://docs.livekit.io/frontends/build/authentication/endpoint/
+    date: 2027-01-01
+  - id: stream-chat-tokens
+    title: "Stream Chat documentation, Tokens & Authentication"
+    url: https://getstream.io/chat/docs/javascript/tokens-and-authentication/
+    date: 2027-01-01
+  - id: firebase-custom-tokens
+    title: "Firebase documentation, Create Custom Tokens"
+    url: https://firebase.google.com/docs/auth/admin/create-custom-tokens
+    date: 2026-12-18
+  - id: supabase-generate-link
+    title: "Supabase documentation, JavaScript: generateLink"
+    url: https://supabase.com/docs/reference/javascript/auth-admin-generatelink
+    date: 2027-01-01
 findings:
   - id: random-is-not-for-secrets
     claim: >-
@@ -1766,6 +1818,65 @@ findings:
       reading.
     confidence: directional
     sources: [rfc-6750]
+  - id: github-lists-the-installations-of-the-tokens-own-app
+    claim: >-
+      GitHub documents `GET /user/installations` as listing the installations of
+      "your GitHub App" that the token's user may access, and says it works with
+      a GitHub App's user access token. Its API description requires `app_id`
+      and `app_slug` in each entry and allows a `client_id`. So an entry names
+      the App the token was issued to, by the module's reading.
+    confidence: directional
+    sources: [github-list-user-installations, github-installation-schema]
+  - id: an-installation-id-from-the-setup-url-can-be-made-up
+    claim: >-
+      GitHub warns that the `installation_id` its setup URL receives can be
+      spoofed, and tells the App to check it with the user's own access token.
+    confidence: evidenced
+    sources: [github-app-setup-url]
+  - id: an-installation-token-can-open-more-than-the-callers-token
+    claim: >-
+      A GitHub App gets an installation's token by authenticating as itself,
+      with a JWT. The token lasts one hour and by default reaches every
+      repository the installation can. A user access token of an App reaches
+      only what both the user and that App may. So a token issued to another App
+      can be allowed less than its user is and, by the module's reading, less
+      than the installation's token.
+    confidence: evidenced
+    sources: [github-create-installation-token, github-app-user-access-token]
+  - id: github-shows-permissions-in-a-repositorys-answer
+    claim: >-
+      GitHub's repository endpoint shows a `permissions` object in its example
+      answer, with `admin`, `push` and `pull`. The page does not say whose they
+      are. Reading them as what the token's user may do, and not what the token
+      may, is this module's own.
+    confidence: directional
+    sources: [github-get-a-repository]
+  - id: a-signed-storage-link-opens-one-object-to-its-holder
+    claim: >-
+      An S3 presigned URL and a Cloud Storage signed URL each let whoever holds
+      them do one signed action on one named resource until they expire, or
+      sooner if the signer's credential or key is withdrawn. They act with
+      access the signer has, not the holder's.
+    confidence: evidenced
+    sources: [s3-presigned-urls, cloud-storage-signed-urls]
+  - id: services-tell-a-server-to-authenticate-a-user-before-making-their-token
+    claim: >-
+      AWS, LiveKit and Stream each document a server that gives a user a
+      credential it got or signed with a key of its own, and each tells that
+      server to authenticate the user first. LiveKit's page also says to check
+      the issuer and audience of an authentication provider's signed token. None
+      of the three says how to tell which application an opaque access token was
+      issued to.
+    confidence: evidenced
+    sources: [aws-custom-identity-broker, livekit-token-endpoint, stream-chat-tokens]
+  - id: a-server-can-make-a-custom-token-or-a-magic-link
+    claim: >-
+      A server makes a Firebase custom token signed with a service account's
+      key, and the client it is given to signs in with it. Supabase's admin
+      `generateLink`, with the type `magiclink`, makes a magic link for the
+      email it is given.
+    confidence: evidenced
+    sources: [firebase-custom-tokens, supabase-generate-link]
   - id: advisories-report-sign-ins-that-skip-the-tokens-client
     claim: >-
       Published advisories report this defect as a vulnerability: Open WebUI's
@@ -2192,9 +2303,15 @@ token's client was then corrected, approved the same way, to pass a path that
 takes only hand-made tokens and a session that gives nothing its caller's own
 token does not, and to leave a product's own API in another repository
 unresolved, read on 2027-01-01 in the documentation of GitHub, Hugging Face,
-GitLab, Azure DevOps and Gitea and in RFC 6750. A provider page that shows when
-it was last updated is dated so, each library source and advisory as published,
-and the rest as read. How each was narrowed is below.
+GitLab, Azure DevOps and Gitea and in RFC 6750. It was then corrected again,
+approved the same way, in three ways: to count as a sign-in the handing over of
+a credential another service accepts, though not of a signed link, form or token
+for one stored file; to read an endpoint that shows what the token's user may
+do; and to take an entry of GitHub's list of installations as naming a token's
+App. These were read on 2027-01-01 in the documentation of GitHub, Amazon S3,
+Google Cloud Storage, AWS, LiveKit, Stream, Firebase and Supabase. A provider
+page that shows when it was last updated is dated so, each library source and
+advisory as published, and the rest as read. How each was narrowed is below.
 
 The TLS check was read at CPython's v3.15.3 source, the `ssl` module's
 documentation and C implementation and the build scripts that choose the
@@ -2765,73 +2882,114 @@ repositories.
   truthfully, about whoever the token names, and the code takes that for a proof
   that the token's holder came through this application. So the `evidence` asks
   for three things, a token the caller supplies, a request that sends it, and a
-  session, token or account given out on the answer. It covers plain OAuth
-  profile endpoints as well as OpenID Connect's, since RFC 6749 describes the
-  attack for OAuth itself. One thing that clears a case is the provider's own
-  word on the token's client, compared with this application's; the providers
-  that give it are named with their fields, since the endpoint that gives the
-  word is often called and its client left unread. GitHub's check is read as
-  needing no comparison, because the application's id and secret choose the
-  client it asks about; its page does not say so outright, and its answer holds
-  a `client_id` a caller can compare. An ID token clears a case where the user
-  is taken from it, or where the answer is tied to it. Among the things that
-  look like a check and are not are a status or `active` read alone, a client id
-  configured and never used, and a comparison that an empty setting skips, as
-  Open WebUI's fix does until its list is set. `appsecret_proof` is listed
-  because no page read says it refuses another app's token, and `state` is named
-  beside the redirect because RFC 9700 says it does not help against a replaced
-  access token. A provider that names no client is reported all the same, unless
-  an exemption below clears the case or leaves it unresolved, since the attack
-  works there too, and the remedy is another flow. The user ids some providers
-  document as unique to each application are exempt, since another application's
-  token then brings an id that matches no one here, but only where nothing else
-  is matched on: an email reaches the same account from any application. LINE's
-  is not exempt, since the channels of one provider share it and LINE's own
-  guide asks for the comparison. An API that asks the endpoint on each request
-  and starts no session is left out: it is a resource server, whose question is
-  the audience of the token, and its remedy differs. A link made by a user
-  already signed in is left out because it hands no session to the token's
-  holder, unless the answer decides whose account that is. Where the code
-  decodes a signed answer itself in a form the JWT checks name, they read it, so
-  no answer is reported twice, and one verified in a form they do not name is
-  read here, so none is left unread. An `aud` match on a JWT access token alone
-  is unresolved, since that claim names the API a token is for: Keycloak by
-  default adds each client the token holds a role of except the one it was
-  issued to, so this application's own id there can mark another client's token,
-  and Open WebUI's fix leaves `aud` out because it names resource servers and
-  not the client. An encrypted answer is not named as a check here, because no
-  page read says that the public key it is encrypted to shows which client the
-  token was issued to; the JWT checks, which read an answer the code decodes,
-  name the one a key derived from the client secret opens.
-  `mozilla-django-oidc`'s `get_userinfo` verifies a signed answer from 5.0.0 on
-  and reads a plain one, and the code does not show which came, so this check
-  reads it and the claims check no longer names it as unresolved. A login
-  package is judged by the version installed, since social-core added the
-  comparison to one backend at a time. A path that takes only a kind of token
-  the user makes by hand, which no application is given or can create or renew,
-  is exempt, since no other application was issued one. That GitHub's `ghp_` and
-  `github_pat_` tokens are of that kind is this module's reading of pages that
-  give each kind its own prefix; none says it in those words. A documented
-  prefix has to tell the kind, because calling the value a personal access token
-  checks nothing and because some prefixes also start a token the user did not
-  make. The provider must also document no way for an application to create or
-  renew one, because some providers let an application create one. For GitHub's
-  two prefixes the words name GitHub.com alone, since Enterprise Server 3.23
-  still lists, as closing down, a call that creates such a token from the user's
-  password. A session that gives nothing its caller's own token does not is
-  exempt too, because whoever holds that token already has what the session
-  gives, or could have it as anyone can; anything kept here that is found,
-  opened or given by a user, email, group, role or tenant the answer names ends
-  that. An API of the product's own that issues the caller's token itself, and
-  whose source is in another repository, leaves the case unresolved unless
-  something else clears it, because only that source shows whether another
-  application can register a client there. One that people sign in to other
-  products through, or that a general OAuth or OpenID Connect client reaches by
-  a configured URL, is still reported unless something else clears it. None of
-  these clears a decode the JWT checks read, where the claims may be ones the
-  caller wrote. **Severity `high`**, matching the claims check's audience form:
-  the attacker needs a token the provider issued for the victim, which any other
-  application of that provider holds once the victim signs in to it.
+  session, a token, an account or a credential another service accepts given out
+  on the answer. It covers plain OAuth profile endpoints as well as OpenID
+  Connect's, and endpoints that show what the token's user may do, since RFC
+  6749 describes the attack for OAuth itself. One thing that clears a case is
+  the provider's own word on the token's client, compared with this
+  application's; the providers that give it are named with their fields, since
+  the endpoint that gives the word is often called and its client left unread.
+  GitHub's check of a token is read as needing no comparison, because the
+  application's id and secret choose the client it asks about; its page does not
+  say so outright, and its answer holds a `client_id` a caller can compare. An
+  ID token that was itself checked, its audience compared with this
+  application's client id included, clears a case where the answer is tied to
+  it, or where the user is taken from it and the answer supplies nothing that
+  names the user, finds the account, marks its email verified or grants access.
+  Among the things that look like a check and are not are a status or `active`
+  read alone, save from an endpoint that answers only for the calling client's
+  tokens, a client id configured and never used, and a comparison that an empty
+  setting skips, as Open WebUI's fix does until its list is set.
+  `appsecret_proof` is listed because no page read says it refuses another app's
+  token, and `state` is named beside the redirect because RFC 9700 says it does
+  not help against a replaced access token. A provider that names no client is
+  reported all the same, unless an exemption below clears the case or leaves it
+  unresolved, since the attack works there too, and the remedy is another flow.
+  The user ids some providers document as unique to each application are exempt,
+  since another application's token then brings an id that matches no one here,
+  but only where nothing else is matched on and no role or credential is given
+  by anything else: an email reaches the same account from any application.
+  LINE's is not exempt, since the channels of one provider share it and LINE's
+  own guide asks for the comparison. An API that asks the endpoint on each
+  request, or reads its answer from a cache keyed by that same token, is left
+  out where it creates no session, token or account from the answer and hands
+  over no stored session or token and no credential another service accepts: it
+  is a resource server, whose question is the audience of the token, and its
+  remedy differs. Linking a provider account by a user already signed in is left
+  out because it hands no session to the token's holder, unless the answer
+  decides whose session is issued or which account here is changed or removed.
+  Where the code decodes a signed answer itself in a form the JWT checks name,
+  they read it, so no answer is reported twice, and one verified in a form they
+  do not name is read here, so none is left unread. An `aud` match alone, on a
+  JWT access token or an introspection answer, is unresolved, unless the `aud`
+  names the provider's own API, which is no match at all, or the provider
+  documents that no other client's token carries it. That claim names the API a
+  token is for: Keycloak by default adds each client the token holds a role of
+  except the one it was issued to, so this application's own id there can mark
+  another client's token, and Open WebUI's fix leaves `aud` out because it names
+  resource servers and not the client. An answer signed or encrypted with this
+  application's own client secret is named as a check, because a provider must
+  not give two clients the same secret. One encrypted to a public key this
+  application publishes is not, because no page read says that such a key shows
+  which client the token was issued to. `mozilla-django-oidc`'s `get_userinfo`
+  verifies a signed answer from 5.0.0 on and reads a plain one, and the code
+  does not show which came, so this check reads it and the claims check no
+  longer names it as unresolved. A login package is judged by the version
+  installed, since social-core added the comparison to one backend at a time. A
+  path that takes only a kind of token the user makes by hand, which no
+  application is given or can create or renew, is exempt, since no other
+  application was issued one. That GitHub's `ghp_` and `github_pat_` tokens are
+  of that kind is this module's reading of pages that give each kind its own
+  prefix; none says it in those words. A documented prefix has to tell the kind,
+  because calling the value a personal access token checks nothing and because
+  some prefixes also start a token the user did not make. The provider must also
+  document no way for an application to create or renew one, because some
+  providers let an application create one. For GitHub's two prefixes the words
+  name GitHub.com alone, since Enterprise Server 3.23 still lists, as closing
+  down, a call that creates such a token from the user's password. A session
+  that gives nothing its caller's own token does not is exempt too, because
+  whoever holds that token already has what the session gives, or could have it
+  as anyone can; anything kept here that is found, opened or given by a user,
+  email, group, role or tenant the answer names ends that. An API of the
+  product's own that issues the caller's token itself, and whose source is in
+  another repository, leaves the case unresolved unless something else clears
+  it, because only that source shows whether another application can register a
+  client there. One that people sign in to other products through, or that a
+  general OAuth or OpenID Connect client reaches by a configured URL, is still
+  reported unless something else clears it. A hand-made token, such a session
+  and an API of the product's own change nothing for a decode the JWT checks
+  read, where the claims may be ones the caller wrote. Handing over a credential
+  another service accepts counts as a sign-in where the server stored it, made
+  it or got it with access of its own, and the provider's answer decides who
+  gets it, whom it names or what it opens. It does not where the credential is
+  shown to open nothing the caller's own token does not, or came from an
+  exchange of that token that the check accepts as the server's own. The defect
+  is the same one: a token issued to another application gets what the server's
+  own access opens. The service that accepts the credential cannot notice the
+  mistake, because the credential itself is genuine. The pages read that
+  describe such servers, those of AWS, LiveKit and Stream, leave authenticating
+  the user to the server that hands it over. What the token's user may do proves
+  nothing about the token, which may be allowed less. So a hand-over that rests
+  on a permission or a membership read for that user is judged like one that
+  rests on the user's name. An entry of GitHub's `GET /user/installations`
+  counts as the provider naming the token's client, because the endpoint lists
+  the installations of the token's own App. The code must still compare the
+  entry's App with this one: a list that is not empty, or a match on an account
+  or a repository, shows nothing. That a token of another App never gets an
+  entry of this one is this module's reading of the page, which does not say it
+  outright. An installation's id counts only where it is known to be this App's,
+  since the request can carry any. A signed link, form or token that only
+  downloads or uploads one stored file, or confirms that files are stored, is
+  left out. It gives what the server would by sending or taking that file
+  itself, and that is an API's answer and no sign-in. A link that opens a list,
+  a folder or a whole store is not left out, and neither is a key that signs
+  links. Nor is a credential left out because it soon expires, or opens one
+  repository, one room or one document edited live. No published advisory read
+  reports a server that hands over another service's credential in this way;
+  those cited here are about sessions and accounts. **Severity `high`**,
+  matching the claims check's audience form: the attacker needs a token the
+  provider issued for the victim, which any other application of that provider
+  holds once the victim signs in to it.
 - **A secret compared by plain equality.** `==` on strings is everywhere,
   so the `evidence` traces each side, one to a secret the server holds and
   one to the request, and excludes a digest looked up by hash and a
@@ -2955,17 +3113,28 @@ lockfile it rests on are read where they are.
 ## What this does not cover
 
 - **An API that identifies its caller by asking a userinfo endpoint on each
-  request**, and creates no session, token or account. Its question is whether
-  the token was meant for that API, which the client check named here does not
-  answer. The JWT checks still read such an API where its own code decodes a
-  signed answer.
+  request**, creates no session, token or account, and hands over no stored
+  session or token and no credential another service accepts. Its question is
+  whether the token was meant for that API, which the client check named here
+  does not answer. The JWT checks still read such an API where its own code
+  decodes a signed answer.
+- **An API that reads or changes things with access of its own on a provider's
+  answer**, asked for on each request, and that creates no session, token or
+  account and hands over no stored session or token and no credential another
+  service accepts. Whether the token was meant for that API is a question of its
+  audience, as above.
+- **A signed link, form or token that only downloads or uploads one stored
+  file**, or confirms that files are stored, handed out on a provider's answer.
+  The client check named here counts it as the server sending or taking that
+  file itself, which an API may do for its caller, so it is the same question of
+  audience.
 - **An ID token checked by a provider's token-information endpoint alone**, with
   its `aud` compared with nothing. The token is not an access token, and the
   code decodes nothing for the JWT checks to read.
-- **A token fetched for a client the request names.** A token the server fetched
-  for a client the request names is read by neither where the code decodes it
-  unverified: the signature check passes it, as it passes any token of the
-  server's own request, and the claims check reads only a verify.
+- **A token fetched for a client the request names.** Neither JWT check reads
+  one where the code decodes it unverified: the signature check passes it, as it
+  passes any token the server's own request brought over a sound channel, and
+  the claims check reads only a verify.
 - **A token its user made by hand and then gave to someone else**, who can sign
   in with it here. The client check named here passes a path that takes only
   hand-made tokens, told by a documented prefix, since no application was issued

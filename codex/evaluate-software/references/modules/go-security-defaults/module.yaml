@@ -918,10 +918,11 @@ checks:
     findings: [jwt-audience-must-be-validated, jwt-time-claims-use-the-current-time, golang-jwt-v5-checks-audience-only-when-named, golang-jwt-v4-never-checks-audience, go-jose-claims-checks-no-claim, jwx-validates-time-claims-unless-turned-off, jwx-v1-validates-no-claim-unless-asked, oidc-token-endpoint-id-token-rests-on-tls, oidc-userinfo-response-rests-on-tls, userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, token-endpoint-channel-carries-the-access-token-too, at-hash-ties-an-access-token-to-its-id-token, go-clients-return-the-token-their-own-request-fetched, only-a-secret-derived-key-is-one-clients-own, keycloak-account-audience-is-in-other-clients-tokens, a-client-id-in-aud-may-be-another-clients-token, providers-name-an-access-tokens-client-on-request, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, go-oidc-userinfo-checks-no-audience, go-oauth2-sends-with-the-context-client-or-the-default, logout-hint-is-accepted-after-expiry, dpop-proof-age-is-bounded-by-its-creation-time, go-jwt-leeway-widens-the-time-claims, go-jwt-clock-option-sets-the-compared-time, the-token-endpoint-must-be-reached-over-tls, sign-in-apis-return-tokens-to-the-server-that-calls-them, sources-differ-on-verifying-a-sign-in-calls-token, an-aws-sdk-endpoint-can-be-replaced-from-outside-the-code, an-account-is-an-issuer-and-a-subject-together, jwt-go-v3-reads-as-golang-jwt-v4-does, jwt-go-v3-reads-an-audience-list-as-none, go-id-token-verifiers-can-skip-the-client, go-oidc-verify-checks-issuer-and-time-unless-told-not-to, a-logout-token-carries-an-expiry-and-a-creation-time, a-security-event-token-is-advised-against-an-expiry, go-jose-jws-verify-checks-no-claim, jwx-jws-verify-checks-no-claim, golang-jwt-expired-token-comes-back-verified-beside-its-error, golang-jwt-without-claims-validation-still-verifies, go-oidc-skip-expiry-check-skips-not-before-too, a-stores-signed-transaction-names-its-app-and-no-expiry, a-supabase-projects-keys-sign-its-own-tokens, a-supabase-project-can-issue-tokens-to-other-clients, a-clerk-instances-keys-sign-its-own-tokens, a-clerk-instance-can-issue-tokens-to-other-clients, these-providers-key-sets-sign-for-many-applications, a-client-secret-signs-an-answer-to-one-clients-token]
   - id: go-security-defaults/access-token-client-not-checked
     statement: >-
-      A server signs a user in from the profile an access token fetches, without
-      checking that the token was issued to this application, so a token issued
-      to any other application of the same provider signs in as the user it
-      names, or with that user's access.
+      A server signs a user in from the profile an access token fetches, or hands
+      over a credential another service accepts, without checking that the token
+      was issued to this application, so a token issued to any other application
+      of the same provider signs in as the user it names, or with that user's
+      access.
     evidence: |-
       **A place where an access token goes to an endpoint under *Endpoints* is
       decided only after reading the parts named here.** A line that names a
@@ -931,8 +932,9 @@ checks:
       Quote these with their file and line:
 
       - the request that sends the access token;
-      - the line that issues the session or creates the account;
-      - where a package does either, the line that enables it or gives it the
+      - the line that issues the session, creates the account or hands over the
+        credential;
+      - where a package does any of these, the line that enables it or gives it the
         token, with the version installed.
 
       It is this defect where all three of these hold:
@@ -981,6 +983,9 @@ checks:
       - another whose answer names the token's user, or gives that user's email,
         role, group or tenant, such as GitHub's `/user/emails` or Microsoft
         Graph's `/me/memberOf`;
+      - another that shows, by its answer or by answering at all, what the
+        token's user may do, such as the `permissions` GitHub's repository
+        endpoints return;
       - a token-information endpoint whose answer the server reads as the
         profile.
 
@@ -992,7 +997,8 @@ checks:
         and hides which, so it is read here;
       - `zitadel/oidc`'s `rp.Userinfo`;
       - `google.golang.org/api/oauth2/v2`'s `Userinfo.Get`;
-      - `go-github`'s `Users.Get` with an empty user name;
+      - `go-github`'s `Users.Get` with an empty user name, or its call to another
+        endpoint above;
       - any client built on `oauth2.StaticTokenSource` or `oauth2.Config`'s
         `Client` or `TokenSource`, which send the token they are given, the last
         two until it expires;
@@ -1002,10 +1008,16 @@ checks:
 
       ## Signing in
 
-      Signing a user in is issuing a session, a cookie or a token of its own to,
-      or creating an account for, one of these:
+      Signing a user in is doing one of these:
+
+      - issuing a session, a cookie or a token of the server's own;
+      - creating an account;
+      - handing over a credential, by `token-rules.md#handed-credential`.
+
+      It is done for one of these:
 
       - whoever the answer names;
+      - whoever sent the token, because of what the answer shows its user may do;
       - whoever the request names, once the endpoint has answered;
       - whoever an ID token names, where on some path the answer supplies a
         value that the last line of the ID token check in
@@ -1030,12 +1042,13 @@ checks:
         `token-rules.md#hand-made-token`.
       - The session gives nothing the caller's own token does not:
         `token-rules.md#token-carrying-session`.
-      - An API only identifies its caller, a question of that API's audience
-        this check does not read. All of these hold:
+      - An API only identifies its caller or asks what they may do, a question of
+        that API's audience this check does not read. All of these hold:
         - it asks the endpoint on each request, or reads its answer from a cache
-          keyed by that same token;
+          keyed by that same token or a hash of it;
         - it creates no session, token or account from the answer;
-        - it hands out no stored one.
+        - it hands out no stored session or token, and no credential
+          `token-rules.md#handed-credential` counts.
       - A user already signed in links or re-confirms a provider account. Where
         the answer decides whose session is issued or which account here is
         changed or removed, it is judged as a sign-in is.
@@ -1130,7 +1143,20 @@ checks:
       - https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate?view=azure-devops
       - https://docs.gitea.com/development/api-usage
       - https://www.rfc-editor.org/rfc/rfc6750.html#section-1.2
-    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, go-oidc-userinfo-checks-no-audience, go-clients-return-the-token-their-own-request-fetched, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, go-clients-send-a-given-token-and-compare-no-client, go-id-token-verifiers-can-skip-the-client, sign-in-apis-return-tokens-to-the-server-that-calls-them, a-client-secret-signs-an-answer-to-one-clients-token, only-a-secret-derived-key-is-one-clients-own, microsoft-graph-lists-the-signed-in-users-groups, zitadel-project-roles-belong-to-the-tokens-client, github-shows-a-client-id-header-it-does-not-describe, github-tells-hand-made-tokens-by-their-prefix, some-hand-made-prefixes-start-other-tokens-too, an-application-can-create-some-personal-tokens, a-bearer-token-works-for-whoever-holds-it]
+      - https://docs.github.com/en/rest/apps/installations#list-app-installations-accessible-to-the-user-access-token
+      - https://github.com/github/rest-api-description/blob/f6e4f83cce295bae027f1e53bb6d36c97c945f5e/descriptions/api.github.com/api.github.com.yaml
+      - https://docs.github.com/en/rest/apps/apps#create-an-installation-access-token-for-an-app
+      - https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app
+      - https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/about-the-setup-url
+      - https://docs.github.com/en/rest/repos/repos#get-a-repository
+      - https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html
+      - https://docs.cloud.google.com/storage/docs/access-control/signed-urls
+      - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_enable-console-custom-url.html
+      - https://docs.livekit.io/frontends/build/authentication/endpoint/
+      - https://getstream.io/chat/docs/javascript/tokens-and-authentication/
+      - https://firebase.google.com/docs/auth/admin/create-custom-tokens
+      - https://supabase.com/docs/reference/javascript/auth-admin-generatelink
+    findings: [userinfo-names-whoever-its-access-token-was-issued-for, a-jwt-access-token-names-its-client, at-hash-ties-an-access-token-to-its-id-token, keycloak-account-audience-is-in-other-clients-tokens, go-oidc-userinfo-checks-no-audience, go-clients-return-the-token-their-own-request-fetched, providers-name-an-access-tokens-client-on-request, facebook-and-line-tell-a-server-to-check-the-tokens-application, github-checks-a-token-against-one-application, twitch-refuses-another-clients-token, an-active-token-need-not-be-this-applications, state-does-not-stop-an-injected-access-token, some-providers-user-ids-are-unique-to-an-application, other-user-ids-are-shared-between-applications, appsecret-proof-is-not-documented-to-name-the-tokens-app, an-entra-userinfo-answer-names-no-client, advisories-report-sign-ins-that-skip-the-tokens-client, go-clients-send-a-given-token-and-compare-no-client, go-id-token-verifiers-can-skip-the-client, sign-in-apis-return-tokens-to-the-server-that-calls-them, a-client-secret-signs-an-answer-to-one-clients-token, only-a-secret-derived-key-is-one-clients-own, microsoft-graph-lists-the-signed-in-users-groups, zitadel-project-roles-belong-to-the-tokens-client, github-shows-a-client-id-header-it-does-not-describe, github-tells-hand-made-tokens-by-their-prefix, some-hand-made-prefixes-start-other-tokens-too, an-application-can-create-some-personal-tokens, a-bearer-token-works-for-whoever-holds-it, github-lists-the-installations-of-the-tokens-own-app, an-installation-id-from-the-setup-url-can-be-made-up, an-installation-token-can-open-more-than-the-callers-token, github-shows-permissions-in-a-repositorys-answer, a-signed-storage-link-opens-one-object-to-its-holder, services-tell-a-server-to-authenticate-a-user-before-making-their-token, a-server-can-make-a-custom-token-or-a-magic-link]
   - id: go-security-defaults/bcrypt-input-past-72-bytes
     statement: >-
       A password is joined after another value before `x/crypto/bcrypt`

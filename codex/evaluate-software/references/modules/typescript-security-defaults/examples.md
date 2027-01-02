@@ -1197,6 +1197,73 @@ app.get("/repos", async (req, res) => {
 });
 ```
 
+**Bad, a credential for another service.** The caller's GitHub token must belong
+to somebody who can push to the repository. The server then hands over a token
+it got with its own App's key. Another application's token for that user gets it
+too, and what it gets may open more than that application was allowed:
+
+```typescript
+app.post("/deploy-token", async (req, res) => {
+  const token = req.get("X-GitHub-Token");
+  const answer = await fetch("https://api.github.com/repos/example-org/website", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!answer.ok) return res.sendStatus(403);
+  const repo = await answer.json();
+  if (!repo.permissions?.push) return res.sendStatus(403);
+  // installationToken asks GitHub, with this App's private key, for a token
+  // that can write to example-org/website for one hour.
+  res.set("Cache-Control", "no-store").json({ token: await installationToken() });
+});
+```
+
+**Good, the App's own token required.** The same route, but before it reads the
+repository the server asks GitHub for the installations the token can see.
+GitHub lists those of the App the token was issued to, so a token of any other
+App is refused:
+
+```typescript
+  const token = req.get("X-GitHub-Token");
+  const list = await fetch("https://api.github.com/user/installations", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!list.ok) return res.sendStatus(403);
+  const { installations } = (await list.json()) as {
+    installations: { app_id: number }[];
+  };
+  // GITHUB_APP_ID is a constant: this App's id, a number.
+  if (!installations.some((entry) => entry.app_id === GITHUB_APP_ID)) {
+    return res.sendStatus(403);
+  }
+```
+
+**Good for this check, a link to one stored file.** The caller's Google token
+decides whose statement the link opens. The link lets its holder download that
+one file, as if the server had sent the file itself, so nobody is signed in. A
+token the user gave another application still gets the file here. Whether this
+API should take one is a separate question, which this check does not read:
+
+```typescript
+import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+const s3 = new S3Client({});
+
+app.get("/statement", async (req, res) => {
+  const answer = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${req.get("X-Google-Token")}` },
+  });
+  if (!answer.ok) return res.sendStatus(401);
+  const profile = await answer.json();
+  const file = new GetObjectCommand({
+    Bucket: "example-statements",
+    Key: `${profile.sub}.pdf`,
+  });
+  const url = await getSignedUrl(s3, file, { expiresIn: 300 });
+  res.set("Cache-Control", "no-store").json({ url });
+});
+```
+
 ## typescript-security-defaults/secret-compared-by-plain-equality
 
 **Bad.** The webhook's signature header is compared with the HMAC the

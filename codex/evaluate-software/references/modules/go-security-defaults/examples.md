@@ -1489,6 +1489,90 @@ func (s *server) listRepos(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+**Bad, a credential for another service.** The caller's GitHub token must belong
+to somebody who can push to the repository. The server then hands over a token
+it got with its own App's key. Another application's token for that user gets it
+too, and what it gets may open more than that application was allowed:
+
+```go
+// POST /deploy-token
+func (s *server) deployToken(w http.ResponseWriter, r *http.Request) {
+    token := r.Header.Get("X-GitHub-Token")
+    // githubGet sends the token to https://api.github.com, decodes the answer,
+    // and returns an error for any status but 200. It checks nothing else.
+    var repo struct {
+        Permissions struct{ Push bool }
+    }
+    err := s.githubGet(r.Context(), token, "/repos/example-org/website", &repo)
+    if err != nil || !repo.Permissions.Push {
+        http.Error(w, "not allowed", http.StatusForbidden)
+        return
+    }
+    // installationToken asks GitHub, with this App's private key, for a token
+    // that can write to example-org/website for one hour.
+    installation, err := s.installationToken(r.Context())
+    if err != nil {
+        http.Error(w, "GitHub did not answer", http.StatusBadGateway)
+        return
+    }
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    json.NewEncoder(w).Encode(map[string]string{"token": installation})
+}
+```
+
+**Good, the App's own token required.** The same route, but before it reads the
+repository the server asks GitHub for the installations the token can see.
+GitHub lists those of the App the token was issued to, so a token of any other
+App is refused:
+
+```go
+    token := r.Header.Get("X-GitHub-Token")
+    var list struct {
+        Installations []struct {
+            AppID int64 `json:"app_id"`
+        }
+    }
+    listErr := s.githubGet(r.Context(), token, "/user/installations", &list)
+    // Every entry is of the token's own App, so the first is enough.
+    // githubAppID is a constant: this App's id.
+    if listErr != nil || len(list.Installations) == 0 ||
+        list.Installations[0].AppID != githubAppID {
+        http.Error(w, "not allowed", http.StatusForbidden)
+        return
+    }
+```
+
+**Good for this check, a link to one stored file.** The caller's Google token
+decides whose statement the link opens. The link lets its holder download that
+one file, as if the server had sent the file itself, so nobody is signed in. A
+token the user gave another application still gets the file here. Whether this
+API should take one is a separate question, which this check does not read:
+
+```go
+// GET /statement
+func (s *server) statement(w http.ResponseWriter, r *http.Request) {
+    token := &oauth2.Token{AccessToken: r.Header.Get("X-Google-Token")}
+    info, err := s.google.UserInfo(r.Context(), oauth2.StaticTokenSource(token))
+    if err != nil {
+        http.Error(w, "not allowed", http.StatusUnauthorized)
+        return
+    }
+    // presign is an s3.PresignClient.
+    link, err := s.presign.PresignGetObject(r.Context(), &s3.GetObjectInput{
+        Bucket: aws.String("example-statements"),
+        Key:    aws.String(info.Subject + ".pdf"),
+    }, s3.WithPresignExpires(5*time.Minute))
+    if err != nil {
+        http.Error(w, "request failed", http.StatusInternalServerError)
+        return
+    }
+    w.Header().Set("Content-Type", "application/json")
+    w.Header().Set("Cache-Control", "no-store")
+    json.NewEncoder(w).Encode(map[string]string{"url": link.URL})
+}
+```
+
 ## go-security-defaults/bcrypt-input-past-72-bytes
 
 **Bad.** The email is joined before the password, and `go.mod` requires a

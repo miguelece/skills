@@ -72,6 +72,8 @@ parts name too:
 - `own-login-service`: does the endpoint belong to the app's own login service?
 - `hand-made-token`: does the sign-in take only tokens no application is given?
 - `token-carrying-session`: does the session give more than the caller's token?
+- `handed-credential`: does a credential another service accepts count as a
+  sign-in?
 
 ## key-supplier
 
@@ -1376,6 +1378,18 @@ in a list no user can add to. It is read from one of these:
   - `client_id` from LINE's verify endpoint, Twitch's validate endpoint or an
     introspection answer;
   - `application.id` from Discord's `/oauth2/@me`.
+- An entry of GitHub's `GET /user/installations`, which GitHub documents as
+  listing the installations of the token's own App. The code requires one of
+  these, whatever it also asks about the user:
+  - an entry's `app_id`, `client_id` or `app_slug`, compared as above;
+  - an entry's `id`, compared with that of an installation known to be this
+    App's. GitHub named it in an answer to the App's own key or to a token from
+    the server's own grant, or in a webhook whose signature the server checked.
+    Or the server gets that installation's token with that key before it signs
+    the user in or hands that token over, and refuses where that fails.
+
+  A match on an account's name or id, or on a repository, is none, and neither
+  is a list that is not empty.
 - The profile answer itself, where it is no introspection answer: its `aud`,
   `azp` or `client_id`. Another claim or response header of it counts where the
   provider documents or shows it as the client, such as GitHub's
@@ -1481,7 +1495,7 @@ switched off is judged by `#skipped-check`.
   supplies;
 - a match on part of a value;
 - the answer's email being verified or in an allowed domain;
-- an id or email the request also sends, compared with the answer's;
+- a user's id or email the request also sends, compared with the answer's;
 - Facebook's `appsecret_proof`.
 
 Where the provider offers no way to name the client the case is still reported,
@@ -1500,8 +1514,8 @@ It is not this defect, whatever other check is missing, where all of these hold:
 - The token came from no exchange that `#sign-in-token-source` leaves
   unresolved.
 - Every path of that provider's sign-in finds and creates the account, and
-  grants it any role or membership, by the provider's own user id, and none by
-  email, phone or name.
+  grants it any role, membership or credential, by the provider's own user id,
+  and none by email, phone or name.
 - That id is taken from the answer, or refused unless it equals the answer's.
 - No other sign-in matches an account on an email saved from the answer.
 - The provider documents that id as unique to each application.
@@ -1627,3 +1641,47 @@ These do not count against it:
 
 Where something that reads the session cannot be read, the case is unresolved,
 unless what was read already breaks one of these conditions.
+
+## handed-credential
+
+Decides whether handing the caller a credential signs a user in.
+
+It does, and the case is judged as any sign-in is, where all of these hold:
+
+- Another service accepts the credential, whoever runs that service: the
+  provider itself, a cloud, a cluster or a media server. Examples are a GitHub
+  App's installation token, a cloud role's temporary keys, a Kubernetes bearer
+  token and a provider token got with a stored refresh token. One that only this
+  server accepts, such as a client certificate it signs, is a token of its own.
+- The server stored it, made it, or got it with access of its own: a key,
+  secret, role or service account it holds, or a grant it stored.
+- The answer decides whether the caller gets it, whom it names or what it opens.
+  A membership or a permission read for the token's user decides so too. The
+  answer decides nothing where the credential names no user and the code hands
+  the same access to anybody: with no token, or with one from any account at a
+  provider where anyone can open an account.
+
+Handing over what starts a session of this application at the login service it
+uses, such as a Firebase custom token or a Supabase sign-in link, is issuing
+that session.
+
+Neither of these is such a credential:
+
+- One shown to open nothing the caller's own token does not, such as that token
+  narrowed. What the token's user may do does not show it, since the token may
+  be allowed less. A session or token of the server's own is judged by
+  `#token-carrying-session` instead.
+- A signed link, form or token that the code lets only download or upload one
+  stored file, or confirm that files are stored, such as an S3 presigned URL. It
+  is no token of the server's own either. Handing it over signs nobody in, as
+  sending or taking that file does not. A link that opens a list, a folder or a
+  whole store is a credential, and so is a key that signs links.
+
+Any other credential the server got by sending the caller's token in exchange
+for it, with a key or secret of its own, is no such credential where
+`#sign-in-token-source` counts the new token as the server's own, and is
+unresolved otherwise. The case is also unresolved where what the credential
+opens, whom it names or how the server got it cannot be read.
+
+That it soon expires, or opens one repository, one room or one document edited
+live, clears nothing.

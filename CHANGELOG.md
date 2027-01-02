@@ -16,6 +16,21 @@ a dated record in the git history and are left as they are.
 
 ## Entries
 
+### 2027-01-01 — software-evaluation (credentials for another service)
+
+- **Behaviour change.** In the Go, Python and TypeScript security defaults
+  modules, the check for a sign-in that accepts another application's access
+  token starts reporting a server that uses access of its own to get a
+  credential another service accepts, such as a GitHub App's installation token,
+  and hands it over on a provider's answer without checking which application
+  the caller's token was issued to. It counts an endpoint that shows what the
+  user may do, such as the `permissions` of GitHub's repository answer, as such
+  an answer.
+- A signed link to one stored file is not reported. A link to a list, a folder
+  or a whole store is.
+- **Behaviour change.** It accepts GitHub's `GET /user/installations` as that
+  check, where the code requires an entry to be of its own App.
+
 ### 2027-01-01 — software-evaluation (sign-ins no other application can use)
 
 - **Behaviour change.** In the Go, Python and TypeScript security defaults
